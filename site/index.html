@@ -38,6 +38,10 @@ table.hidepv .pv{display:none}
 #login form{background:#fff;border:1px solid var(--line);border-radius:12px;padding:28px;width:min(340px,92vw)}
 #login input{width:100%}#login button{margin-top:12px;width:100%;padding:10px;font-size:16px}
 #app{display:none}
+label.ck{display:inline-flex;align-items:center;gap:8px;padding:8px 14px;border:1px solid #d0d7e2;border-radius:999px;cursor:pointer;font-size:15px;background:#fff;user-select:none}
+label.ck input{width:20px;height:20px;margin:0;accent-color:#2563eb;cursor:pointer}
+label.ck:has(input:checked){border-color:#2563eb;background:#eff6ff;color:#1d4ed8;font-weight:600}
+.hint{font-size:13px;color:#6b7280;margin:2px 0 8px 80px}
 </style></head><body>
 <div id="login"><form id="lf"><h1 style="margin-bottom:16px">음식점 대표자 변경 감시</h1>
 <input type="password" id="pw" placeholder="비밀번호" autocomplete="current-password" autofocus>
@@ -60,8 +64,8 @@ table.hidepv .pv{display:none}
  <div class="row"><label class="t">변경일</label><input type="date" id="since"> 이후
   <label><input type="checkbox" id="op" checked> 영업중(정상)만</label></div>
  <div class="row full-only"><label class="t">대표자</label>
-  <label><input type="checkbox" id="showPrev" checked> 기존 대표자 같이 보기</label>
-  <label><input type="checkbox" id="onlyPrev"> 기존→변경 이름 확인된 것만</label></div>
+  <label class="ck"><input type="checkbox" id="showPrev"> 기존 대표자도 함께 보기</label>
+  <label class="ck"><input type="checkbox" id="onlyPrev"> 기존·변경 대표자 둘 다 확인된 가게만</label></div>
  <div id="note" class="muted"></div>
 </div>
 <div class="bar"><div>총 <strong id="tot">0</strong>건이 검색되었습니다</div></div>
@@ -129,14 +133,14 @@ function start(){
   let f={};try{f=JSON.parse(localStorage.getItem('ow_f')||'{}')}catch(e){}
   on=new Set(f.r||DATA.regions||['대구']);
   $('kw').value=f.kw||'';$('ind').value=f.ind||'';$('since').value=today();
-  if(f.op!==undefined)$('op').checked=f.op; if(f.sp!==undefined)$('showPrev').checked=f.sp;
+  if(f.op!==undefined)$('op').checked=f.op;
   $('regions').innerHTML='';
   const all=document.createElement('span');all.className='chip';all.textContent='전국';$('regions').appendChild(all);
   const chips=DATA.region_list.map(n=>{const c=document.createElement('span');c.className='chip';c.textContent=n;$('regions').appendChild(c);
     c.onclick=()=>{on.has(n)?on.delete(n):on.add(n);mark();draw()};return c});
   all.onclick=()=>{on.clear();mark();draw()};
   const mark=()=>{all.classList.toggle('on',!on.size);chips.forEach(c=>c.classList.toggle('on',on.has(c.textContent)))};mark();
-  $('note').textContent='기존 대표자는 '+(DATA.regions||[]).join(', ')+' 대표자 명부를 받아 둔 뒤 바뀐 가게부터 확인됩니다.';
+  $('note').textContent='기존 대표자는 '+(DATA.regions||[]).join(', ')+' 가게 목록을 저장해 둔 다음부터 대표자가 바뀐 가게는 기존 대표자 이름까지 보여 드려요.';
   ['kw','ind','since','op','showPrev','onlyPrev'].forEach(id=>$(id).addEventListener('input',draw));
   if(DATA.edition){MODE=DATA.edition==='simple'?'simple':'full';document.querySelector('.modes').style.display='none';
     document.querySelector('#app h1').textContent+=DATA.edition==='simple'?' (간편판)':' (비교판)';

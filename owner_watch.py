@@ -687,7 +687,11 @@ LOGIN_PAGE = """<!doctype html><html lang="ko"><head><meta charset="utf-8">
 form{background:#fff;border:1px solid #e3e6ea;border-radius:12px;padding:28px;width:min(340px,92vw)}
 h1{font-size:18px;margin:0 0 16px}input{width:100%;box-sizing:border-box;font-size:16px;padding:10px;border:1px solid #ccd;border-radius:8px}
 button{margin-top:12px;width:100%;padding:10px;font-size:16px;border:0;border-radius:8px;background:#1f6feb;color:#fff;cursor:pointer}
-.e{color:#b42318;font-size:14px}</style></head><body>
+.e{color:#b42318;font-size:14px}label.ck{display:inline-flex;align-items:center;gap:8px;padding:8px 14px;border:1px solid #d0d7e2;border-radius:999px;cursor:pointer;font-size:15px;background:#fff;user-select:none}
+label.ck input{width:20px;height:20px;margin:0;accent-color:#2563eb;cursor:pointer}
+label.ck:has(input:checked){border-color:#2563eb;background:#eff6ff;color:#1d4ed8;font-weight:600}
+.hint{font-size:13px;color:#6b7280;margin:2px 0 8px 80px}
+</style></head><body>
 <form method="post" action="/login"><h1>음식점 대표자 변경 감시</h1><!--ERR-->
 <input type="password" name="pw" placeholder="비밀번호" autofocus autocomplete="current-password"><button>들어가기</button></form>
 </body></html>"""
@@ -752,8 +756,8 @@ dialog .row label{width:130px}
   <label><input type="checkbox" id="op" checked> 영업중(정상)만</label>
   <label><input type="checkbox" id="onlyNew"> 새로 감지된 것만</label></div>
  <div class="row full-only"><label class="t">대표자</label>
-  <label><input type="checkbox" id="showPrev" checked> 기존 대표자 같이 보기</label>
-  <label><input type="checkbox" id="onlyPrev"> 기존→변경 이름 확인된 것만</label>
+  <label class="ck"><input type="checkbox" id="showPrev"> 기존 대표자도 함께 보기</label>
+  <label class="ck"><input type="checkbox" id="onlyPrev"> 기존·변경 대표자 둘 다 확인된 가게만</label>
   <span class="muted" id="rosterMsg"></span></div>
  <div id="err" class="err"></div>
 </div>
@@ -816,7 +820,7 @@ async function init(){
  function draw(){all.classList.toggle('on',!on.size);chips.forEach(c=>c.classList.toggle('on',on.has(c.textContent)))}
  window.draw=draw;draw();
  $('kw').value=(cfg.name_keywords||[]).join(', ');$('ind').value=(cfg.industry_keywords||[]).join(', ');
- $('op').checked=cfg.only_operating!==false;$('showPrev').checked=cfg.show_prev_owner!==false;$('onlyPrev').checked=false;
+ $('op').checked=cfg.only_operating!==false;$('showPrev').checked=false;$('onlyPrev').checked=false;
  {const d=new Date();$('since').value=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
  $('showPrev').addEventListener('change',()=>{load();fetch('/api/config',{method:'POST',body:JSON.stringify({show_prev_owner:$('showPrev').checked})})});
  ['kw','ind','since','op','onlyNew','onlyPrev'].forEach(id=>$(id).addEventListener('input',changed));
