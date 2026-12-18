@@ -63,6 +63,26 @@ table.hidepv .pv{display:none}
 #app{display:none}
 #note{margin-top:6px}
 .info{margin:-6px 0 14px;font-size:13px;color:var(--sub);line-height:1.7}.info b{color:var(--ink);font-weight:600}
+.brand b,.brand small,.brand .ed{white-space:nowrap}
+@media (max-width:640px){
+header{height:auto;padding:10px 14px;flex-wrap:wrap;gap:8px}
+.brand{flex:1 1 100%;flex-wrap:wrap;row-gap:2px}
+.brand b{font-size:24px}
+header button{flex:1;padding:8px 6px;font-size:13px}
+main{padding:14px 12px 30px}
+.stats{gap:6px 16px}
+.stat b{font-size:26px}
+.stat.sm{margin-left:0;flex-basis:100%}
+.stat span{white-space:nowrap}.stat.sm b{font-size:13px}
+.info{font-size:12px;line-height:1.6}
+header button{flex:0 0 auto;padding:6px 10px;font-size:12px}
+.brand{flex:1 1 auto}.brand small{display:none}
+.card{padding:12px}
+.row label.t{width:100%}
+.chip{padding:6px 10px}
+label.ck{font-size:13px;padding:7px 10px}
+input[type=text]{min-width:0!important;width:100%}
+}
 </style></head><body>
 <div id="login"><form id="lf"><div class="brand"><b>새<i>주인</i></b></div>
 <p>음식점 대표자 변경 조회</p>
