@@ -62,7 +62,7 @@ table.hidepv .pv{display:none}
 #login .rm input{width:16px;height:16px;accent-color:var(--acc);margin:0}
 #app{display:none}
 #note{margin-top:6px}
-.info{margin:-6px 0 14px;font-size:13px;color:var(--sub);line-height:1.7}.info b{color:var(--ink);font-weight:600}
+.info a{color:var(--acc2);font-weight:600}.info{margin:-6px 0 14px;font-size:13px;color:var(--sub);line-height:1.7}.info b{color:var(--ink);font-weight:600}
 .brand b,.brand small,.brand .ed{white-space:nowrap}
 @media (max-width:640px){
 header{height:auto;padding:10px 14px;flex-wrap:wrap;gap:8px}
@@ -104,6 +104,20 @@ input[type=text]{min-width:0!important;width:100%}
 .yet{background:#fff;border:1px solid var(--acc);color:var(--acc2);border-radius:3px;padding:0 4px;font-size:11px;margin-left:4px}
 @media (max-width:640px){.dhint{margin-left:0}.cal{width:260px}}
 .kind{border:1px solid var(--acc);color:var(--acc2);border-radius:3px;padding:0 5px;font-size:11px;margin-left:6px;font-weight:600;white-space:nowrap}
+.faq{background:#fff;border:1px solid var(--line);border-radius:6px;margin-bottom:16px;display:none}
+.faq.open{display:block}
+.faq h2{font-size:15px;margin:0;padding:14px 18px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center}
+.faq h2 button{font-size:12px;padding:4px 10px}
+.faq details{border-bottom:1px solid var(--line);padding:0 18px}
+.faq details:last-child{border-bottom:0}
+.faq summary{cursor:pointer;padding:13px 0;font-weight:600;list-style:none;display:flex;gap:10px;align-items:baseline}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary:before{content:"Q";color:var(--acc);font-weight:800}
+.faq summary:after{content:"+";margin-left:auto;color:var(--sub);font-weight:400}
+.faq details[open] summary:after{content:"−"}
+.faq details p{margin:0 0 14px 22px;color:#44403c;line-height:1.75;font-size:13.5px}
+.faq details p b{color:var(--ink)}
+#btnFaq.on{border-color:var(--acc);color:var(--acc2);background:var(--soft)}
 </style></head><body>
 <div id="login"><form id="lf"><div class="brand"><b>새<i>주인</i></b></div>
 <p>음식점 대표자 변경 조회</p>
@@ -113,7 +127,7 @@ input[type=text]{min-width:0!important;width:100%}
 
 <div id="app">
 <header><a class="brand" id="brand" title="눌러서 새로 고침"><b>새<i>주인</i></b><small>음식점 대표자 변경 조회</small><span class="ed" id="ed" hidden></span><span class="spin">새로 고치는 중…</span></a>
-<button id="btnCsv">엑셀(CSV) 받기</button><button id="btnOut">나가기</button></header>
+<button id="btnFaq">궁금한 점</button><button id="btnCsv">엑셀(CSV) 받기</button><button id="btnOut">나가기</button></header>
 <main>
 <div class="modes"><button type="button" id="mSimple" class="mode">변경된 가게만</button><button type="button" id="mFull" class="mode">기존·변경 대표자 비교</button></div>
 <div class="stats">
@@ -121,6 +135,15 @@ input[type=text]{min-width:0!important;width:100%}
  <div class="stat sm"><span>마지막 갱신</span><b id="sLast" style="font-size:14px">-</b></div>
 </div>
 <div class="info" id="info"></div>
+<section class="faq" id="faq"><h2>궁금한 점<button type="button" id="faqClose">닫기</button></h2>
+<details open><summary>이 목록은 무엇인가요?</summary><p><b>인허가번호는 그대로인데 대표자(사장님)가 바뀐 음식점</b>만 모은 목록이에요. 가게를 넘겨받는 영업자 지위승계가 여기에 해당해요. 새로 문을 연 가게는 들어가지 않아요.</p></details>
+<details><summary>어떻게 찾나요?</summary><p>1) 정부 공개 자료(식품안전나라 인허가 변경 목록)를 통째로 받아 <b>대표자가 바뀐 가게</b>를 전국에서 골라요. 이 단계에서 빠지는 가게는 없어요.<br>2) 정부 자료에는 이름이 비어 있어서, 처음 보는 가게만 식품안전나라 사이트에 <b>지금 대표자 이름</b>을 물어봐요. 한 번 확인한 가게는 다시 묻지 않아요.</p></details>
+<details><summary>얼마나 자주 새로 바뀌나요?</summary><p>간편판은 <b>30분~1시간마다</b>, 비교판은 <b>1시간마다</b> 자동으로 새 자료를 받아요. 화면 위 <b>마지막 갱신</b>이 자료를 받은 시각이고, <b>새주인</b> 제목을 누르면 그 자리에서 최신 자료로 바뀌어요.</p></details>
+<details><summary>"확인 중"은 왜 뜨나요?</summary><p>아직 사이트에 이름을 물어보지 않은 가게예요. 사이트가 너무 잦은 조회를 막기 때문에 <b>한 번에 60곳씩</b>, 기본 지역(대구)부터 확인해요. 처음엔 1주 치가 밀려 있어 다른 지역은 시간이 걸리고, 그 뒤로는 매일 새로 바뀐 가게만 확인해서 금방 채워져요.</p></details>
+<details><summary>변경일과 "예정" 표시는 무엇인가요?</summary><p>변경일은 정부에 대표자 변경이 등록된 날이에요. 달력에서 <b>진하게 보이는 날만</b> 자료가 있어요. 오늘 이후 날짜는 미리 등록된 <b>변경 예정</b> 건이라 "예정"이 붙고, 이름은 그 날이 지난 뒤 다시 확인해요.</p></details>
+<details><summary>기존 대표자는 왜 비어 있나요?</summary><p>바뀌기 전 사장님 이름은 어디에도 공개되지 않아요. 그래서 이 프로그램이 <b>전에 직접 확인해 둔 가게만</b> 기존 이름이 나와요. 비교판은 대구 가게 명부를 하루 한 번 저장해 두기 때문에 시간이 지날수록 더 많이 채워져요.</p></details>
+<details><summary>숫자가 왜 바뀌나요?</summary><p>새 자료가 들어오거나 지역·날짜·체크 조건을 바꾸면 달라져요. 정부 자료는 최근 7일 것까지만 받을 수 있어서 처음엔 1주 치로 시작하고, 이후로는 계속 쌓여요.</p></details>
+</section>
 <div class="card">
  <div class="row"><label class="t">지역</label><div id="regions" class="row" style="margin:0"></div></div>
  <div class="row"><label class="t">검색</label><input type="text" id="kw" placeholder="업체명·주소·인허가번호 (쉼표로 여러 개)" style="flex:1;min-width:220px"></div>
@@ -188,8 +211,7 @@ function draw(){
   $('sCount').textContent=rows.length.toLocaleString();$('tot').textContent=rows.length.toLocaleString();
   $('sLast').textContent=DATA.updated+(DATA.edition==='simple'?'  (30분~1시간마다 자동)':'  (1시간마다 자동)');
   {const ds=DATA.rows.map(r=>r.chng_dt).filter(Boolean).sort();
-   $('info').innerHTML='자료 범위: <b>'+(ds.length?fmt(ds[0])+' ~ '+fmt(ds[ds.length-1]):'-')+'</b> 변경분 (정부 자료는 최근 7일 것까지만 받을 수 있어서, 처음엔 1주 치로 시작해 이후로 계속 쌓여요)<br>'+
-   '새 자료는 <b>'+(DATA.edition==='simple'?'30분~1시간마다':'1시간마다')+'</b> 자동으로 받아요. 숫자는 새 자료가 들어오거나 날짜·지역·체크 조건을 바꾸면 달라져요. 위 <b>새주인</b> 제목을 누르면 최신 자료로 바뀝니다.'}
+   $('info').innerHTML='자료 범위: <b>'+(ds.length?fmt(ds[0])+' ~ '+fmt(ds[ds.length-1]):'-')+'</b> 변경분 · 새 자료는 <b>'+(DATA.edition==='simple'?'30분~1시간마다':'1시간마다')+'</b> 자동으로 받아요 · 자세한 설명은 <a href="#" id="faqLink">궁금한 점</a>'}
   $('tbl').classList.toggle('hidepv',!$('showPrev').checked);
   const n=rows.length;
   $('tb').innerHTML=rows.slice(0,3000).map((e,i)=>{
@@ -255,6 +277,8 @@ $('lf').addEventListener('submit',async ev=>{
   $('lbtn').disabled=false;
 });
 $('brand').onclick=e=>{e.preventDefault();refresh()};
+const faqT=o=>{const f=$('faq');const v=o===undefined?!f.classList.contains('open'):o;f.classList.toggle('open',v);$('btnFaq').classList.toggle('on',v);if(v)f.scrollIntoView({behavior:'smooth',block:'start'})};
+$('btnFaq').onclick=()=>faqT();$('faqClose').onclick=()=>faqT(false);document.addEventListener('click',e=>{if(e.target.id==='faqLink'){e.preventDefault();faqT(true)}});
 $('btnOut').onclick=()=>{try{localStorage.removeItem('ow_pw')}catch(e){};location.reload()};
 $('btnCsv').onclick=()=>{
   const H=[['chng_dt','변경일자'],['lcns_no','인허가번호'],['bssh_nm','업체명'],['induty','업종'],['owner_prev','기존대표자'],['owner_now','변경대표자'],['addr','소재지'],['instt','인허가기관'],['status','영업상태']];
