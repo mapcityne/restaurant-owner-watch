@@ -129,7 +129,7 @@ input[type=text]{min-width:0!important;width:100%}
 .yet{display:inline-block;white-space:nowrap;background:#fff;border:1px solid var(--acc);color:var(--acc2);border-radius:3px;padding:0 4px;font-size:11px;margin-left:4px}
 @media (max-width:640px){.dhint{margin-left:0}.cal{width:260px}}
 .kind{border:1px solid var(--acc);color:var(--acc2);border-radius:3px;padding:0 5px;font-size:11px;margin-left:6px;font-weight:600;white-space:nowrap}
-.faq{background:#fff;border:1px solid var(--line);border-radius:6px;margin-bottom:16px;display:none}
+.faq{background:#fff;border:1px solid var(--line);border-radius:6px;margin-bottom:16px}.faq:not(.open) .qs{display:none}.faq:not(.open) h2{border-bottom:0}
 .faq.open{display:block}
 .faq h2{font-size:15px;margin:0;padding:14px 18px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center}
 .faq h2 button{font-size:12px;padding:4px 10px}
@@ -355,8 +355,9 @@ $('lf').addEventListener('submit',async ev=>{
   $('lbtn').disabled=false;
 });
 $('brand').onclick=e=>{e.preventDefault();refresh()};
-const faqT=o=>{const f=$('faq');const v=o===undefined?!f.classList.contains('open'):o;f.classList.toggle('open',v);if(v)f.scrollIntoView({behavior:'smooth',block:'start'})};
-$('faqClose').onclick=()=>faqT(false);document.addEventListener('click',e=>{if(e.target.id==='faqLink'){e.preventDefault();faqT(true)}});
+const faqT=o=>{const f=$('faq');const v=o===undefined?!f.classList.contains('open'):o;f.classList.toggle('open',v);$('faqClose').textContent=v?'접기':'펼치기';try{localStorage.setItem('ow_faq',v?'1':'0')}catch(e){}};
+try{if(localStorage.getItem('ow_faq')==='0')faqT(false)}catch(e){}
+$('faqClose').onclick=()=>faqT();
 $('pgSize').addEventListener('change',()=>draw());$('pager').addEventListener('click',e=>{const b=e.target.closest('button[data-p]');if(!b||b.disabled)return;PG=+b.dataset.p;draw(true);document.querySelector('.bar').scrollIntoView({behavior:'smooth'})});
 $('btnOut').onclick=()=>{try{localStorage.removeItem('ow_pw')}catch(e){};location.reload()};
 $('btnCsv').onclick=()=>{
