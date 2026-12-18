@@ -33,6 +33,7 @@ import threading
 import time
 import traceback
 import urllib.parse
+import urllib.error
 import urllib.request
 import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -180,10 +181,23 @@ def db():
 
 
 # ---------------------------------------------------------------- 식품안전나라 OpenAPI
+def _retry(fn, tries=3, waits=(10, 30)):
+    """해외 서버(GitHub)에서 접속이 가끔 끊기므로 몇 번 다시 시도한다."""
+    for i in range(tries):
+        try:
+            return fn()
+        except (urllib.error.URLError, TimeoutError, ConnectionError, OSError):
+            if i == tries - 1:
+                raise
+            time.sleep(waits[min(i, len(waits) - 1)])
+
+
 def http_get_json(url, timeout=60):
-    req = urllib.request.Request(url, headers={"User-Agent": UA})
-    with urllib.request.urlopen(req, timeout=timeout) as r:
-        return json.loads(r.read().decode("utf-8"))
+    def go():
+        req = urllib.request.Request(url, headers={"User-Agent": UA})
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            return json.loads(r.read().decode("utf-8"))
+    return _retry(go)
 
 
 def fetch_changes(api_key, since_yyyymmdd):
@@ -227,8 +241,10 @@ class SiteClient:
             "User-Agent": UA, "Referer": SITE_PAGE,
             "X-Requested-With": "XMLHttpRequest" if data else "",
         })
-        with self.opener.open(req, timeout=30) as r:
-            return r.read().decode("utf-8", "replace")
+        def go():
+            with self.opener.open(req, timeout=30) as r:
+                return r.read().decode("utf-8", "replace")
+        return _retry(go, waits=(5, 15))
 
     def _start(self):
         html = self._open(SITE_PAGE)
