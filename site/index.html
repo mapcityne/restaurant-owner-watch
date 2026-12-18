@@ -2,7 +2,7 @@
 <html lang="ko"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
-<title>새주인 · 음식점 대표자 변경 조회</title>
+<title>모두의 점빵 · 음식점 대표자 변경 조회</title>
 <style>
 :root{--bg:#fbfbfa;--paper:#ffffff;--line:#ddd8cd;--ink:#1f1d1a;--sub:#7a7368;--acc:#15803d;--acc2:#166534;--soft:#f0fdf4;--new:#15803d}
 *{box-sizing:border-box}
@@ -11,6 +11,8 @@ header{background:#fff;color:var(--ink);border-bottom:1px solid var(--line);padd
 .brand{display:flex;align-items:baseline;gap:10px;cursor:pointer;flex:1;user-select:none;text-decoration:none;color:inherit}
 .brand b{font-size:22px;font-weight:800;letter-spacing:-1px;color:#57534e}
 .brand b i{font-style:normal;color:var(--acc)}
+.brand b .pre{font-style:normal;font-size:12px;font-weight:600;letter-spacing:0;color:var(--sub);margin-right:6px;vertical-align:3px}
+
 .brand small{font-size:12px;color:var(--sub)}
 .brand .ed{font-size:11px;border:1px solid var(--line);color:var(--sub);padding:1px 7px;border-radius:3px}
 .brand:hover b{text-decoration:underline;text-underline-offset:5px;text-decoration-thickness:2px}
@@ -53,13 +55,35 @@ td.cur{font-weight:800;color:#1d4ed8}
 table.hidepv .pv{display:none}
 .badge{background:var(--new);color:#fff;border-radius:3px;padding:1px 5px;font-size:11px;margin-left:5px;font-weight:600}
 .muted{color:var(--sub);font-size:12px;font-weight:400}.err{color:#b42318;margin-top:6px}
-#login{min-height:100vh;display:grid;place-items:center;background:var(--bg)}
-#login form{background:#fff;border:1px solid var(--line);border-radius:6px;padding:30px 28px;width:min(340px,92vw)}
-#login .brand{display:block;cursor:default;margin-bottom:4px}#login .brand b{font-size:28px}#login .brand b i{color:var(--acc)}
-#login p{margin:0 0 20px;color:var(--sub);font-size:13px}
-#login input[type=password]{width:100%}#login button{margin-top:14px;width:100%;padding:11px;font-size:15px}
-#login .rm{display:flex;align-items:center;gap:6px;margin-top:10px;font-size:13px;color:var(--sub);cursor:pointer}
+#login{min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:34px 20px;gap:16px;background:#f4f5f7}
+#login .poster{position:relative;width:min(980px,100%);background:linear-gradient(120deg,#15803d 0%,#0f766e 55%,#0e7490 100%);border-radius:14px;padding:34px 210px 30px;overflow:hidden}
+#login .poster:before{content:"";position:absolute;inset:0;background-image:radial-gradient(rgba(255,255,255,.07) 1px,transparent 1px);background-size:18px 18px}
+#login .bd{position:relative;z-index:1;background:#fff;border-radius:8px;padding:26px 30px;box-shadow:0 14px 34px rgba(0,0,0,.25)}
+#login .bd h2{margin:0 0 18px;font-size:30px;font-weight:900;letter-spacing:-1.5px;color:#15803d;text-align:center}#login .bd h2 em{font-style:normal;color:#1f2937}
+#login .bd .tag{display:block;text-align:center;font-size:12px;color:var(--sub);margin:-10px 0 16px}
+#login .rows{display:grid;grid-template-columns:auto 1fr;gap:6px;margin:0}
+#login .rows dt{background:#15803d;color:#fff;font-weight:700;padding:9px 14px;border-radius:3px;font-size:13px;display:flex;align-items:center;justify-content:center;white-space:nowrap}
+#login .rows dd{margin:0;background:#f3f4f6;padding:9px 14px;border-radius:3px;font-size:14px;line-height:1.5;color:#374151}
+#login .rows dd mark{background:none;color:#15803d;font-weight:700;box-shadow:inset 0 -6px 0 #d1fae5}
+#login .src{display:flex;align-items:center;gap:8px;margin-top:14px;padding-top:12px;border-top:1px solid #e5e7eb;font-size:12px;color:#6b7280}
+#login .src b{white-space:nowrap;background:#eef2f7;color:#1e3a5f;border:1px solid #cbd5e1;border-radius:3px;padding:2px 7px;font-size:11px;font-weight:700}
+#login .bubble{position:absolute;z-index:1;top:160px;width:160px;background:#fff;border-radius:16px;padding:12px 14px;font-size:12px;line-height:1.45;text-align:center;font-weight:600;color:#1f2937;box-shadow:0 6px 18px rgba(0,0,0,.2)}
+#login .bubble:after{content:"";position:absolute;bottom:-8px;width:14px;height:14px;background:#fff;transform:rotate(45deg)}
+#login .bubble.l{left:24px}#login .bubble.l:after{left:40px}#login .bubble.r{right:24px}#login .bubble.r:after{right:40px}
+#login .ic{position:absolute;bottom:40px;width:150px;display:flex;flex-direction:column;align-items:center;gap:12px;z-index:1;color:rgba(255,255,255,.9);font-size:12px;letter-spacing:.5px;text-align:center}
+#login .ic i{display:grid;place-items:center;width:96px;height:96px;border-radius:50%;border:1.5px solid rgba(255,255,255,.35);background:rgba(255,255,255,.06)}
+#login .ic i svg{width:48px;height:48px}#login .ic.l{left:34px}#login .ic.r{right:34px}
+#login .login{width:min(980px,100%);display:grid;grid-template-columns:auto 1fr;gap:28px;align-items:center;background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:22px 30px;box-shadow:0 4px 14px rgba(15,23,42,.05)}
+#login form{display:grid;grid-template-columns:1fr 160px;gap:0 12px;align-items:start}
+#login .brand{display:inline-block;text-align:center;cursor:default}#login .brand b{font-size:28px;font-weight:800;letter-spacing:-1px;color:#57534e;display:block}#login .brand b i{font-style:normal;color:var(--acc)}
+#login .brand .pre{display:block;font-size:11px;font-weight:600;color:var(--sub);letter-spacing:.5px;word-spacing:3px;margin-bottom:2px;font-style:normal}
+#login input[type=password]{width:100%;border-radius:6px;padding:11px 12px}
+#login #lbtn{height:46px;width:100%;margin:0;font-size:16px;font-weight:700;border-radius:6px}
+#login .rm{grid-column:1;display:flex;align-items:center;gap:6px;margin-top:10px;font-size:13px;color:var(--sub);cursor:pointer}
 #login .rm input{width:16px;height:16px;accent-color:var(--acc);margin:0}
+#login #lerr{grid-column:1/-1}
+#login .foot{width:min(980px,100%);border-top:1px solid #e5e7eb;padding-top:12px;font-size:11px;color:#a8a29e;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
+@media(max-width:760px){#login{padding:14px}#login .poster{padding:22px 14px}#login .bubble,#login .ic{display:none}#login .bd{padding:20px 16px}#login .bd h2{font-size:22px}#login .login{grid-template-columns:1fr;padding:22px}#login form{grid-template-columns:1fr}#login #lbtn{margin-top:14px}}
 #app{display:none}
 #note{margin-top:6px}
 .info a{color:var(--acc2);font-weight:600}.info{margin:-6px 0 14px;font-size:13px;color:var(--sub);line-height:1.7}.info b{color:var(--ink);font-weight:600}
@@ -117,50 +141,92 @@ input[type=text]{min-width:0!important;width:100%}
 .faq details[open] summary:after{content:"−"}
 .faq details p{margin:0 0 14px 22px;color:#44403c;line-height:1.75;font-size:13.5px}
 .faq details p b{color:var(--ink)}
-#btnFaq.on{border-color:var(--acc);color:var(--acc2);background:var(--soft)}
+main{max-width:1500px}
+.layout{display:grid;grid-template-columns:290px 1fr;gap:20px;align-items:start}
+.side{position:sticky;top:12px}
+.side .card{padding:16px}
+.side .sh{font-weight:800;font-size:15px;margin-bottom:6px;padding-bottom:10px;border-bottom:1px solid var(--line)}
+.side .row{flex-direction:column;align-items:stretch;gap:6px;margin:14px 0 0}
+.side .row label.t{width:auto}
+.side #regions{flex-direction:row!important;flex-wrap:wrap;gap:5px}
+.side .chip{padding:5px 9px;font-size:12.5px}
+.side input[type=text]{min-width:0!important;width:100%}
+.side .dhint{margin:14px 0 -6px;font-size:11.5px}
+.side .dp,.side .dp>button{width:100%}
+.side label.ck{font-size:13px}
+.side #note{margin-top:12px;font-size:11.5px}
+.content{min-width:0}
+.faq{margin-bottom:14px}
+.faq .qs{display:grid;grid-template-columns:1fr 1fr}
+.faq .qs details{border-bottom:1px solid var(--line)}
+.faq .qs details:nth-child(odd){border-right:1px solid var(--line)}
+.faq h2{padding:11px 18px}
+.faq summary{padding:11px 0;font-size:13.5px}
+@media (max-width:900px){.layout{grid-template-columns:1fr}.side{position:static}.faq .qs{grid-template-columns:1fr}.faq .qs details:nth-child(odd){border-right:0}}
+select{border:1px solid var(--line);border-radius:4px;padding:8px 10px;font:inherit;font-size:15px;background:#fff;width:100%;cursor:pointer}
+.bar{align-items:center}
+.ps{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--sub)}
+.ps select{width:auto;padding:5px 8px;font-size:13px}
+.pager{display:flex;justify-content:center;gap:4px;margin:16px 0 4px;flex-wrap:wrap}
+.pager button{min-width:34px;padding:6px 9px;font-size:13px}
+.pager button.on{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}
+.pager button:disabled{opacity:.4;cursor:default}
+.q{display:inline-grid;place-items:center;width:15px;height:15px;border-radius:50%;border:1px solid var(--line);font-size:10px;color:var(--sub);cursor:help;margin-left:3px;vertical-align:1px;font-weight:600}
+.side .row label.t{font-weight:700}
 </style></head><body>
-<div id="login"><form id="lf"><div class="brand"><b>새<i>주인</i></b></div>
-<p>음식점 대표자 변경 조회</p>
-<input type="password" id="pw" placeholder="비밀번호" autocomplete="current-password" autofocus>
-<label class="rm"><input type="checkbox" id="remember"> 이 기기에서 기억하기</label>
-<div id="lerr" class="err"></div><button class="pri" id="lbtn">들어가기</button></form></div>
+<div id="login">
+<div class="poster">
+<div class="bubble l">우리 동네 가게<br>주인이 바뀌었나<br>늘 궁금했는데</div><div class="bubble r">인허가번호로<br>바로 찾아 주니<br>정말 편하네요!</div>
+<div class="bd"><h2>음식점 <em>대표자 변경</em> 조회</h2><span class="tag">지위승계 한눈에 보기</span><dl class="rows">
+<dt>주요 기능</dt><dd>인허가번호는 같고 <mark>대표자만 바뀐 음식점</mark>을 모아 보여 드려요</dd>
+<dt>갱신 주기</dt><dd>30분~1시간마다 자동으로 새 자료를 받아요</dd>
+<dt>자료 출처</dt><dd>식품의약품안전처 <mark>식품안전나라 공공데이터</mark> (음식점 인허가 변경 정보)</dd>
+<dt>이용 방법</dt><dd>비밀번호 입력 후 지역·업종·변경일로 찾기</dd></dl>
+<div class="src"><b>공공데이터</b>식품의약품안전처 식품안전나라에서 공개한 자료를 가져와 정리했어요</div></div>
+<div class="ic l"><i><svg viewBox="0 0 64 64" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M10 26h44"/><path d="M8 26l5-12h38l5 12"/><path d="M8 26c0 4 3 6 6 6s6-2 6-6c0 4 3 6 6 6s6-2 6-6c0 4 3 6 6 6s6-2 6-6c0 4 3 6 6 6s6-2 6-6"/><path d="M12 32v20h40V32"/><path d="M26 52V40h12v12"/></svg></i>우리 동네 가게</div><div class="ic r"><i><svg viewBox="0 0 64 64" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="12" y="8" width="30" height="40" rx="3"/><path d="M19 18h16M19 25h16M19 32h9"/><circle cx="40" cy="40" r="10"/><path d="M47 47l8 8"/><path d="M36 40l3 3 5-6"/></svg></i>인허가번호로 확인</div>
+</div>
+<div class="login"><div class="brand"><b><em class="pre">못다 이룬</em>모두의 <i>점빵</i></b></div>
+<form id="lf"><input type="password" id="pw" placeholder="비밀번호" autocomplete="current-password" autofocus><button class="pri" id="lbtn">들어가기</button>
+<label class="rm"><input type="checkbox" id="remember"> 이 기기에서 기억하기</label><div id="lerr" class="err"></div></form></div>
+<div class="foot"><span>모두의 점빵 · 음식점 대표자 변경 조회</span><span>자료 출처: 식품의약품안전처 식품안전나라 공공데이터(OpenAPI)</span></div>
+</div>
 
 <div id="app">
-<header><a class="brand" id="brand" title="눌러서 새로 고침"><b>새<i>주인</i></b><small>음식점 대표자 변경 조회</small><span class="ed" id="ed" hidden></span><span class="spin">새로 고치는 중…</span></a>
-<button id="btnFaq">궁금한 점</button><button id="btnCsv">엑셀(CSV) 받기</button><button id="btnOut">나가기</button></header>
-<main>
+<header><a class="brand" id="brand" title="눌러서 새로 고침"><b>모두의 <i>점빵</i></b><small>음식점 대표자 변경 조회</small><span class="ed" id="ed" hidden></span><span class="spin">새로 고치는 중…</span></a>
+<button id="btnCsv">엑셀(CSV) 받기</button><button id="btnOut">나가기</button></header>
+<main><div class="layout"><aside class="side"><div class="card"><div class="sh">조건</div>
+ <div class="row"><label class="t">지역</label><div id="regions" class="row" style="margin:0"></div></div>
+ <div class="row"><label class="t">검색</label><input type="text" id="kw" placeholder="업체명·주소·인허가번호 (쉼표로 여러 개)" style="flex:1;min-width:220px"></div>
+ <div class="row"><label class="t">업종</label><select id="ind"><option value="">전체 업종</option></select></div>
+ <div class="row"><label class="t">변경일 <span class="q" title="정부에 대표자 변경이 등록된 날이에요. 달력에서 진하게 보이는 날만 자료가 있고, 고른 날 이후 변경분이 나와요. 오늘 이후 날짜는 미리 등록된 변경 예정 건이에요.">?</span></label><input type="hidden" id="since"><div class="dp"><button type="button" id="dpBtn">-</button><div class="cal" id="cal"></div></div>
+  <label class="ck"><input type="checkbox" id="op" checked> 영업 중인 가게만</label></div>
+ <div class="row full-only"><label class="t">대표자 <span class="q" title="기존 대표자 이름은 이 사이트가 전에 확인해 둔 가게만 보여요. 처음엔 대부분 비어 있고 점점 채워져요.">?</span></label>
+  <label class="ck"><input type="checkbox" id="showPrev"> 기존 대표자 함께 보기</label>
+  <label class="ck"><input type="checkbox" id="onlyPrev"> 기존 대표자 확인된 가게만</label></div>
+ <div id="note" class="muted" hidden></div>
+</div>
+</aside><section class="content">
 <div class="modes"><button type="button" id="mSimple" class="mode">변경된 가게만</button><button type="button" id="mFull" class="mode">기존·변경 대표자 비교</button></div>
 <div class="stats">
- <div class="stat"><span>대표자 변경 내역:</span><b id="sCount">-</b><span>건</span></div>
+ <b id="sCount" hidden>-</b>
  <div class="stat sm"><span>마지막 갱신</span><b id="sLast" style="font-size:14px">-</b></div>
 </div>
 <div class="info" id="info"></div>
-<section class="faq" id="faq"><h2>궁금한 점<button type="button" id="faqClose">닫기</button></h2>
-<details open><summary>이 목록은 무엇인가요?</summary><p><b>인허가번호는 그대로인데 대표자(사장님)가 바뀐 음식점</b>만 모은 목록이에요. 가게를 넘겨받는 영업자 지위승계가 여기에 해당해요. 새로 문을 연 가게는 들어가지 않아요.</p></details>
+<section class="faq open" id="faq"><h2>자료 안내<button type="button" id="faqClose">접기</button></h2>
+<div class="qs"><details><summary>아래 목록은 무엇인가요?</summary><p><b>인허가번호는 그대로인데 대표자(사장님)가 바뀐 음식점</b>만 모은 목록이에요. 가게를 넘겨받는 영업자 지위승계가 여기에 해당해요. 새로 문을 연 가게는 들어가지 않아요.</p></details>
 <details><summary>어떻게 찾나요?</summary><p>1) 정부 공개 자료(식품안전나라 인허가 변경 목록)를 통째로 받아 <b>대표자가 바뀐 가게</b>를 전국에서 골라요. 이 단계에서 빠지는 가게는 없어요.<br>2) 정부 자료에는 이름이 비어 있어서, 처음 보는 가게만 식품안전나라 사이트에 <b>지금 대표자 이름</b>을 물어봐요. 한 번 확인한 가게는 다시 묻지 않아요.</p></details>
-<details><summary>얼마나 자주 새로 바뀌나요?</summary><p>간편판은 <b>30분~1시간마다</b>, 비교판은 <b>1시간마다</b> 자동으로 새 자료를 받아요. 화면 위 <b>마지막 갱신</b>이 자료를 받은 시각이고, <b>새주인</b> 제목을 누르면 그 자리에서 최신 자료로 바뀌어요.</p></details>
+<details><summary>얼마나 자주 새로 바뀌나요?</summary><p><b>30분~1시간마다</b> 자동으로 새 자료를 받아요. 화면 위 <b>마지막 갱신</b>이 자료를 받은 시각이고, <b>모두의 점빵</b> 제목을 누르면 그 자리에서 최신 자료로 바뀌어요.</p></details>
 <details><summary>"확인 중"은 왜 뜨나요?</summary><p>아직 사이트에 이름을 물어보지 않은 가게예요. 사이트가 너무 잦은 조회를 막기 때문에 <b>한 번에 60곳씩</b>, 기본 지역(대구)부터 확인해요. 처음엔 1주 치가 밀려 있어 다른 지역은 시간이 걸리고, 그 뒤로는 매일 새로 바뀐 가게만 확인해서 금방 채워져요.</p></details>
 <details><summary>변경일과 "예정" 표시는 무엇인가요?</summary><p>변경일은 정부에 대표자 변경이 등록된 날이에요. 달력에서 <b>진하게 보이는 날만</b> 자료가 있어요. 오늘 이후 날짜는 미리 등록된 <b>변경 예정</b> 건이라 "예정"이 붙고, 이름은 그 날이 지난 뒤 다시 확인해요.</p></details>
-<details><summary>기존 대표자는 왜 비어 있나요?</summary><p>바뀌기 전 사장님 이름은 어디에도 공개되지 않아요. 그래서 이 프로그램이 <b>전에 직접 확인해 둔 가게만</b> 기존 이름이 나와요. 비교판은 대구 가게 명부를 하루 한 번 저장해 두기 때문에 시간이 지날수록 더 많이 채워져요.</p></details>
-<details><summary>숫자가 왜 바뀌나요?</summary><p>새 자료가 들어오거나 지역·날짜·체크 조건을 바꾸면 달라져요. 정부 자료는 최근 7일 것까지만 받을 수 있어서 처음엔 1주 치로 시작하고, 이후로는 계속 쌓여요.</p></details>
+<details><summary>기존 대표자는 왜 비어 있나요?</summary><p>바뀌기 전 사장님 이름은 어디에도 공개되지 않아요. 그래서 이 프로그램이 <b>전에 직접 확인해 둔 가게만</b> 기존 이름이 나와요.</p></details>
+<details><summary>숫자가 왜 바뀌나요?</summary><p>새 자료가 들어오거나 지역·날짜·체크 조건을 바꾸면 달라져요. 정부 자료는 최근 7일 것까지만 받을 수 있어서 처음엔 1주 치로 시작하고, 이후로는 계속 쌓여요.</p></details></div>
 </section>
-<div class="card">
- <div class="row"><label class="t">지역</label><div id="regions" class="row" style="margin:0"></div></div>
- <div class="row"><label class="t">검색</label><input type="text" id="kw" placeholder="업체명·주소·인허가번호 (쉼표로 여러 개)" style="flex:1;min-width:220px"></div>
- <div class="row"><label class="t">업종</label><input type="text" id="ind" placeholder="예: 일반음식점, 휴게음식점" style="flex:1;min-width:220px"></div>
- <div class="dhint">변경일은 정부에 대표자 변경이 등록된 날이에요. 달력에서 <b>진하게 보이는 날만</b> 자료가 있고, 고른 날 이후 변경분이 나와요. 오늘 이후 날짜는 미리 등록된 <b>변경 예정</b> 건이에요.</div>
- <div class="row"><label class="t">변경일</label><input type="hidden" id="since"><div class="dp"><button type="button" id="dpBtn">-</button><div class="cal" id="cal"></div></div> 이후
-  <label class="ck"><input type="checkbox" id="op" checked> 영업 중인 가게만</label></div>
- <div class="row full-only"><label class="t">대표자</label>
-  <label class="ck"><input type="checkbox" id="showPrev"> 기존 대표자도 함께 보기</label>
-  <label class="ck"><input type="checkbox" id="onlyPrev"> 기존·변경 대표자 둘 다 확인된 가게만</label></div>
- <div id="note" class="muted"></div>
-</div>
-<div class="bar"><div>총 <strong id="tot">0</strong>건이 검색되었습니다</div></div>
+<div class="bar"><div>총 <strong id="tot">0</strong>건이 검색되었습니다</div><label class="ps">한 번에 <select id="pgSize"><option value="10">10개</option><option value="50">50개</option><option value="100">100개</option><option value="0">전체</option></select> 보기</label></div>
 <div class="scroll"><table id="tbl"><thead><tr><th>번호</th><th>인허가번호</th><th>업체명</th><th>업종</th>
 <th class="pv">기존 대표자</th><th>변경 대표자</th><th>소재지</th><th>인허가기관</th><th>영업상태</th><th>변경일</th></tr></thead>
 <tbody id="tb"></tbody></table></div>
-</main></div>
+<div class="pager" id="pager"></div>
+</section></div></main></div>
 
 <script>
 {
@@ -198,7 +264,7 @@ function filtered(){
   const since=$('since').value.replace(/-/g,'');
   return DATA.rows.filter(r=>{
     if(on.size&&!on.has(r.region))return false;
-    if(inds.length&&!inds.some(s=>(r.induty||'').includes(s)))return false;
+    if(inds.length&&!inds.includes(r.induty||''))return false;
     const hay=[r.bssh_nm,r.addr,r.lcns_no,r.name_before].join(' ');
     if(kws.length&&!kws.some(s=>hay.includes(s)))return false;
     if($('op').checked&&r.status&&r.status!=='정상')return false;
@@ -206,15 +272,19 @@ function filtered(){
     if(MODE==='full'&&$('onlyPrev').checked&&!(r.owner_prev&&r.owner_now&&r.owner_prev!==r.owner_now))return false;
     return true});
 }
-function draw(){
+let PG=0;
+function draw(keep){
+  if(keep!==true)PG=0;
   const rows=filtered();
   $('sCount').textContent=rows.length.toLocaleString();$('tot').textContent=rows.length.toLocaleString();
   $('sLast').textContent=DATA.updated+(DATA.edition==='simple'?'  (30분~1시간마다 자동)':'  (1시간마다 자동)');
   {const ds=DATA.rows.map(r=>r.chng_dt).filter(Boolean).sort();
-   $('info').innerHTML='자료 범위: <b>'+(ds.length?fmt(ds[0])+' ~ '+fmt(ds[ds.length-1]):'-')+'</b> 변경분 · 새 자료는 <b>'+(DATA.edition==='simple'?'30분~1시간마다':'1시간마다')+'</b> 자동으로 받아요 · 자세한 설명은 <a href="#" id="faqLink">궁금한 점</a>'}
+   const t0=today().replace(/-/g,''),past=ds.filter(d=>d<=t0),fut=ds.filter(d=>d>t0);
+   $('info').innerHTML='자료 범위: <b>'+(past.length?fmt(past[0])+' ~ '+fmt(past[past.length-1]):'-')+'</b> 변경분'+(fut.length?' (+ 미리 등록된 <b>예정 '+fut.length.toLocaleString()+'건</b>)':'')}
   $('tbl').classList.toggle('hidepv',!$('showPrev').checked);
   const n=rows.length;
-  $('tb').innerHTML=rows.slice(0,3000).map((e,i)=>{
+  const size=+$('pgSize').value,pages=size?Math.max(1,Math.ceil(n/size)):1;if(PG>=pages)PG=pages-1;const off=size?PG*size:0;
+  $('tb').innerHTML=(size?rows.slice(off,off+size):rows).map((e,j)=>{const i=off+j;
     const fut=(e.chng_dt||'')>today().replace(/-/g,'');
     const cur=e.owner_now?esc(e.owner_now)+(fut?'<div class="muted">예정일 지나면 다시 확인</div>':''):'<span class="muted">'+(e.check_tries>=5?'사이트에 없음':'확인 중')+'</span>';
     const old=e.owner_prev&&e.owner_prev!==e.owner_now?esc(e.owner_prev):'<span class="muted">-</span>';
@@ -223,15 +293,20 @@ function draw(){
     <td class="pv old">${old}</td><td class="cur">${cur}</td><td class="addr">${esc(e.addr)}</td><td>${esc(e.instt)||'-'}</td>
     <td>${esc(e.status)||'-'}</td><td>${fmt(e.chng_dt)}${(e.chng_dt||'')>today().replace(/-/g,'')?'<span class="yet">예정</span>':''}</td></tr>`}).join('')||
     '<tr><td colspan="10" class="muted">조건에 맞는 대표자 변경이 없습니다.</td></tr>';
+  {let h='';if(pages>1){const btn=(p,t,dis,on)=>'<button type="button" data-p="'+p+'"'+(dis?' disabled':'')+(on?' class="on"':'')+'>'+t+'</button>';
+    h+=btn(PG-1,'‹ 이전',PG===0);let a=Math.max(0,PG-4),z=Math.min(pages,a+9);a=Math.max(0,z-9);
+    if(a>0)h+=btn(0,'1')+(a>1?'<span class="muted">…</span>':'');for(let p=a;p<z;p++)h+=btn(p,p+1,false,p===PG);
+    if(z<pages)h+=(z<pages-1?'<span class="muted">…</span>':'')+btn(pages-1,pages);h+=btn(PG+1,'다음 ›',PG>=pages-1)}
+   $('pager').innerHTML=h}
   try{localStorage.setItem('ow_f',JSON.stringify({r:[...on],kw:$('kw').value,ind:$('ind').value,op:$('op').checked,sp:$('showPrev').checked,opv:$('onlyPrev').checked}))}catch(e){}
 }
 
 let CM=null;
-function setSince(v){$('since').value=v;$('dpBtn').textContent=v?v.replace(/-/g,'.')+'.':'전체 기간';$('cal').classList.remove('open');draw()}
+function setSince(v){$('since').value=v;$('dpBtn').textContent=v?v.replace(/-/g,'.')+'. 이후':'전체 기간';$('cal').classList.remove('open');draw()}
 function initCal(){
   const has={};DATA.rows.forEach(r=>{if(r.chng_dt)has[r.chng_dt]=(has[r.chng_dt]||0)+1});
   const v=$('since').value||today();CM=[+v.slice(0,4),+v.slice(5,7)-1];
-  $('dpBtn').textContent=$('since').value?$('since').value.replace(/-/g,'.')+'.':'전체 기간';
+  $('dpBtn').textContent=$('since').value?$('since').value.replace(/-/g,'.')+'. 이후':'전체 기간';
   const render=()=>{const [y,m]=CM;const first=new Date(y,m,1).getDay(),n=new Date(y,m+1,0).getDate();const t=today().replace(/-/g,'');const sel=$('since').value.replace(/-/g,'');
     let h='<div class="hd"><button type="button" data-n="-1">‹</button>'+y+'년 '+(m+1)+'월<button type="button" data-n="1">›</button></div><div class="g">'+'일월화수목금토'.split('').map(d=>'<span>'+d+'</span>').join('');
     for(let i=0;i<first;i++)h+='<span></span>';
@@ -250,7 +325,7 @@ function start(){
   $('login').style.display='none';$('app').style.display='block';
   let f={};try{f=JSON.parse(localStorage.getItem('ow_f')||'{}')}catch(e){}
   on=new Set(f.r||DATA.regions||['대구']);
-  $('kw').value=f.kw||'';$('ind').value=f.ind||'';{const t=today().replace(/-/g,'');const ds=DATA.rows.map(r=>r.chng_dt).filter(d=>d&&d<=t).sort();$('since').value=ds.length?fmt(ds[ds.length-1]):today()}
+  $('kw').value=f.kw||'';{const c={};DATA.rows.forEach(r=>{if(r.induty)c[r.induty]=(c[r.induty]||0)+1});$('ind').innerHTML='<option value="">전체 업종</option>'+Object.keys(c).sort((x,y)=>c[y]-c[x]).map(k=>'<option value="'+esc(k)+'">'+esc(k)+' ('+c[k].toLocaleString()+')</option>').join('');$('ind').value=c[f.ind]?f.ind:''}{const t=today().replace(/-/g,'');const ds=DATA.rows.map(r=>r.chng_dt).filter(d=>d&&d<=t).sort();$('since').value=ds.length?fmt(ds[ds.length-1]):today()}
   initCal();
   if(f.op!==undefined)$('op').checked=f.op;
   $('regions').innerHTML='';
@@ -260,10 +335,9 @@ function start(){
   all.onclick=()=>{on.clear();mark();draw()};
   const mark=()=>{all.classList.toggle('on',!on.size);chips.forEach(c=>c.classList.toggle('on',on.has(c.textContent)))};mark();
   $('note').textContent='기존 대표자는 '+(DATA.regions||[]).join(', ')+' 가게 목록을 저장해 둔 다음부터 대표자가 바뀐 가게는 기존 대표자 이름까지 보여 드려요.';
-  ['kw','ind','op','showPrev','onlyPrev'].forEach(id=>$(id).addEventListener('input',draw));
+  ['kw','ind','op','showPrev','onlyPrev'].forEach(id=>$(id).addEventListener('input',draw));$('ind').addEventListener('change',draw);
   if(DATA.edition){MODE='full';document.querySelector('.modes').style.display='none';
-    $('ed').hidden=false;$('ed').textContent=DATA.edition==='simple'?'간편판':'비교판';
-    if(DATA.edition==='simple')$('note').textContent='기존 대표자 이름은 이 프로그램이 전에 확인해 둔 가게만 보여요(간편판은 명부를 받지 않아 대부분 비어 있어요).'}
+    if(DATA.edition==='simple')$('note').textContent='기존 대표자 이름은 이 프로그램이 전에 확인해 둔 가게만 보여요(처음엔 대부분 비어 있고 점점 채워져요).'}
   setMode(MODE);$('mSimple').onclick=()=>setMode('simple',draw);$('mFull').onclick=()=>setMode('full',draw);
   draw();
 }
@@ -277,8 +351,9 @@ $('lf').addEventListener('submit',async ev=>{
   $('lbtn').disabled=false;
 });
 $('brand').onclick=e=>{e.preventDefault();refresh()};
-const faqT=o=>{const f=$('faq');const v=o===undefined?!f.classList.contains('open'):o;f.classList.toggle('open',v);$('btnFaq').classList.toggle('on',v);if(v)f.scrollIntoView({behavior:'smooth',block:'start'})};
-$('btnFaq').onclick=()=>faqT();$('faqClose').onclick=()=>faqT(false);document.addEventListener('click',e=>{if(e.target.id==='faqLink'){e.preventDefault();faqT(true)}});
+const faqT=o=>{const f=$('faq');const v=o===undefined?!f.classList.contains('open'):o;f.classList.toggle('open',v);if(v)f.scrollIntoView({behavior:'smooth',block:'start'})};
+$('faqClose').onclick=()=>faqT(false);document.addEventListener('click',e=>{if(e.target.id==='faqLink'){e.preventDefault();faqT(true)}});
+$('pgSize').addEventListener('change',()=>draw());$('pager').addEventListener('click',e=>{const b=e.target.closest('button[data-p]');if(!b||b.disabled)return;PG=+b.dataset.p;draw(true);document.querySelector('.bar').scrollIntoView({behavior:'smooth'})});
 $('btnOut').onclick=()=>{try{localStorage.removeItem('ow_pw')}catch(e){};location.reload()};
 $('btnCsv').onclick=()=>{
   const H=[['chng_dt','변경일자'],['lcns_no','인허가번호'],['bssh_nm','업체명'],['induty','업종'],['owner_prev','기존대표자'],['owner_now','변경대표자'],['addr','소재지'],['instt','인허가기관'],['status','영업상태']];
