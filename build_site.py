@@ -36,9 +36,11 @@ def main():
     cfg["regions"] = [r.strip() for r in os.environ.get("REGIONS", "대구").split(",") if r.strip()]
     cfg["roster_regions"] = cfg["regions"]
     cfg["site_delay_sec"] = 2.0
+    # 화면만 빨리 바꿀 때: 사이트 이름 확인·명부 없이 정부 목록만 받아 바로 올림
+    cfg["site_lookup"] = os.environ.get("QUICK") != "1"
     ow.save_config(cfg)  # run_* 함수들이 설정 파일을 다시 읽으므로 저장
     log = []
-    if os.environ.get("SKIP_ROSTER") != "1" and ow.load_config().get("edition") != "simple":
+    if os.environ.get("SKIP_ROSTER") != "1" and os.environ.get("QUICK") != "1" and ow.load_config().get("edition") != "simple":
         log.append(ow.run_roster_safe())
     log.append(ow.run_poll_safe())
     if ow.STATE.get("last_error"):

@@ -4,6 +4,11 @@ on:
   schedule:
     - cron: "7,37 * * * *"   # 30분마다 (가벼운 조회, 차단 예방)
   workflow_dispatch:
+    inputs:
+      quick:
+        description: "화면만 빨리 반영 (이름 확인 건너뜀)"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -27,6 +32,7 @@ jobs:
       FSK_API_KEY: ${{ secrets.FSK_API_KEY }}
       APP_PASSWORD: ${{ secrets.APP_PASSWORD }}
       REGIONS: ${{ vars.REGIONS || '대구' }}
+      QUICK: ${{ inputs.quick && '1' || '0' }}
       EDITION: simple
     steps:
       - uses: actions/checkout@v4
