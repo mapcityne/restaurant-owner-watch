@@ -196,7 +196,7 @@ function draw(){
     const fut=(e.chng_dt||'')>today().replace(/-/g,'');
     const cur=e.owner_now?esc(e.owner_now)+(fut?'<div class="muted">예정일 지나면 다시 확인</div>':''):'<span class="muted">'+(e.check_tries>=5?'사이트에 없음':'확인 중')+'</span>';
     const old=e.owner_prev&&e.owner_prev!==e.owner_now?esc(e.owner_prev):'<span class="muted">-</span>';
-    const nm=esc(e.bssh_nm)+(e.is_new?'<span class="badge">방금 찾음</span>':'')+(e.name_before?'<div class="muted">(종전 상호 '+esc(e.name_before)+')</div>':'');
+    const nm=esc(e.bssh_nm)+(e.name_before?'<div class="muted">(종전 상호 '+esc(e.name_before)+')</div>':'');
     return `<tr><td>${n-i}</td><td>${esc(e.lcns_no)}</td><td class="nm">${nm}</td><td>${esc(e.induty)}</td>
     <td class="pv old">${old}</td><td class="cur">${cur}</td><td class="addr">${esc(e.addr)}</td><td>${esc(e.instt)||'-'}</td>
     <td>${esc(e.status)||'-'}</td><td>${fmt(e.chng_dt)}${(e.chng_dt||'')>today().replace(/-/g,'')?'<span class="yet">예정</span>':''}</td></tr>`}).join('')||
