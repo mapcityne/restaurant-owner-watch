@@ -165,6 +165,7 @@ main{max-width:1500px}
 @media (max-width:900px){.layout{grid-template-columns:1fr}.side{position:static}.faq .qs{grid-template-columns:1fr}.faq .qs details:nth-child(odd){border-right:0}}
 select{border:1px solid var(--line);border-radius:4px;padding:8px 10px;font:inherit;font-size:15px;background:#fff;width:100%;cursor:pointer}
 .bar{align-items:center}
+.bar-r{display:flex;align-items:center;gap:10px;white-space:nowrap}.bar{flex-wrap:wrap;gap:8px}.bar>div{white-space:nowrap}.csv{padding:5px 12px;font-size:13px;border-color:var(--acc);color:var(--acc);background:#fff;font-weight:600}.csv:hover{background:var(--soft)}
 .ps{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--sub)}
 .ps select{width:auto;padding:5px 8px;font-size:13px}
 .pager{display:flex;justify-content:center;gap:4px;margin:16px 0 4px;flex-wrap:wrap}
@@ -193,7 +194,7 @@ select{border:1px solid var(--line);border-radius:4px;padding:8px 10px;font:inhe
 
 <div id="app">
 <header><a class="brand" id="brand" title="눌러서 새로 고침"><b>모두의 <i>점빵</i></b><small>음식점 대표자 변경 조회</small><span class="ed" id="ed" hidden></span><span class="spin">새로 고치는 중…</span></a>
-<button id="btnCsv">엑셀(CSV) 받기</button><button id="btnOut">나가기</button></header>
+<button id="btnOut">나가기</button></header>
 <main><div class="layout"><aside class="side"><div class="card"><div class="sh">조건</div>
  <div class="row"><label class="t">지역</label><div id="regions" class="row" style="margin:0"></div></div>
  <div class="row"><label class="t">검색</label><input type="text" id="kw" placeholder="업체명·주소·인허가번호 (쉼표로 여러 개)" style="flex:1;min-width:220px"></div>
@@ -221,7 +222,7 @@ select{border:1px solid var(--line);border-radius:4px;padding:8px 10px;font:inhe
 <details><summary>기존 대표자는 왜 비어 있나요?</summary><p>바뀌기 전 사장님 이름은 어디에도 공개되지 않아요. 그래서 이 프로그램이 <b>전에 직접 확인해 둔 가게만</b> 기존 이름이 나와요.</p></details>
 <details><summary>숫자가 왜 바뀌나요?</summary><p>새 자료가 들어오거나 지역·날짜·체크 조건을 바꾸면 달라져요. 정부 자료는 최근 7일 것까지만 받을 수 있어서 처음엔 1주 치로 시작하고, 이후로는 계속 쌓여요.</p></details></div>
 </section>
-<div class="bar"><div>총 <strong id="tot">0</strong>건이 검색되었습니다</div><label class="ps">한 번에 <select id="pgSize"><option value="10">10개</option><option value="50">50개</option><option value="100">100개</option><option value="0">전체</option></select> 보기</label></div>
+<div class="bar"><div>총 <strong id="tot">0</strong>건이 검색되었습니다</div><span class="bar-r"><label class="ps">한 번에 <select id="pgSize"><option value="10">10개</option><option value="50">50개</option><option value="100">100개</option><option value="0">전체</option></select> 보기</label><button type="button" id="btnCsv" class="csv">엑셀 받기</button></span></div>
 <div class="scroll"><table id="tbl"><thead><tr><th>번호</th><th>인허가번호</th><th>업체명</th><th>업종</th>
 <th class="pv">기존 대표자</th><th>변경 대표자</th><th>소재지</th><th>인허가기관</th><th>영업상태</th><th>변경일</th></tr></thead>
 <tbody id="tb"></tbody></table></div>
