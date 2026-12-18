@@ -1,0 +1,838 @@
+# -*- coding: utf-8 -*-
+"""
+음식점 대표자 변경 감시 (식품안전나라)
+
+동작 방식
+1) 식품안전나라 OpenAPI I2861 '음식점업소 인허가 변경 정보'에서
+   최근 7일 변경분을 가져와, 변경구분이 '소유자 또는 대표자'인 건만 고릅니다.
+   (인허가번호는 그대로이고 대표자만 바뀐 건 = 지위승계·대표자 변경)
+2) 고른 건마다 식품안전나라 업체검색 화면과 같은 방식으로
+   현재 대표자(김*수 형태)와 영업상태(정상/폐업 등)를 조회합니다.
+3) 프로그램이 전에 본 대표자 이름이 있으면 '종전 → 현재'로 보여 줍니다.
+
+실행
+  python owner_watch.py           웹 화면 실행 (http://127.0.0.1:8765)
+  python owner_watch.py --once    한 번만 조회하고 결과를 화면에 출력
+  python owner_watch.py --probe   API 키와 사이트 조회가 되는지 점검
+
+Python 3.8 이상, 추가 설치 없음(표준 라이브러리만 사용).
+"""
+import csv
+import datetime as dt
+import hashlib
+import hmac
+import secrets
+import http.cookiejar
+import io
+import json
+import os
+import re
+import sqlite3
+import sys
+import threading
+import time
+import traceback
+import urllib.parse
+import urllib.request
+import webbrowser
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+DATA_DIR = os.environ.get("DATA_DIR") or HERE  # 서버 배포 시 영구 저장 폴더
+os.makedirs(DATA_DIR, exist_ok=True)
+CONFIG_PATH = os.path.join(DATA_DIR, "config.json")
+DB_PATH = os.path.join(DATA_DIR, "watch.db")
+CSV_LOG = os.path.join(DATA_DIR, "대표자변경_감지내역.csv")
+
+API_BASE = "http://openapi.foodsafetykorea.go.kr/api"
+SERVICE = "I2861"  # 음식점업소 인허가 변경 정보
+OWNER_CHANGE_WORD = "대표자"  # 변경구분 '소유자 또는 대표자'
+SITE = "https://www.foodsafetykorea.go.kr"
+SITE_PAGE = SITE + "/portal/specialinfo/searchInfoCompany.do?menu_grp=MENU_NEW04&menu_no=2813"
+SITE_AJAX = SITE + "/ajax/portal/specialinfo/searchBsnList.do"
+SITE_SIDO = "11,26,27,28,30,31,3611,41,51,43,44,52,12,47,48,50"
+UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130 Safari/537.36"
+
+# 화면의 지역 칩 → 주소 앞부분
+REGIONS = {
+    "서울": ["서울"],
+    "부산": ["부산"],
+    "대구": ["대구"],
+    "인천": ["인천"],
+    "광주·전남": ["광주", "전남", "전라남도"],
+    "대전": ["대전"],
+    "울산": ["울산"],
+    "세종": ["세종"],
+    "경기": ["경기"],
+    "강원": ["강원"],
+    "충북": ["충북", "충청북도"],
+    "충남": ["충남", "충청남도"],
+    "전북": ["전북", "전라북도"],
+    "경북": ["경북", "경상북도"],
+    "경남": ["경남", "경상남도"],
+    "제주": ["제주"],
+}
+
+DEFAULT_CONFIG = {
+    "api_key": "",
+    "poll_minutes": 30,
+    "lookback_days": 7,
+    "site_lookup": True,
+    "site_delay_sec": 1.0,
+    "port": 8765,
+    "password": "",           # 넣으면 화면 들어올 때 비밀번호를 물음
+    # 화면 조건(기본값). 화면에서 바꾸면 여기 저장됩니다.
+    "regions": ["대구"],      # 비우면 전국
+    "industry_keywords": [],  # 예: ["일반음식점"]
+    "name_keywords": [],      # 업체명·주소·인허가번호에 들어갈 단어
+    "only_operating": True,   # 영업상태 '정상'만
+    "show_prev_owner": True,  # 기존 대표자 칸 같이 보기
+    "only_prev": True,        # 기존 대표자를 아는(실제로 이름이 바뀐) 건만
+    "roster": True,           # 선택 지역 대표자 명부를 하루 1번 받아 둠(종전 대표자 확인용)
+    "roster_regions": None,   # None이면 화면에서 고른 지역과 같음
+    "lookups_per_poll": 300,
+}
+
+LOCK = threading.Lock()
+STATE = {"last_poll": None, "last_error": None, "running": False, "last_new": 0, "roster": ""}
+
+
+def log(*a):
+    print(time.strftime("[%H:%M:%S]"), *a, flush=True)
+
+
+# ---------------------------------------------------------------- 설정
+ENV_KEYS = {"api_key": "FSK_API_KEY", "password": "APP_PASSWORD"}
+
+
+def load_config():
+    cfg = dict(DEFAULT_CONFIG)
+    if os.path.exists(CONFIG_PATH):
+        with open(CONFIG_PATH, encoding="utf-8") as f:
+            cfg.update(json.load(f))
+    # 서버 배포 시 환경변수가 있으면 그 값을 씀(저장소에 키·비밀번호를 올리지 않기 위해)
+    for k, env in ENV_KEYS.items():
+        if os.environ.get(env):
+            cfg[k] = os.environ[env]
+    if os.environ.get("PORT"):
+        cfg["port"] = int(os.environ["PORT"])
+    return cfg
+
+
+def _secret():
+    """로그인 쿠키 서명용 비밀값(처음 한 번 만들어 저장)."""
+    path = os.path.join(DATA_DIR, ".session_secret")
+    if not os.path.exists(path):
+        with open(path, "w") as f:
+            f.write(secrets.token_hex(32))
+    with open(path) as f:
+        return f.read().strip().encode()
+
+
+def make_token(password):
+    return hmac.new(_secret(), ("ok:" + password).encode("utf-8"), hashlib.sha256).hexdigest()
+
+
+def save_config(cfg):
+    cfg = dict(cfg)
+    for k, env in ENV_KEYS.items():
+        if os.environ.get(env):
+            cfg.pop(k, None)
+    cfg.pop("has_key", None)
+    cfg.pop("region_list", None)
+    if os.environ.get("PORT"):
+        cfg.pop("port", None)
+    with open(CONFIG_PATH, "w", encoding="utf-8") as f:
+        json.dump(cfg, f, ensure_ascii=False, indent=2)
+
+
+# ---------------------------------------------------------------- DB
+def db():
+    con = sqlite3.connect(DB_PATH, timeout=30)
+    con.row_factory = sqlite3.Row
+    con.executescript(
+        """
+        CREATE TABLE IF NOT EXISTS events(
+            lcns_no TEXT, chng_dt TEXT, bssh_nm TEXT, induty TEXT, addr TEXT,
+            name_before TEXT, name_after TEXT, owner_prev TEXT, owner_now TEXT,
+            status TEXT, detected_at TEXT, is_new INTEGER DEFAULT 1,
+            checked_at TEXT, check_tries INTEGER DEFAULT 0,
+            PRIMARY KEY(lcns_no, chng_dt));
+        CREATE TABLE IF NOT EXISTS owners(
+            lcns_no TEXT PRIMARY KEY, owner TEXT, status TEXT, seen_at TEXT);
+        CREATE TABLE IF NOT EXISTS owner_hist(
+            lcns_no TEXT, owner TEXT, first_seen TEXT, last_seen TEXT,
+            PRIMARY KEY(lcns_no, owner));
+        CREATE TABLE IF NOT EXISTS meta(k TEXT PRIMARY KEY, v TEXT);
+        """
+    )
+    cols = [r[1] for r in con.execute("PRAGMA table_info(events)")]
+    if "instt" not in cols:
+        con.execute("ALTER TABLE events ADD COLUMN instt TEXT")
+    return con
+
+
+# ---------------------------------------------------------------- 식품안전나라 OpenAPI
+def http_get_json(url, timeout=60):
+    req = urllib.request.Request(url, headers={"User-Agent": UA})
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        return json.loads(r.read().decode("utf-8"))
+
+
+def fetch_changes(api_key, since_yyyymmdd):
+    """since 이후의 음식점 인허가 변경 전체(모든 변경구분)를 가져온다."""
+    rows, start, size = [], 1, 1000
+    while True:
+        end = start + size - 1
+        url = "%s/%s/%s/json/%d/%d/CHNG_DT=%s" % (
+            API_BASE, urllib.parse.quote(api_key), SERVICE, start, end, since_yyyymmdd)
+        data = http_get_json(url).get(SERVICE, {})
+        res = data.get("RESULT", {})
+        code = res.get("CODE", "")
+        if code == "INFO-200":  # 해당하는 데이터가 없음
+            break
+        if code and code != "INFO-000":
+            raise RuntimeError("API 오류 %s: %s" % (code, res.get("MSG")))
+        part = data.get("row", []) or []
+        rows.extend(part)
+        total = int(data.get("total_count", "0") or 0)
+        if api_key == "sample" or not part or end >= total:
+            break
+        start = end + 1
+        time.sleep(0.3)
+    return rows
+
+
+def is_owner_change(row):
+    return OWNER_CHANGE_WORD in (row.get("LCNS_LEDG_CI_CDNM") or "")
+
+
+# ---------------------------------------------------------------- 사이트(대표자 이름·영업상태)
+class SiteClient:
+    def __init__(self):
+        self.jar = http.cookiejar.CookieJar()
+        self.opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(self.jar))
+        self.call_page = None
+        self.tx = 0
+
+    def _open(self, url, data=None):
+        req = urllib.request.Request(url, data=data, headers={
+            "User-Agent": UA, "Referer": SITE_PAGE,
+            "X-Requested-With": "XMLHttpRequest" if data else "",
+        })
+        with self.opener.open(req, timeout=30) as r:
+            return r.read().decode("utf-8", "replace")
+
+    def _start(self):
+        html = self._open(SITE_PAGE)
+        m = re.search(r"""<input[^>]*(?:id|name)=["']callPage["'][^>]*value=["'](\d+)["']""", html)
+        if not m:
+            raise RuntimeError("사이트 검색 화면에서 callPage 값을 찾지 못했습니다(사이트 구조 변경 가능성).")
+        self.call_page = m.group(1)
+        # 사이트 화면의 스크립트가 callPage 쿠키를 심는데, 이 쿠키가 없으면 조회 응답이 비어 옴
+        self.jar.set_cookie(http.cookiejar.Cookie(
+            0, "callPage", self.call_page, None, False, "www.foodsafetykorea.go.kr", False, False,
+            "/", True, False, None, False, None, None, {}))
+
+    def search(self, sido=SITE_SIDO, lcns_no="", page=1, size=10, operating="1", cnt=False):
+        """업체검색 화면과 같은 조회. operating: '1'=운영, '2'=휴/폐업."""
+        for attempt in range(2):
+            if not self.call_page:
+                self._start()
+            self.tx += 1
+            form = {
+                "menu_no": "2813", "menu_grp": "MENU_NEW04", "s_mode": "1", "s_opt": "all",
+                "s_sido_cd": sido, "s_bsn_nm": "", "s_lcns_no": lcns_no,
+                "s_opt1": "N", "s_opt2": "N", "s_opt3": "N", "s_opt4": "", "s_keyword": "",
+                "s_opt5": "N", "s_opt5_sdt": "", "s_opt5_edt": "", "s_opt6": operating, "s_opt7": "N",
+                "s_induty_cd": "all", "s_order_by": "reg_dt", "s_list_cnt": str(size), "s_page_num": str(page),
+                "s_tx_id": str(self.tx), "callPage": self.call_page,
+            }
+            body = urllib.parse.urlencode(form).encode()
+            url = SITE_AJAX.replace("searchBsnList.do", "searchBsnListCnt.do") if cnt else SITE_AJAX
+            txt = self._open(url + "?callPage=" + self.call_page, body).strip("\x00 \r\n")
+            if not txt.startswith("{"):
+                self.call_page = None  # 세션 만료 → 다시 시작
+                continue
+            data = json.loads(txt)
+            return int(data.get("totCnt") or 0) if cnt else (data.get("bsnList") or [])
+        raise RuntimeError("사이트 조회 응답이 비어 있습니다(세션 문제 또는 차단).")
+
+    def lookup(self, lcns_no):
+        """인허가번호로 현재 대표자(마스킹)·영업상태 조회. 운영 → 휴/폐업 순서로 찾음. 없으면 None."""
+        for op in ("1", "2"):
+            for b in self.search(lcns_no=lcns_no, operating=op):
+                if b.get("LCNS_NO") == lcns_no:
+                    return {"owner": b.get("PRSDNT_NM") or "", "status": b.get("CLSBIZ_DVS_CD_NM") or "",
+                            "bssh_nm": b.get("BSSH_NM") or "", "addr": b.get("SITE_ADDR") or "",
+                            "instt": b.get("INSTT_CD_NM") or ""}
+        return None
+
+
+# 화면 지역 칩 → 사이트 시도 코드
+SIDO_CODE = {"서울": "11", "부산": "26", "대구": "27", "인천": "28", "광주·전남": "12", "대전": "30",
+             "울산": "31", "세종": "3611", "경기": "41", "강원": "51", "충북": "43", "충남": "44",
+             "전북": "52", "경북": "47", "경남": "48", "제주": "50"}
+
+
+def remember_owner(con, lcns_no, owner, status, now):
+    """대표자 이름을 기록해 둔다. 나중에 대표자가 바뀌면 이 기록이 '종전 대표자'가 된다."""
+    if not owner:
+        return
+    con.execute("INSERT OR REPLACE INTO owners VALUES(?,?,?,?)", (lcns_no, owner, status, now))
+    con.execute("INSERT INTO owner_hist VALUES(?,?,?,?) ON CONFLICT(lcns_no, owner) "
+                "DO UPDATE SET last_seen=excluded.last_seen", (lcns_no, owner, now, now))
+
+
+def previous_owner(con, lcns_no, current):
+    r = con.execute("SELECT owner FROM owner_hist WHERE lcns_no=? AND owner<>? ORDER BY last_seen DESC LIMIT 1",
+                    (lcns_no, current or "")).fetchone()
+    return r["owner"] if r else ""
+
+
+def roster_once(cfg, force=False):
+    """'대표자 명부': 선택 지역의 운영 중 업소 대표자를 통째로 받아 저장(기본 하루 1번).
+    대표자가 바뀌기 전 이름을 미리 알아 두어야 '종전 → 현재'를 보여 줄 수 있다."""
+    regions = cfg.get("roster_regions")
+    if regions is None:
+        regions = cfg.get("regions") or []
+    codes = [SIDO_CODE[r] for r in regions if r in SIDO_CODE]
+    if not codes:
+        return "명부 지역이 없습니다."
+    con = db()
+    last = con.execute("SELECT v FROM meta WHERE k='roster_at'").fetchone()
+    hours = float(cfg.get("roster_hours", 24))
+    if not force and last and last["v"] == ",".join(codes) + "|" + dt.date.today().isoformat() and hours >= 24:
+        con.close()
+        return "오늘 명부는 이미 받았습니다."
+    site = SiteClient()
+    now = dt.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    total_saved = 0
+    for code in codes:
+        total = site.search(sido=code, cnt=True)
+        pages = (total + 999) // 1000
+        for page in range(1, pages + 1):
+            STATE["roster"] = "명부 받는 중 %s %d/%d쪽" % (code, page, pages)
+            for b in site.search(sido=code, page=page, size=1000):
+                remember_owner(con, b.get("LCNS_NO"), b.get("PRSDNT_NM") or "", b.get("CLSBIZ_DVS_CD_NM") or "", now)
+                total_saved += 1
+            con.commit()
+            time.sleep(float(cfg.get("site_delay_sec", 1.0)))
+    con.execute("INSERT OR REPLACE INTO meta VALUES('roster_at', ?)", (",".join(codes) + "|" + dt.date.today().isoformat(),))
+    con.execute("INSERT OR REPLACE INTO meta VALUES('roster_time', ?)", (now,))
+    con.commit()
+    con.close()
+    STATE["roster"] = "명부 %s건 저장 (%s)" % (format(total_saved, ","), now)
+    log(STATE["roster"])
+    return STATE["roster"]
+
+
+# ---------------------------------------------------------------- 감시 1회
+def poll_once(cfg, verbose=False):
+    key = (cfg.get("api_key") or "").strip()
+    if not key:
+        raise RuntimeError("인증키가 없습니다. 설정에서 식품안전나라 인증키를 넣어 주세요.")
+    days = max(1, min(7, int(cfg.get("lookback_days", 7))))
+    since = (dt.date.today() - dt.timedelta(days=days - 1)).strftime("%Y%m%d")
+    rows = fetch_changes(key, since)
+    hits = [r for r in rows if is_owner_change(r)]
+    # 같은 날 상호 변경도 같이 있으면 상호 변경 전/후를 붙여 준다
+    renames = {(r.get("LCNS_NO"), r.get("CHNG_DT")): r for r in rows
+               if "명칭" in (r.get("LCNS_LEDG_CI_CDNM") or "") or "상호" in (r.get("LCNS_LEDG_CI_CDNM") or "")}
+
+    con = db()
+    first_run = con.execute("SELECT v FROM meta WHERE k='baseline_done'").fetchone() is None
+    now = dt.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    new_count = 0
+    for r in hits:
+        k = (r.get("LCNS_NO"), r.get("CHNG_DT"))
+        if con.execute("SELECT 1 FROM events WHERE lcns_no=? AND chng_dt=?", k).fetchone():
+            continue
+        rn = renames.get(k) or {}
+        prev = con.execute("SELECT owner FROM owners WHERE lcns_no=?", (k[0],)).fetchone()  # 바뀌기 전 기록
+        con.execute(
+            "INSERT INTO events(lcns_no,chng_dt,bssh_nm,induty,addr,name_before,name_after,owner_prev,"
+            "detected_at,is_new) VALUES(?,?,?,?,?,?,?,?,?,?)",
+            (k[0], k[1], r.get("BSSH_NM"), r.get("INDUTY_CD_NM"), r.get("SITE_ADDR"),
+             rn.get("CHNG_BF_CN") or "", rn.get("CHNG_AF_CN") or "",
+             prev["owner"] if prev else "", now, 0 if first_run else 1))
+        new_count += 1
+    if first_run:
+        con.execute("INSERT OR REPLACE INTO meta VALUES('baseline_done', ?)", (now,))
+    con.commit()
+
+    # 사이트에서 현재 대표자·영업상태 채우기 (아직 못 채운 건, 최대 5번 시도)
+    checked = 0
+    if cfg.get("site_lookup", True):
+        todo = con.execute("SELECT lcns_no, chng_dt, owner_prev, addr FROM events "
+                           "WHERE checked_at IS NULL AND check_tries < 5 ORDER BY chng_dt DESC").fetchall()
+        # 내가 고른 지역부터 먼저, 한 번에 너무 오래 걸리지 않게 개수 제한
+        mine = set(cfg.get("regions") or [])
+        todo = sorted(todo, key=lambda e: 0 if (not mine or region_of(e["addr"]) in mine) else 1)
+        todo = todo[:int(cfg.get("lookups_per_poll", 300))]
+        site = SiteClient()
+        for e in todo:
+            try:
+                info = site.lookup(e["lcns_no"])
+            except Exception as ex:  # 사이트 문제는 다음 회차에 다시
+                STATE["last_error"] = "사이트 조회 실패: %s" % ex
+                log(STATE["last_error"])
+                break
+            if info:
+                owner = info["owner"]
+                prev = e["owner_prev"] or ""
+                # 종전 이름과 같으면 사이트가 아직 갱신 전일 수 있음 → 다음 회차에 다시 확인
+                done = None if (prev and prev == owner) else now
+                if not prev or prev == owner:
+                    prev = previous_owner(con, e["lcns_no"], owner) or prev
+                con.execute("UPDATE events SET owner_now=?, owner_prev=?, status=?, instt=?, checked_at=?, "
+                            "check_tries=check_tries+1 WHERE lcns_no=? AND chng_dt=?",
+                            (owner, prev, info["status"], info.get("instt", ""), done, e["lcns_no"], e["chng_dt"]))
+                remember_owner(con, e["lcns_no"], owner, info["status"], now)
+            else:
+                con.execute("UPDATE events SET check_tries=check_tries+1 WHERE lcns_no=? AND chng_dt=?",
+                            (e["lcns_no"], e["chng_dt"]))
+            con.commit()
+            checked += 1
+            time.sleep(float(cfg.get("site_delay_sec", 1.0)))
+    con.close()
+    append_csv_log()
+    STATE["last_poll"] = now
+    STATE["last_new"] = 0 if first_run else new_count
+    msg = "조회 완료: 최근 %d일 변경 %d건 중 대표자 변경 %d건, 새로 %d건, 사이트 확인 %d건%s" % (
+        days, len(rows), len(hits), new_count, checked, " (첫 실행이라 기준선으로 저장)" if first_run else "")
+    log(msg)
+    return msg
+
+
+def append_csv_log():
+    """감지 내역 전체를 CSV로 다시 씀 (엑셀에서 바로 열리도록 utf-8-sig)."""
+    con = db()
+    rows = con.execute("SELECT * FROM events ORDER BY chng_dt DESC, detected_at DESC").fetchall()
+    con.close()
+    with open(CSV_LOG, "w", encoding="utf-8-sig", newline="") as f:
+        write_csv(f, [dict(r) for r in rows])
+
+
+CSV_HEADER = [("chng_dt", "변경일자"), ("lcns_no", "인허가번호"), ("bssh_nm", "업체명"), ("induty", "업종"),
+              ("owner_prev", "기존대표자"), ("owner_now", "변경대표자"), ("addr", "소재지"), ("instt", "인허가기관"),
+              ("status", "영업상태"),
+              ("name_before", "변경전상호"), ("name_after", "변경후상호"), ("detected_at", "감지시각")]
+
+
+def write_csv(f, rows):
+    w = csv.writer(f)
+    w.writerow([h for _, h in CSV_HEADER])
+    for r in rows:
+        w.writerow([r.get(k) or "" for k, _ in CSV_HEADER])
+
+
+# ---------------------------------------------------------------- 조건 필터
+def region_of(addr):
+    a = (addr or "").strip()
+    for label, prefixes in REGIONS.items():
+        if any(a.startswith(p) for p in prefixes):
+            return label
+    return ""
+
+
+def filter_events(rows, q):
+    regions = q.get("regions") or []
+    inds = [s for s in (q.get("industry_keywords") or []) if s]
+    kws = [s for s in (q.get("name_keywords") or []) if s]
+    since = (q.get("since") or "").replace("-", "")
+    out = []
+    for r in rows:
+        if regions and region_of(r["addr"]) not in regions:
+            continue
+        if inds and not any(s in (r["induty"] or "") for s in inds):
+            continue
+        hay = " ".join([r["bssh_nm"] or "", r["addr"] or "", r["lcns_no"] or "", r["name_before"] or ""])
+        if kws and not any(s in hay for s in kws):
+            continue
+        if q.get("only_operating") and r["status"] and r["status"] != "정상":
+            continue
+        if since and (r["chng_dt"] or "") < since:
+            continue
+        if q.get("only_prev") and not (r["owner_prev"] and r["owner_now"] and r["owner_prev"] != r["owner_now"]):
+            continue
+        if q.get("only_new") and not r["is_new"]:
+            continue
+        out.append(r)
+    return out
+
+
+def query_events(q):
+    con = db()
+    rows = [dict(r) for r in con.execute("SELECT * FROM events ORDER BY chng_dt DESC, detected_at DESC")]
+    con.close()
+    for r in rows:
+        r["region"] = region_of(r["addr"])
+    return filter_events(rows, q)
+
+
+# ---------------------------------------------------------------- 백그라운드 감시
+def run_poll_safe():
+    if STATE["running"]:
+        return "이미 조회 중입니다."
+    with LOCK:
+        STATE["running"] = True
+        try:
+            msg = poll_once(load_config())
+            STATE["last_error"] = None
+            return msg
+        except Exception as ex:
+            STATE["last_error"] = str(ex)
+            log("오류:", ex)
+            traceback.print_exc()
+            return "오류: %s" % ex
+        finally:
+            STATE["running"] = False
+
+
+def run_roster_safe(force=False):
+    try:
+        return roster_once(load_config(), force)
+    except Exception as ex:
+        STATE["roster"] = "명부 받기 실패: %s" % ex
+        log(STATE["roster"])
+        return STATE["roster"]
+
+
+def roster_loop():
+    while True:
+        if load_config().get("roster", True):
+            run_roster_safe()
+        time.sleep(3600)
+
+
+def watcher():
+    threading.Thread(target=roster_loop, daemon=True).start()
+    while True:
+        cfg = load_config()
+        if (cfg.get("api_key") or "").strip():
+            run_poll_safe()
+        time.sleep(max(5, int(cfg.get("poll_minutes", 30))) * 60)
+
+
+# ---------------------------------------------------------------- 웹 화면
+class Handler(BaseHTTPRequestHandler):
+    def log_message(self, *a):
+        pass
+
+    def _send(self, code, body, ctype="application/json; charset=utf-8", extra=None):
+        if isinstance(body, str):
+            body = body.encode("utf-8")
+        self.send_response(code)
+        self.send_header("Content-Type", ctype)
+        self.send_header("Content-Length", str(len(body)))
+        for k, v in (extra or {}).items():
+            self.send_header(k, v)
+        self.end_headers()
+        self.wfile.write(body)
+
+    def _json(self, obj, code=200):
+        self._send(code, json.dumps(obj, ensure_ascii=False))
+
+    def _body(self):
+        n = int(self.headers.get("Content-Length") or 0)
+        return json.loads(self.rfile.read(n).decode("utf-8") or "{}") if n else {}
+
+    def _q(self):
+        qs = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
+        g = lambda k: (qs.get(k) or [""])[0]
+        split = lambda s: [x.strip() for x in s.split(",") if x.strip()]
+        return {"regions": split(g("regions")), "industry_keywords": split(g("ind")),
+                "name_keywords": split(g("kw")), "since": g("since"),
+                "only_operating": g("op") == "1", "only_new": g("new") == "1",
+                "only_prev": g("prev") == "1"}
+
+    def _authed(self):
+        pw = load_config().get("password") or ""
+        if not pw:
+            return True
+        m = re.search(r"ow_auth=([0-9a-f]+)", self.headers.get("Cookie") or "")
+        return bool(m) and hmac.compare_digest(m.group(1), make_token(pw))
+
+    def _need_login(self, path):
+        if self._authed():
+            return False
+        if path.startswith("/api/") or path.endswith(".csv"):
+            self._json({"error": "login"}, 401)
+        else:
+            self._send(200, LOGIN_PAGE, "text/html; charset=utf-8")
+        return True
+
+    def do_GET(self):
+        path = urllib.parse.urlparse(self.path).path
+        if self._need_login(path):
+            return
+        if path == "/":
+            return self._send(200, PAGE, "text/html; charset=utf-8")
+        if path == "/api/events":
+            rows = query_events(self._q())
+            con = db()
+            total = con.execute("SELECT COUNT(*) FROM events").fetchone()[0]
+            con.close()
+            return self._json({"rows": rows[:2000], "count": len(rows), "total": total,
+                               "new": sum(1 for r in rows if r["is_new"]), "state": STATE})
+        if path == "/api/config":
+            cfg = load_config()
+            cfg["has_key"] = bool(cfg.get("api_key"))
+            cfg["api_key"] = ("*" * 6 + cfg["api_key"][-4:]) if cfg.get("api_key") else ""
+            cfg.pop("password", None)
+            cfg["region_list"] = list(REGIONS)
+            return self._json(cfg)
+        if path == "/export.csv":
+            buf = io.StringIO()
+            write_csv(buf, query_events(self._q()))
+            name = urllib.parse.quote("대표자변경_%s.csv" % dt.date.today().strftime("%Y%m%d"))
+            return self._send(200, "\ufeff" + buf.getvalue(), "text/csv; charset=utf-8",
+                              {"Content-Disposition": "attachment; filename*=UTF-8''" + name})
+        self._send(404, "{}")
+
+    def do_POST(self):
+        path = urllib.parse.urlparse(self.path).path
+        if path == "/login":
+            n = int(self.headers.get("Content-Length") or 0)
+            form = urllib.parse.parse_qs(self.rfile.read(n).decode("utf-8"))
+            given = (form.get("pw") or [""])[0]
+            pw = load_config().get("password") or ""
+            if pw and hmac.compare_digest(given.encode("utf-8"), pw.encode("utf-8")):
+                secure = "; Secure" if self.headers.get("X-Forwarded-Proto") == "https" else ""
+                cookie = "ow_auth=%s; Path=/; Max-Age=2592000; HttpOnly; SameSite=Lax%s" % (make_token(pw), secure)
+                self.send_response(303)
+                self.send_header("Set-Cookie", cookie)
+                self.send_header("Location", "/")
+                self.end_headers()
+                return
+            time.sleep(1)
+            return self._send(200, LOGIN_PAGE.replace("<!--ERR-->", "<p class=e>비밀번호가 맞지 않습니다.</p>"),
+                              "text/html; charset=utf-8")
+        if self._need_login(path):
+            return
+        if path == "/api/poll":
+            return self._json({"msg": run_poll_safe(), "state": STATE})
+        if path == "/api/config":
+            body = self._body()
+            cfg = load_config()
+            for k in ("poll_minutes", "lookback_days", "regions", "industry_keywords",
+                      "name_keywords", "only_operating", "site_lookup", "show_prev_owner", "roster", "only_prev"):
+                if k in body:
+                    cfg[k] = body[k]
+            if body.get("api_key") and not body["api_key"].startswith("*"):
+                cfg["api_key"] = body["api_key"].strip()
+            save_config(cfg)
+            return self._json({"ok": True})
+        if path == "/api/roster":
+            threading.Thread(target=run_roster_safe, args=(True,), daemon=True).start()
+            return self._json({"ok": True})
+        if path == "/api/seen":
+            con = db()
+            con.execute("UPDATE events SET is_new=0")
+            con.commit()
+            con.close()
+            return self._json({"ok": True})
+        self._send(404, "{}")
+
+
+LOGIN_PAGE = """<!doctype html><html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>음식점 대표자 변경 감시</title>
+<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#f6f7f9;font-family:"Malgun Gothic",system-ui,sans-serif}
+form{background:#fff;border:1px solid #e3e6ea;border-radius:12px;padding:28px;width:min(340px,92vw)}
+h1{font-size:18px;margin:0 0 16px}input{width:100%;box-sizing:border-box;font-size:16px;padding:10px;border:1px solid #ccd;border-radius:8px}
+button{margin-top:12px;width:100%;padding:10px;font-size:16px;border:0;border-radius:8px;background:#1f6feb;color:#fff;cursor:pointer}
+.e{color:#b42318;font-size:14px}</style></head><body>
+<form method="post" action="/login"><h1>음식점 대표자 변경 감시</h1><!--ERR-->
+<input type="password" name="pw" placeholder="비밀번호" autofocus autocomplete="current-password"><button>들어가기</button></form>
+</body></html>"""
+
+
+PAGE = r"""<!doctype html><html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>음식점 대표자 변경 감시</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--line:#e3e6ea;--ink:#1d2329;--sub:#66707a;--acc:#1f6feb;--new:#d9480f}
+*{box-sizing:border-box}body{margin:0;font-family:"Malgun Gothic",system-ui,sans-serif;background:var(--bg);color:var(--ink);font-size:14px}
+header{background:#fff;border-bottom:1px solid var(--line);padding:14px 20px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+h1{font-size:18px;margin:0;flex:1}
+button{border:1px solid var(--line);background:#fff;border-radius:8px;padding:8px 12px;cursor:pointer;font:inherit}
+button.pri{background:var(--acc);color:#fff;border-color:var(--acc)}
+main{padding:16px 20px;max-width:1400px;margin:auto}
+.stats{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 14px;min-width:150px}
+.stat b{display:block;font-size:20px}.stat span{color:var(--sub);font-size:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-bottom:12px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:6px 0}
+.row label.t{width:70px;color:var(--sub)}
+.chip{border:1px solid var(--line);border-radius:999px;padding:5px 11px;cursor:pointer;user-select:none;background:#fff}
+.chip.on{background:var(--acc);border-color:var(--acc);color:#fff}
+input[type=text],input[type=date],input[type=number],input[type=password]{border:1px solid var(--line);border-radius:8px;padding:7px 9px;font:inherit}
+.bar{display:flex;justify-content:space-between;align-items:end;margin:6px 0 8px;font-size:15px}
+.bar strong{color:#1f5fbf;font-size:18px}
+.scroll{overflow-x:auto;border-top:2px solid #333}
+table{width:100%;border-collapse:collapse;background:#fff;min-width:980px}
+th,td{border-bottom:1px solid var(--line);padding:12px 8px;text-align:center;vertical-align:middle}
+th{background:#f4f5f7;font-weight:700;white-space:nowrap}
+td.addr{text-align:left;max-width:260px}td.nm{color:#1f6fbf}
+td.old{color:var(--sub);text-decoration:line-through}td.cur{font-weight:700}
+table.hidepv .pv{display:none}
+.badge{background:var(--new);color:#fff;border-radius:6px;padding:1px 6px;font-size:11px;margin-left:4px}
+.own{font-weight:600}.muted{color:var(--sub);font-size:12px}
+.err{color:#b42318;margin-top:6px}
+dialog{border:1px solid var(--line);border-radius:12px;padding:18px;max-width:520px;width:92%}
+dialog .row label{width:130px}
+
+</style></head><body>
+<header><h1>음식점 대표자 변경 감시</h1>
+<button class="pri" id="btnPoll">지금 조회</button>
+<button id="btnCsv">CSV 받기</button>
+<button id="btnSeen">모두 확인함</button>
+<button id="btnSet">설정</button></header>
+<main>
+<div class="stats">
+ <div class="stat"><span>조건에 맞는 대표자 변경</span><b id="sCount">-</b></div>
+ <div class="stat"><span>새로 감지</span><b id="sNew">-</b></div>
+ <div class="stat"><span>마지막 조회</span><b id="sLast" style="font-size:14px">-</b></div>
+</div>
+<div class="card">
+ <div class="row"><label class="t">지역</label><div id="regions" class="row" style="margin:0"></div></div>
+ <div class="row"><label class="t">검색</label><input type="text" id="kw" placeholder="업체명·주소·인허가번호 (쉼표로 여러 개)" style="flex:1;min-width:220px"></div>
+ <div class="row"><label class="t">업종</label><input type="text" id="ind" placeholder="예: 일반음식점, 휴게음식점" style="flex:1;min-width:220px"></div>
+ <div class="row"><label class="t">변경일</label><input type="date" id="since"> 이후
+  <label><input type="checkbox" id="op" checked> 영업중(정상)만</label>
+  <label><input type="checkbox" id="onlyNew"> 새로 감지된 것만</label></div>
+ <div class="row"><label class="t">대표자</label>
+  <label><input type="checkbox" id="showPrev" checked> 기존 대표자 같이 보기</label>
+  <label><input type="checkbox" id="onlyPrev" checked> 기존→변경 이름 확인된 것만</label>
+  <span class="muted" id="rosterMsg"></span></div>
+ <div id="err" class="err"></div>
+</div>
+<div class="bar"><div>총 <strong id="tot">0</strong>건이 검색되었습니다</div></div>
+<div class="scroll"><table id="tbl"><thead><tr><th>번호</th><th>인허가번호</th><th>업체명</th><th>업종</th>
+<th class="pv">기존 대표자</th><th>변경 대표자</th><th>소재지</th><th>인허가기관</th><th>영업상태</th><th>변경일</th></tr></thead>
+<tbody id="tb"></tbody></table></div>
+</main>
+<dialog id="dlg"><h3 style="margin-top:0">설정</h3>
+ <div class="row"><label>식품안전나라 인증키</label><input type="password" id="cKey" style="flex:1"></div>
+ <div class="row"><label>조회 간격(분)</label><input type="number" id="cPoll" min="5" style="width:90px"></div>
+ <div class="row"><label>최근 며칠(최대 7)</label><input type="number" id="cDays" min="1" max="7" style="width:90px"></div>
+ <div class="row"><label>대표자·영업상태 조회</label><input type="checkbox" id="cSite"></div>
+ <div class="row"><label>대표자 명부(하루 1번)</label><input type="checkbox" id="cRoster"> <button id="cRosterNow" type="button">지금 받기</button></div>
+ <p class="muted">명부: 고른 지역의 운영 중 업소 대표자를 미리 저장해 두는 기능입니다. 이게 있어야 바뀌기 전 대표자가 보입니다. 대구 기준 약 6만5천 곳, 10분 정도 걸립니다.</p>
+ <p class="muted">인증키는 식품안전나라 → 공공데이터 활용 → 인증키 신청에서 받습니다.</p>
+ <div class="row" style="justify-content:flex-end"><button id="cCancel">닫기</button><button class="pri" id="cSave">저장</button></div>
+</dialog>
+<script>
+const $=id=>document.getElementById(id);let cfg={},on=new Set();
+function params(){const p=new URLSearchParams({regions:[...on].join(','),kw:$('kw').value,ind:$('ind').value,
+ since:$('since').value,op:$('op').checked?1:0,new:$('onlyNew').checked?1:0,prev:$('onlyPrev').checked?1:0});return p.toString()}
+function esc(s){return (s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+function fmt(d){return d&&d.length==8?d.slice(0,4)+'-'+d.slice(4,6)+'-'+d.slice(6):(d||'')}
+async function load(){
+ const r=await fetch('/api/events?'+params()).then(r=>r.json());
+ $('sCount').textContent=r.count.toLocaleString();$('sNew').textContent=r.new.toLocaleString();
+ $('sLast').textContent=(r.state.running?'조회 중… ':'')+(r.state.last_poll||'아직 없음');
+ $('rosterMsg').textContent=r.state.roster?'· '+r.state.roster:'';
+ $('err').textContent=r.state.last_error||(cfg.has_key?'':'설정에서 인증키를 먼저 넣어 주세요.');
+ $('tot').textContent=r.count.toLocaleString();
+ $('tbl').classList.toggle('hidepv',!$('showPrev').checked);
+ const n=r.count;
+ $('tb').innerHTML=r.rows.map((e,i)=>{
+  const cur=e.owner_now?esc(e.owner_now):'<span class="muted">'+(e.check_tries>=5?'사이트에 없음':'확인 중')+'</span>';
+  const old=e.owner_prev&&e.owner_prev!=e.owner_now?esc(e.owner_prev):'<span class="muted">-</span>';
+  const nm=esc(e.bssh_nm)+(e.is_new?'<span class="badge">새로</span>':'')+
+   (e.name_before?'<div class="muted">(종전 상호 '+esc(e.name_before)+')</div>':'');
+  return `<tr><td>${n-i}</td><td>${esc(e.lcns_no)}</td><td class="nm">${nm}</td><td>${esc(e.induty)}</td>
+  <td class="pv old">${old}</td><td class="cur">${cur}</td><td class="addr">${esc(e.addr)}</td><td>${esc(e.instt)||'-'}</td>
+  <td>${esc(e.status)||'-'}</td><td>${fmt(e.chng_dt)}</td></tr>`}).join('')||
+  '<tr><td colspan="10" class="muted">조건에 맞는 대표자 변경이 없습니다.</td></tr>';
+}
+function saveFilters(){fetch('/api/config',{method:'POST',body:JSON.stringify({regions:[...on],
+ industry_keywords:$('ind').value.split(',').map(s=>s.trim()).filter(Boolean),
+ name_keywords:$('kw').value.split(',').map(s=>s.trim()).filter(Boolean),only_operating:$('op').checked,only_prev:$('onlyPrev').checked})})}
+let t;function changed(){clearTimeout(t);t=setTimeout(()=>{load();saveFilters()},300)}
+async function init(){
+ cfg=await fetch('/api/config').then(r=>r.json());
+ on=new Set(cfg.regions||[]);
+ const all=document.createElement('span');all.className='chip'+(on.size?'':' on');all.textContent='전국';
+ all.onclick=()=>{on.clear();draw();changed()};$('regions').appendChild(all);
+ const chips=cfg.region_list.map(n=>{const c=document.createElement('span');c.className='chip';c.textContent=n;
+  c.onclick=()=>{on.has(n)?on.delete(n):on.add(n);draw();changed()};$('regions').appendChild(c);return c});
+ function draw(){all.classList.toggle('on',!on.size);chips.forEach(c=>c.classList.toggle('on',on.has(c.textContent)))}
+ window.draw=draw;draw();
+ $('kw').value=(cfg.name_keywords||[]).join(', ');$('ind').value=(cfg.industry_keywords||[]).join(', ');
+ $('op').checked=cfg.only_operating!==false;$('showPrev').checked=cfg.show_prev_owner!==false;$('onlyPrev').checked=cfg.only_prev!==false;
+ {const d=new Date();$('since').value=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+ $('showPrev').addEventListener('change',()=>{load();fetch('/api/config',{method:'POST',body:JSON.stringify({show_prev_owner:$('showPrev').checked})})});
+ ['kw','ind','since','op','onlyNew','onlyPrev'].forEach(id=>$(id).addEventListener('input',changed));
+ load();setInterval(load,20000);
+}
+$('btnPoll').onclick=async()=>{$('btnPoll').disabled=true;$('sLast').textContent='조회 중…';
+ const r=await fetch('/api/poll',{method:'POST'}).then(r=>r.json());$('btnPoll').disabled=false;
+ $('err').textContent=r.msg.startsWith('오류')?r.msg:'';await load();if(!r.msg.startsWith('오류'))$('err').textContent='';alert(r.msg)};
+$('btnCsv').onclick=()=>location.href='/export.csv?'+params();
+$('btnSeen').onclick=async()=>{await fetch('/api/seen',{method:'POST'});load()};
+$('btnSet').onclick=()=>{$('cKey').value=cfg.api_key||'';$('cPoll').value=cfg.poll_minutes;$('cDays').value=cfg.lookback_days;
+ $('cSite').checked=cfg.site_lookup!==false;$('cRoster').checked=cfg.roster!==false;$('dlg').showModal()};
+$('cRosterNow').onclick=async()=>{await fetch('/api/roster',{method:'POST'});$('dlg').close();load()};
+$('cCancel').onclick=()=>$('dlg').close();
+$('cSave').onclick=async()=>{await fetch('/api/config',{method:'POST',body:JSON.stringify({api_key:$('cKey').value,
+ poll_minutes:+$('cPoll').value||30,lookback_days:Math.min(7,Math.max(1,+$('cDays').value||7)),site_lookup:$('cSite').checked,roster:$('cRoster').checked})});
+ $('dlg').close();cfg=await fetch('/api/config').then(r=>r.json());load()};
+init();
+</script></body></html>"""
+
+
+# ---------------------------------------------------------------- 실행
+def probe(cfg):
+    key = (cfg.get("api_key") or "").strip() or "sample"
+    print("1) OpenAPI 점검 (키: %s)" % ("sample(5건만)" if key == "sample" else "설정된 키"))
+    since = (dt.date.today() - dt.timedelta(days=6)).strftime("%Y%m%d")
+    try:
+        rows = fetch_changes(key, since)
+        hits = [r for r in rows if is_owner_change(r)]
+        print("   성공: %s 이후 변경 %d건, 그중 대표자 변경 %d건" % (since, len(rows), len(hits)))
+        for r in hits[:3]:
+            print("   예:", r.get("CHNG_DT"), r.get("LCNS_NO"), r.get("BSSH_NM"), r.get("SITE_ADDR"))
+    except Exception as ex:
+        print("   실패:", ex)
+        hits = []
+    print("2) 사이트 대표자 조회 점검")
+    try:
+        lc = hits[0]["LCNS_NO"] if hits else "20200401435"
+        print("   ", lc, SiteClient().lookup(lc))
+    except Exception as ex:
+        print("   실패:", ex)
+
+
+def main():
+    cfg = load_config()
+    if not os.path.exists(CONFIG_PATH):
+        save_config(cfg)
+    if "--probe" in sys.argv:
+        return probe(cfg)
+    if "--once" in sys.argv:
+        print(poll_once(cfg))
+        for r in query_events({"regions": cfg.get("regions"), "industry_keywords": cfg.get("industry_keywords"),
+                               "name_keywords": cfg.get("name_keywords"),
+                               "only_operating": cfg.get("only_operating")})[:50]:
+            print(r["chng_dt"], r["lcns_no"], r["bssh_nm"], (r["owner_prev"] or "?"), "→",
+                  (r["owner_now"] or "확인 중"), r["status"] or "", r["addr"])
+        return
+    port = int(cfg.get("port", 8765))
+    host = os.environ.get("HOST", "127.0.0.1")
+    srv = ThreadingHTTPServer((host, port), Handler)
+    threading.Thread(target=watcher, daemon=True).start()
+    url = "http://127.0.0.1:%d" % port
+    log("화면 주소:", url, "(이 창을 닫으면 프로그램이 꺼집니다)")
+    if "--no-browser" not in sys.argv and host == "127.0.0.1":
+        threading.Timer(1.0, lambda: webbrowser.open(url)).start()
+    try:
+        srv.serve_forever()
+    except KeyboardInterrupt:
+        pass
+
+
+if __name__ == "__main__":
+    main()

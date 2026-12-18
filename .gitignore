@@ -1,0 +1,7 @@
+config.json
+watch.db
+.session_secret
+*.csv
+__pycache__/
+state/
+site/data.enc.json

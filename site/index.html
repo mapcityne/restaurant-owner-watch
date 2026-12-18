@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>음식점 대표자 변경 감시</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--line:#e3e6ea;--ink:#1d2329;--sub:#66707a;--acc:#1f6feb;--new:#d9480f}
+*{box-sizing:border-box}body{margin:0;font-family:"Malgun Gothic","Apple SD Gothic Neo",system-ui,sans-serif;background:var(--bg);color:var(--ink);font-size:14px}
+header{background:#fff;border-bottom:1px solid var(--line);padding:14px 20px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+h1{font-size:18px;margin:0;flex:1}
+button{border:1px solid var(--line);background:#fff;border-radius:8px;padding:8px 12px;cursor:pointer;font:inherit}
+button.pri{background:var(--acc);color:#fff;border-color:var(--acc)}
+main{padding:16px 20px;max-width:1400px;margin:auto}
+.stats{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 14px;min-width:150px}
+.stat b{display:block;font-size:20px}.stat span{color:var(--sub);font-size:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-bottom:12px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:6px 0}
+.row label.t{width:70px;color:var(--sub)}
+.chip{border:1px solid var(--line);border-radius:999px;padding:5px 11px;cursor:pointer;user-select:none;background:#fff}
+.chip.on{background:var(--acc);border-color:var(--acc);color:#fff}
+input[type=text],input[type=date],input[type=password]{border:1px solid var(--line);border-radius:8px;padding:7px 9px;font:inherit;font-size:16px}
+.bar{display:flex;justify-content:space-between;align-items:end;margin:6px 0 8px;font-size:15px}
+.bar strong{color:#1f5fbf;font-size:18px}
+.scroll{overflow-x:auto;border-top:2px solid #333}
+table{width:100%;border-collapse:collapse;background:#fff;min-width:980px}
+th,td{border-bottom:1px solid var(--line);padding:12px 8px;text-align:center;vertical-align:middle}
+th{background:#f4f5f7;font-weight:700;white-space:nowrap}
+td.addr{text-align:left;max-width:260px}td.nm{color:#1f6fbf}
+td.old{color:var(--sub);text-decoration:line-through}td.cur{font-weight:700}
+table.hidepv .pv{display:none}
+.badge{background:var(--new);color:#fff;border-radius:6px;padding:1px 6px;font-size:11px;margin-left:4px}
+.muted{color:var(--sub);font-size:12px}.err{color:#b42318;margin-top:6px}
+#login{min-height:100vh;display:grid;place-items:center}
+#login form{background:#fff;border:1px solid var(--line);border-radius:12px;padding:28px;width:min(340px,92vw)}
+#login input{width:100%}#login button{margin-top:12px;width:100%;padding:10px;font-size:16px}
+#app{display:none}
+</style></head><body>
+<div id="login"><form id="lf"><h1 style="margin-bottom:16px">음식점 대표자 변경 감시</h1>
+<input type="password" id="pw" placeholder="비밀번호" autocomplete="current-password" autofocus>
+<label class="muted" style="display:block;margin-top:8px"><input type="checkbox" id="remember"> 이 기기에서 기억하기</label>
+<div id="lerr" class="err"></div><button class="pri" id="lbtn">들어가기</button></form></div>
+
+<div id="app">
+<header><h1>음식점 대표자 변경 감시</h1>
+<button id="btnCsv">CSV 받기</button><button id="btnOut">나가기</button></header>
+<main>
+<div class="stats">
+ <div class="stat"><span>조건에 맞는 대표자 변경</span><b id="sCount">-</b></div>
+ <div class="stat"><span>마지막 갱신 (매시간 자동)</span><b id="sLast" style="font-size:14px">-</b></div>
+</div>
+<div class="card">
+ <div class="row"><label class="t">지역</label><div id="regions" class="row" style="margin:0"></div></div>
+ <div class="row"><label class="t">검색</label><input type="text" id="kw" placeholder="업체명·주소·인허가번호 (쉼표로 여러 개)" style="flex:1;min-width:220px"></div>
+ <div class="row"><label class="t">업종</label><input type="text" id="ind" placeholder="예: 일반음식점, 휴게음식점" style="flex:1;min-width:220px"></div>
+ <div class="row"><label class="t">변경일</label><input type="date" id="since"> 이후
+  <label><input type="checkbox" id="op" checked> 영업중(정상)만</label></div>
+ <div class="row"><label class="t">대표자</label>
+  <label><input type="checkbox" id="showPrev" checked> 기존 대표자 같이 보기</label>
+  <label><input type="checkbox" id="onlyPrev" checked> 기존→변경 이름 확인된 것만</label></div>
+ <div id="note" class="muted"></div>
+</div>
+<div class="bar"><div>총 <strong id="tot">0</strong>건이 검색되었습니다</div></div>
+<div class="scroll"><table id="tbl"><thead><tr><th>번호</th><th>인허가번호</th><th>업체명</th><th>업종</th>
+<th class="pv">기존 대표자</th><th>변경 대표자</th><th>소재지</th><th>인허가기관</th><th>영업상태</th><th>변경일</th></tr></thead>
+<tbody id="tb"></tbody></table></div>
+</main></div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+let DATA=null,on=new Set();
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=d=>d&&d.length==8?d.slice(0,4)+'-'+d.slice(4,6)+'-'+d.slice(6):(d||'');
+const b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+
+async function decrypt(enc,pw){
+  const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveKey']);
+  const key=await crypto.subtle.deriveKey({name:'PBKDF2',salt:b64(enc.salt),iterations:enc.iter,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['decrypt']);
+  const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:b64(enc.iv)},key,b64(enc.ct));
+  return JSON.parse(new TextDecoder().decode(pt));
+}
+async function open_(pw){
+  const enc=await fetch('data.enc.json?t='+Date.now(),{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error('데이터가 아직 없습니다.');return r.json()});
+  DATA=await decrypt(enc,pw);
+}
+function filtered(){
+  const kws=$('kw').value.split(',').map(s=>s.trim()).filter(Boolean);
+  const inds=$('ind').value.split(',').map(s=>s.trim()).filter(Boolean);
+  const since=$('since').value.replace(/-/g,'');
+  return DATA.rows.filter(r=>{
+    if(on.size&&!on.has(r.region))return false;
+    if(inds.length&&!inds.some(s=>(r.induty||'').includes(s)))return false;
+    const hay=[r.bssh_nm,r.addr,r.lcns_no,r.name_before].join(' ');
+    if(kws.length&&!kws.some(s=>hay.includes(s)))return false;
+    if($('op').checked&&r.status&&r.status!=='정상')return false;
+    if(since&&(r.chng_dt||'')<since)return false;
+    if($('onlyPrev').checked&&!(r.owner_prev&&r.owner_now&&r.owner_prev!==r.owner_now))return false;
+    return true});
+}
+function draw(){
+  const rows=filtered();
+  $('sCount').textContent=rows.length.toLocaleString();$('tot').textContent=rows.length.toLocaleString();
+  $('sLast').textContent=DATA.updated;
+  $('tbl').classList.toggle('hidepv',!$('showPrev').checked);
+  const n=rows.length;
+  $('tb').innerHTML=rows.slice(0,3000).map((e,i)=>{
+    const cur=e.owner_now?esc(e.owner_now):'<span class="muted">'+(e.check_tries>=5?'사이트에 없음':'확인 중')+'</span>';
+    const old=e.owner_prev&&e.owner_prev!==e.owner_now?esc(e.owner_prev):'<span class="muted">-</span>';
+    const nm=esc(e.bssh_nm)+(e.is_new?'<span class="badge">새로</span>':'')+(e.name_before?'<div class="muted">(종전 상호 '+esc(e.name_before)+')</div>':'');
+    return `<tr><td>${n-i}</td><td>${esc(e.lcns_no)}</td><td class="nm">${nm}</td><td>${esc(e.induty)}</td>
+    <td class="pv old">${old}</td><td class="cur">${cur}</td><td class="addr">${esc(e.addr)}</td><td>${esc(e.instt)||'-'}</td>
+    <td>${esc(e.status)||'-'}</td><td>${fmt(e.chng_dt)}</td></tr>`}).join('')||
+    '<tr><td colspan="10" class="muted">조건에 맞는 대표자 변경이 없습니다.</td></tr>';
+  try{localStorage.setItem('ow_f',JSON.stringify({r:[...on],kw:$('kw').value,ind:$('ind').value,op:$('op').checked,sp:$('showPrev').checked,opv:$('onlyPrev').checked}))}catch(e){}
+}
+function start(){
+  $('login').style.display='none';$('app').style.display='block';
+  let f={};try{f=JSON.parse(localStorage.getItem('ow_f')||'{}')}catch(e){}
+  on=new Set(f.r||DATA.regions||['대구']);
+  $('kw').value=f.kw||'';$('ind').value=f.ind||'';$('since').value=today();
+  if(f.op!==undefined)$('op').checked=f.op; if(f.sp!==undefined)$('showPrev').checked=f.sp; if(f.opv!==undefined)$('onlyPrev').checked=f.opv;
+  $('regions').innerHTML='';
+  const all=document.createElement('span');all.className='chip';all.textContent='전국';$('regions').appendChild(all);
+  const chips=DATA.region_list.map(n=>{const c=document.createElement('span');c.className='chip';c.textContent=n;$('regions').appendChild(c);
+    c.onclick=()=>{on.has(n)?on.delete(n):on.add(n);mark();draw()};return c});
+  all.onclick=()=>{on.clear();mark();draw()};
+  const mark=()=>{all.classList.toggle('on',!on.size);chips.forEach(c=>c.classList.toggle('on',on.has(c.textContent)))};mark();
+  $('note').textContent='기존 대표자는 '+(DATA.regions||[]).join(', ')+' 대표자 명부를 받아 둔 뒤 바뀐 가게부터 확인됩니다.';
+  ['kw','ind','since','op','showPrev','onlyPrev'].forEach(id=>$(id).addEventListener('input',draw));
+  draw();
+}
+$('lf').addEventListener('submit',async ev=>{
+  ev.preventDefault();$('lerr').textContent='';$('lbtn').disabled=true;
+  const pw=$('pw').value;
+  try{await open_(pw);
+    try{if($('remember').checked)localStorage.setItem('ow_pw',pw);else localStorage.removeItem('ow_pw')}catch(e){}
+    start();
+  }catch(e){$('lerr').textContent=e.message&&e.message.includes('데이터')?e.message:'비밀번호가 맞지 않습니다.'}
+  $('lbtn').disabled=false;
+});
+$('btnOut').onclick=()=>{try{localStorage.removeItem('ow_pw')}catch(e){};location.reload()};
+$('btnCsv').onclick=()=>{
+  const H=[['chng_dt','변경일자'],['lcns_no','인허가번호'],['bssh_nm','업체명'],['induty','업종'],['owner_prev','기존대표자'],['owner_now','변경대표자'],['addr','소재지'],['instt','인허가기관'],['status','영업상태']];
+  const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+  const csv='\ufeff'+[H.map(h=>q(h[1])).join(',')].concat(filtered().map(r=>H.map(h=>q(r[h[0]])).join(','))).join('\r\n');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='대표자변경_'+today().replace(/-/g,'')+'.csv';a.click();
+};
+(async()=>{let pw=null;try{pw=localStorage.getItem('ow_pw')}catch(e){}
+  if(pw){try{await open_(pw);start()}catch(e){}}})();
+}
+</script>
+</body></html>

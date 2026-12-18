@@ -1,0 +1,15 @@
+{
+  "api_key": "",
+  "poll_minutes": 30,
+  "lookback_days": 7,
+  "site_lookup": true,
+  "site_delay_sec": 1.0,
+  "port": 8765,
+  "regions": [
+    "대구"
+  ],
+  "industry_keywords": [],
+  "name_keywords": [],
+  "only_operating": true,
+  "password": ""
+}

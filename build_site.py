@@ -1,0 +1,64 @@
+# -*- coding: utf-8 -*-
+"""
+GitHub Actions용: 조회 → 명부 → 결과를 비밀번호로 암호화해 site/data.enc.json 으로 저장.
+환경변수: FSK_API_KEY(식품안전나라 인증키), APP_PASSWORD(화면 비밀번호),
+          REGIONS(명부 지역, 쉼표로. 기본 '대구'), DATA_DIR(기록 저장 폴더)
+"""
+import base64
+import datetime as dt
+import json
+import os
+import sys
+
+os.environ.setdefault("DATA_DIR", os.path.join(os.path.dirname(os.path.abspath(__file__)), "state"))
+import owner_watch as ow  # noqa: E402
+from cryptography.hazmat.primitives import hashes  # noqa: E402
+from cryptography.hazmat.primitives.ciphers.aead import AESGCM  # noqa: E402
+from cryptography.hazmat.primitives.kdf.pbkdf2 import PBKDF2HMAC  # noqa: E402
+
+ITER = 200000
+OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "site", "data.enc.json")
+
+
+def encrypt(obj, password):
+    salt, iv = os.urandom(16), os.urandom(12)
+    key = PBKDF2HMAC(algorithm=hashes.SHA256(), length=32, salt=salt, iterations=ITER).derive(password.encode("utf-8"))
+    ct = AESGCM(key).encrypt(iv, json.dumps(obj, ensure_ascii=False).encode("utf-8"), None)
+    b = lambda x: base64.b64encode(x).decode()
+    return {"v": 1, "iter": ITER, "salt": b(salt), "iv": b(iv), "ct": b(ct)}
+
+
+def main():
+    password = os.environ.get("APP_PASSWORD", "")
+    if not password or not os.environ.get("FSK_API_KEY"):
+        sys.exit("FSK_API_KEY, APP_PASSWORD 시크릿이 필요합니다.")
+    cfg = ow.load_config()
+    cfg["regions"] = [r.strip() for r in os.environ.get("REGIONS", "대구").split(",") if r.strip()]
+    cfg["roster_regions"] = cfg["regions"]
+    cfg["site_delay_sec"] = 0.5
+    ow.save_config(cfg)  # run_* 함수들이 설정 파일을 다시 읽으므로 저장
+    log = []
+    if os.environ.get("SKIP_ROSTER") != "1":
+        log.append(ow.run_roster_safe())
+    log.append(ow.run_poll_safe())
+    if ow.STATE.get("last_error"):
+        log.append("오류: " + ow.STATE["last_error"])
+    rows = ow.query_events({})
+    keep = ["lcns_no", "chng_dt", "bssh_nm", "induty", "addr", "owner_prev", "owner_now", "status",
+            "instt", "name_before", "detected_at", "is_new", "region", "check_tries"]
+    payload = {
+        "updated": dt.datetime.now().strftime("%Y-%m-%d %H:%M"),
+        "regions": cfg["regions"],
+        "region_list": list(ow.REGIONS),
+        "log": log,
+        "rows": [{k: r.get(k) for k in keep} for r in rows],
+    }
+    os.makedirs(os.path.dirname(OUT), exist_ok=True)
+    with open(OUT, "w", encoding="utf-8") as f:
+        json.dump(encrypt(payload, password), f)
+    print("\n".join(str(x) for x in log))
+    print("저장:", OUT, len(rows), "건")
+
+
+if __name__ == "__main__":
+    main()
