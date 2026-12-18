@@ -4,19 +4,19 @@
 <meta name="robots" content="noindex,nofollow">
 <title>새주인 · 음식점 대표자 변경 조회</title>
 <style>
-:root{--bg:#f3f1ec;--paper:#fffdf9;--line:#ddd8cd;--ink:#1f1d1a;--sub:#7a7368;--acc:#c2410c;--acc2:#9a3412;--soft:#fbeee6;--new:#c2410c}
+:root{--bg:#f5f5f4;--paper:#ffffff;--line:#ddd8cd;--ink:#1f1d1a;--sub:#7a7368;--acc:#c2410c;--acc2:#9a3412;--soft:#fbeee6;--new:#c2410c}
 *{box-sizing:border-box}
 body{margin:0;font-family:"Pretendard","Malgun Gothic","Apple SD Gothic Neo",system-ui,sans-serif;background:var(--bg);color:var(--ink);font-size:14px;letter-spacing:-.2px}
-header{background:var(--ink);color:#f3f1ec;padding:0 24px;height:60px;display:flex;gap:10px;align-items:center}
+header{background:#fff;color:var(--ink);border-bottom:1px solid var(--line);padding:0 24px;height:60px;display:flex;gap:10px;align-items:center}
 .brand{display:flex;align-items:baseline;gap:10px;cursor:pointer;flex:1;user-select:none;text-decoration:none;color:inherit}
 .brand b{font-size:22px;font-weight:800;letter-spacing:-1px}
-.brand b i{font-style:normal;color:#fb923c}
-.brand small{font-size:12px;color:#b8b0a3}
-.brand .ed{font-size:11px;border:1px solid #6b645a;color:#d6cfc3;padding:1px 7px;border-radius:3px}
+.brand b i{font-style:normal;color:var(--acc)}
+.brand small{font-size:12px;color:var(--sub)}
+.brand .ed{font-size:11px;border:1px solid var(--line);color:var(--sub);padding:1px 7px;border-radius:3px}
 .brand:hover b{text-decoration:underline;text-underline-offset:5px;text-decoration-thickness:2px}
-.spin{display:inline-block;font-size:12px;color:#fb923c;visibility:hidden}.busy .spin{visibility:visible}
-header button{background:transparent;color:#e8e2d8;border:1px solid #5a544b}
-header button:hover{border-color:#e8e2d8}
+.spin{display:inline-block;font-size:12px;color:var(--acc);visibility:hidden}.busy .spin{visibility:visible}
+header button{background:#fff;color:var(--ink);border:1px solid var(--line)}
+header button:hover{border-color:var(--ink)}
 button{border:1px solid var(--line);background:var(--paper);border-radius:4px;padding:7px 12px;cursor:pointer;font:inherit;color:inherit}
 button.pri{background:var(--acc);color:#fff;border-color:var(--acc)}button.pri:hover{background:var(--acc2)}
 main{padding:20px 24px 40px;max-width:1400px;margin:auto}
@@ -44,16 +44,16 @@ label.ck:has(input:checked){border-color:var(--acc);background:var(--soft);color
 .scroll{overflow-x:auto;border-top:2px solid var(--ink);background:var(--paper)}
 table{width:100%;border-collapse:collapse;min-width:980px}
 th,td{border-bottom:1px solid var(--line);padding:11px 8px;text-align:center;vertical-align:middle}
-th{font-weight:700;white-space:nowrap;font-size:13px;color:var(--sub);background:#f7f4ee}
-tbody tr:hover{background:#fbf6ef}
+th{font-weight:700;white-space:nowrap;font-size:13px;color:var(--sub);background:#fafaf9}
+tbody tr:hover{background:#fff7f1}
 td.addr{text-align:left;max-width:260px;color:#4a453e}td.nm{font-weight:600;text-align:left}
 td.old{color:var(--sub);text-decoration:line-through}
 td.cur{font-weight:800;color:var(--acc2)}
 table.hidepv .pv{display:none}
 .badge{background:var(--new);color:#fff;border-radius:3px;padding:1px 5px;font-size:11px;margin-left:5px;font-weight:600}
 .muted{color:var(--sub);font-size:12px;font-weight:400}.err{color:#b42318;margin-top:6px}
-#login{min-height:100vh;display:grid;place-items:center;background:var(--ink)}
-#login form{background:var(--paper);border-radius:6px;padding:30px 28px;width:min(340px,92vw)}
+#login{min-height:100vh;display:grid;place-items:center;background:var(--bg)}
+#login form{background:#fff;border:1px solid var(--line);border-radius:6px;padding:30px 28px;width:min(340px,92vw)}
 #login .brand{display:block;cursor:default;margin-bottom:4px}#login .brand b{font-size:28px}#login .brand b i{color:var(--acc)}
 #login p{margin:0 0 20px;color:var(--sub);font-size:13px}
 #login input[type=password]{width:100%}#login button{margin-top:14px;width:100%;padding:11px;font-size:15px}
