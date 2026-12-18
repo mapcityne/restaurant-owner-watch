@@ -174,9 +174,9 @@ function start(){
   const mark=()=>{all.classList.toggle('on',!on.size);chips.forEach(c=>c.classList.toggle('on',on.has(c.textContent)))};mark();
   $('note').textContent='기존 대표자는 '+(DATA.regions||[]).join(', ')+' 가게 목록을 저장해 둔 다음부터 대표자가 바뀐 가게는 기존 대표자 이름까지 보여 드려요.';
   ['kw','ind','since','op','showPrev','onlyPrev'].forEach(id=>$(id).addEventListener('input',draw));
-  if(DATA.edition){MODE=DATA.edition==='simple'?'simple':'full';document.querySelector('.modes').style.display='none';
+  if(DATA.edition){MODE='full';document.querySelector('.modes').style.display='none';
     $('ed').hidden=false;$('ed').textContent=DATA.edition==='simple'?'간편판':'비교판';
-    if(DATA.edition==='simple')$('note').textContent=''}
+    if(DATA.edition==='simple')$('note').textContent='기존 대표자 이름은 이 프로그램이 전에 확인해 둔 가게만 보여요(간편판은 명부를 받지 않아 대부분 비어 있어요).'}
   setMode(MODE);$('mSimple').onclick=()=>setMode('simple',draw);$('mFull').onclick=()=>setMode('full',draw);
   draw();
 }
