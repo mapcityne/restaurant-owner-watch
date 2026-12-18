@@ -27,7 +27,7 @@ main{padding:20px 24px 40px;max-width:1400px;margin:auto}
 .stat span{color:var(--sub);font-size:13px}
 .stat b{font-size:30px;font-weight:800;letter-spacing:-1px;color:var(--acc)}
 .stat.sm b{font-size:14px;font-weight:600;color:var(--ink);letter-spacing:0}
-.stat.sm{margin-left:auto}.stats{align-items:center}.stats .info{margin:0}
+.stat.sm{margin-left:auto;align-items:center}.upd{font:inherit;font-size:14px;font-weight:700;color:var(--ink);border:1px solid var(--line);border-radius:4px;padding:5px 8px;background:#fff;max-width:100%}.stat.sm>span{white-space:nowrap}.stats{align-items:center}.stats .info{margin:0}
 .card{background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:14px 18px;margin-bottom:16px}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:7px 0}
 .row label.t{width:64px;color:var(--sub);font-size:13px;font-weight:600}
@@ -213,7 +213,7 @@ select{border:1px solid var(--line);border-radius:4px;padding:8px 10px;font:inhe
 <div class="stats">
  <b id="sCount" hidden>-</b>
  <div class="info" id="info"></div>
- <div class="stat sm"><span>마지막 갱신</span><b id="sLast" style="font-size:14px">-</b></div>
+ <div class="stat sm"><span>마지막 갱신</span><select id="upd" class="upd" title="갱신 시각을 고르면 그때 새로 들어온 가게만 보여요"></select><span class="muted" id="sCyc"></span></div>
 </div>
 <section class="faq open" id="faq"><h2>자료 안내<button type="button" id="faqClose">접기</button></h2>
 <div class="qs"><details><summary>아래 목록은 무엇인가요?</summary><p><b>인허가번호는 그대로인데 대표자(사장님)가 바뀐 음식점</b>만 모은 목록이에요. 가게를 넘겨받는 영업자 지위승계가 여기에 해당해요. 새로 문을 연 가게는 들어가지 않아요.</p></details>
@@ -272,7 +272,8 @@ function filtered(){
     if(kws.length&&!kws.some(s=>hay.includes(s)))return false;
     if($('op').checked&&r.status&&r.status!=='정상')return false;
     if(!$('fut').checked&&(r.chng_dt||'')>today().replace(/-/g,''))return false;
-    if(since&&(r.chng_dt||'')<since&&!((r.source||'').includes('명부')&&(r.detected_at||'').slice(0,10).replace(/-/g,'')>=since))return false;
+    const up=$('upd').value;if(up&&(r.detected_at||'').slice(0,16)!==up)return false;
+    if(!up&&since&&(r.chng_dt||'')<since&&!((r.source||'').includes('명부')&&(r.detected_at||'').slice(0,10).replace(/-/g,'')>=since))return false;
     if(MODE==='full'&&$('onlyPrev').checked&&!(r.owner_prev&&r.owner_now&&r.owner_prev!==r.owner_now))return false;
     return true});
 }
@@ -281,7 +282,7 @@ function draw(keep){
   if(keep!==true)PG=0;
   const rows=filtered();
   $('sCount').textContent=rows.length.toLocaleString();$('tot').textContent=rows.length.toLocaleString();
-  $('sLast').textContent=DATA.updated+(DATA.edition==='simple'?'  (30분~1시간마다 자동)':'  (1시간마다 자동)');
+  $('sCyc').textContent=DATA.edition==='simple'?'30분~1시간마다 자동':'1시간마다 자동';
   {const ds=DATA.rows.map(r=>r.chng_dt).filter(Boolean).sort();
    const t0=today().replace(/-/g,''),past=ds.filter(d=>d<=t0),fut=ds.filter(d=>d>t0);
    $('info').innerHTML='자료 범위: <b>'+(past.length?fmt(past[0])+' ~ '+fmt(past[past.length-1]):'-')+'</b> 변경분'+(fut.length?' (+ 미리 등록된 <b>예정 '+fut.length.toLocaleString()+'건</b>)':'')}
@@ -329,6 +330,9 @@ function start(){
   $('login').style.display='none';$('app').style.display='block';
   let f={};try{f=JSON.parse(localStorage.getItem('ow_f')||'{}')}catch(e){}
   on=new Set(f.r||DATA.regions||['대구']);
+  {const c={};DATA.rows.forEach(r=>{const k=(r.detected_at||'').slice(0,16);if(k)c[k]=(c[k]||0)+1});
+   $('upd').innerHTML='<option value="">'+esc(DATA.updated)+' (전체 보기)</option>'+Object.keys(c).sort().reverse().slice(0,60).map(k=>'<option value="'+esc(k)+'">'+esc(k)+' 새로 들어온 '+c[k].toLocaleString()+'건</option>').join('');
+   $('upd').addEventListener('change',draw)}
   $('kw').value=f.kw||'';{const c={};DATA.rows.forEach(r=>{if(r.induty)c[r.induty]=(c[r.induty]||0)+1});$('ind').innerHTML='<option value="">전체 업종</option>'+Object.keys(c).sort((x,y)=>c[y]-c[x]).map(k=>'<option value="'+esc(k)+'">'+esc(k)+' ('+c[k].toLocaleString()+')</option>').join('');$('ind').value=c[f.ind]?f.ind:''}{const t=today().replace(/-/g,'');const ds=DATA.rows.map(r=>r.chng_dt).filter(d=>d&&d<=t).sort();$('since').value=ds.length?fmt(ds[ds.length-1]):today()}
   initCal();
   if(f.op!==undefined)$('op').checked=f.op;if(f.fut!==undefined)$('fut').checked=f.fut;
