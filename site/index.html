@@ -144,10 +144,10 @@ function filtered(){
 function draw(){
   const rows=filtered();
   $('sCount').textContent=rows.length.toLocaleString();$('tot').textContent=rows.length.toLocaleString();
-  $('sLast').textContent=DATA.updated+(DATA.edition==='simple'?'  (15~30분마다 자동)':'  (30분~1시간마다 자동)');
+  $('sLast').textContent=DATA.updated+(DATA.edition==='simple'?'  (30분~1시간마다 자동)':'  (1시간마다 자동)');
   {const ds=DATA.rows.map(r=>r.chng_dt).filter(Boolean).sort();
    $('info').innerHTML='자료 범위: <b>'+(ds.length?fmt(ds[0])+' ~ '+fmt(ds[ds.length-1]):'-')+'</b> 변경분 (정부 자료는 최근 7일 것까지만 받을 수 있어서, 처음엔 1주 치로 시작해 이후로 계속 쌓여요)<br>'+
-   '새 자료는 <b>'+(DATA.edition==='simple'?'15~30분마다':'30분~1시간마다')+'</b> 자동으로 받아요. 숫자는 새 자료가 들어오거나 날짜·지역·체크 조건을 바꾸면 달라져요. 위 <b>새주인</b> 제목을 누르면 최신 자료로 바뀝니다.'}
+   '새 자료는 <b>'+(DATA.edition==='simple'?'30분~1시간마다':'1시간마다')+'</b> 자동으로 받아요. 숫자는 새 자료가 들어오거나 날짜·지역·체크 조건을 바꾸면 달라져요. 위 <b>새주인</b> 제목을 누르면 최신 자료로 바뀝니다.'}
   $('tbl').classList.toggle('hidepv',!$('showPrev').checked);
   const n=rows.length;
   $('tb').innerHTML=rows.slice(0,3000).map((e,i)=>{

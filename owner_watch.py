@@ -79,7 +79,7 @@ DEFAULT_CONFIG = {
     "poll_minutes": 30,
     "lookback_days": 7,
     "site_lookup": True,
-    "site_delay_sec": 1.0,
+    "site_delay_sec": 2.0,
     "port": 8765,
     "password": "",           # 넣으면 화면 들어올 때 비밀번호를 물음
     # 화면 조건(기본값). 화면에서 바꾸면 여기 저장됩니다.
@@ -90,9 +90,9 @@ DEFAULT_CONFIG = {
     "show_prev_owner": True,  # 기존 대표자 칸 같이 보기
     "only_prev": False,       # 기존 대표자를 아는(실제로 이름이 바뀐) 건만
     "roster": True,           # 선택 지역 대표자 명부를 주기적으로 받아 이전 명부와 비교(핵심 감지)
-    "roster_hours": 1,        # 명부 비교 간격(시간). 대구 1회 약 7~10분
+    "roster_hours": 24,       # 명부 비교 간격(시간). 하루 1번(차단 예방)
     "roster_regions": None,   # None이면 화면에서 고른 지역과 같음
-    "lookups_per_poll": 300,
+    "lookups_per_poll": 60,
     # 버전: "simple" = 간편판(변경된 가게만, 명부 수집 없음) / "compare" = 비교판(기존→변경 대표자)
     "edition": "compare",
 }
@@ -228,6 +228,51 @@ def is_owner_change(row):
     return OWNER_CHANGE_WORD in (row.get("LCNS_LEDG_CI_CDNM") or "")
 
 
+# ---------------------------------------------------------------- 과다 호출 방지 (식품안전나라 차단 예방)
+# 2026-12-18 사용자 PC IP가 "반복적인 동일기능 호출"로 24시간 차단됨 → 설정과 상관없이 아래 한도를 넘지 않음
+MIN_SITE_DELAY = 2.0      # 사이트 요청 사이 최소 간격(초)
+MAX_LOOKUPS = 60          # 한 번 돌 때 가게 이름 확인 최대 개수
+MIN_ROSTER_HOURS = 24     # 명부 통째 받기는 하루 1번까지
+ROSTER_PAGE_DELAY = 8.0   # 명부 쪽(1000곳) 사이 간격(초)
+BLOCK_WORDS = ("서비스 이용이 제한", "이용 제한은", "반복적인 동일기능 호출")
+
+
+class SiteBlocked(RuntimeError):
+    pass
+
+
+def site_delay(cfg):
+    return max(MIN_SITE_DELAY, float(cfg.get("site_delay_sec", MIN_SITE_DELAY)))
+
+
+def blocked_until():
+    """차단 기록이 있으면 풀리는 시각(문자열), 없으면 None."""
+    try:
+        con = db()
+        r = con.execute("SELECT v FROM meta WHERE k='blocked_until'").fetchone()
+        con.close()
+    except Exception:
+        return None
+    if r and r["v"] > dt.datetime.now().strftime("%Y-%m-%d %H:%M:%S"):
+        return r["v"]
+    return None
+
+
+def mark_blocked(text):
+    m = re.search(r"(\d{4})\.(\d{1,2})\.(\d{1,2})\s+(\d{1,2}):(\d{2}):(\d{2})", text or "")
+    if m:
+        until = "%s-%02d-%02d %02d:%s:%s" % (m.group(1), int(m.group(2)), int(m.group(3)), int(m.group(4)), m.group(5), m.group(6))
+    else:
+        until = (dt.datetime.now() + dt.timedelta(hours=24)).strftime("%Y-%m-%d %H:%M:%S")
+    con = db()
+    con.execute("INSERT OR REPLACE INTO meta VALUES('blocked_until', ?)", (until,))
+    con.commit()
+    con.close()
+    STATE["last_error"] = "식품안전나라가 접속을 막았습니다(%s까지). 그때까지 사이트 조회를 쉽니다." % until
+    log(STATE["last_error"])
+    return until
+
+
 # ---------------------------------------------------------------- 사이트(대표자 이름·영업상태)
 class SiteClient:
     def __init__(self):
@@ -241,10 +286,17 @@ class SiteClient:
             "User-Agent": UA, "Referer": SITE_PAGE,
             "X-Requested-With": "XMLHttpRequest" if data else "",
         })
+        until = blocked_until()
+        if until:
+            raise SiteBlocked("식품안전나라 이용 제한 중(%s까지)" % until)
+
         def go():
             with self.opener.open(req, timeout=30) as r:
                 return r.read().decode("utf-8", "replace")
-        return _retry(go, waits=(5, 15))
+        txt = _retry(go, waits=(5, 15))
+        if any(w in txt for w in BLOCK_WORDS):
+            raise SiteBlocked("식품안전나라 이용 제한(%s까지)" % mark_blocked(txt))
+        return txt
 
     def _start(self):
         html = self._open(SITE_PAGE)
@@ -326,7 +378,10 @@ def roster_once(cfg, force=False):
         return "명부 지역이 없습니다."
     con = db()
     last = con.execute("SELECT v FROM meta WHERE k='roster_at'").fetchone()
-    hours = float(cfg.get("roster_hours", 1))
+    hours = max(MIN_ROSTER_HOURS, float(cfg.get("roster_hours", MIN_ROSTER_HOURS)))
+    if blocked_until():
+        con.close()
+        return "식품안전나라 이용 제한 중이라 명부를 쉽니다(%s까지)." % blocked_until()
     key = ",".join(codes)
     if not force and last and "|" in last["v"]:
         k0, t0 = last["v"].split("|", 1)
@@ -365,7 +420,7 @@ def roster_once(cfg, force=False):
                 remember_owner(con, lc, owner, b.get("CLSBIZ_DVS_CD_NM") or "", now)
                 total_saved += 1
             con.commit()
-            time.sleep(float(cfg.get("site_delay_sec", 1.0)))
+            time.sleep(max(ROSTER_PAGE_DELAY, site_delay(cfg)))
     con.execute("INSERT OR REPLACE INTO meta VALUES(?, ?)", ("roster_codes_" + key, now))
     con.execute("INSERT OR REPLACE INTO meta VALUES('roster_at', ?)", (key + "|" + now,))
     con.execute("INSERT OR REPLACE INTO meta VALUES('roster_time', ?)", (now,))
@@ -422,13 +477,13 @@ def poll_once(cfg, verbose=False):
 
     # 사이트에서 현재 대표자·영업상태 채우기 (아직 못 채운 건, 최대 5번 시도)
     checked = 0
-    if cfg.get("site_lookup", True):
+    if cfg.get("site_lookup", True) and not blocked_until():
         todo = con.execute("SELECT lcns_no, chng_dt, owner_prev, addr FROM events "
                            "WHERE checked_at IS NULL AND check_tries < 5 ORDER BY chng_dt DESC").fetchall()
         # 내가 고른 지역부터 먼저, 한 번에 너무 오래 걸리지 않게 개수 제한
         mine = set(cfg.get("regions") or [])
         todo = sorted(todo, key=lambda e: 0 if (not mine or region_of(e["addr"]) in mine) else 1)
-        todo = todo[:int(cfg.get("lookups_per_poll", 300))]
+        todo = todo[:min(MAX_LOOKUPS, int(cfg.get("lookups_per_poll", MAX_LOOKUPS)))]
         site = SiteClient()
         for e in todo:
             try:
@@ -453,7 +508,7 @@ def poll_once(cfg, verbose=False):
                             (e["lcns_no"], e["chng_dt"]))
             con.commit()
             checked += 1
-            time.sleep(float(cfg.get("site_delay_sec", 1.0)))
+            time.sleep(site_delay(cfg))
     con.close()
     append_csv_log()
     STATE["last_poll"] = now

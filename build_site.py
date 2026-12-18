@@ -35,7 +35,7 @@ def main():
     cfg = ow.load_config()
     cfg["regions"] = [r.strip() for r in os.environ.get("REGIONS", "대구").split(",") if r.strip()]
     cfg["roster_regions"] = cfg["regions"]
-    cfg["site_delay_sec"] = 0.5
+    cfg["site_delay_sec"] = 2.0
     ow.save_config(cfg)  # run_* 함수들이 설정 파일을 다시 읽으므로 저장
     log = []
     if os.environ.get("SKIP_ROSTER") != "1" and ow.load_config().get("edition") != "simple":
