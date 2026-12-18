@@ -83,6 +83,26 @@ header button{flex:0 0 auto;padding:6px 10px;font-size:12px}
 label.ck{font-size:13px;padding:7px 10px}
 input[type=text]{min-width:0!important;width:100%}
 }
+.dp{position:relative;display:inline-block}
+.dp>button{min-width:150px;text-align:left;font-size:15px;padding:8px 12px;background:#fff}
+.dp>button:after{content:"▾";float:right;margin-left:10px;color:var(--sub)}
+.cal{position:absolute;z-index:20;top:calc(100% + 4px);left:0;background:#fff;border:1px solid var(--line);border-radius:6px;box-shadow:0 6px 20px rgba(0,0,0,.08);padding:10px;width:280px;display:none}
+.cal.open{display:block}
+.cal .hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;font-weight:700}
+.cal .hd button{padding:3px 9px}
+.cal .g{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;text-align:center}
+.cal .g span{font-size:11px;color:var(--sub);padding:3px 0}
+.cal .g button{padding:6px 0;font-size:13px;border:1px solid transparent;background:#fff;border-radius:4px}
+.cal .g button:disabled{color:#cfcac2;cursor:default;background:#fff}
+.cal .g button.has{font-weight:700;color:var(--ink);background:var(--soft)}
+.cal .g button.has:hover{border-color:var(--acc)}
+.cal .g button.sel{background:var(--acc);color:#fff}
+.cal .g button.fut{color:var(--acc2);text-decoration:underline dotted}
+.cal .ft{display:flex;justify-content:space-between;margin-top:8px}
+.cal .ft button{font-size:12px;padding:5px 9px}
+.dhint{font-size:12px;color:var(--sub);margin:10px 0 0 72px;line-height:1.6}
+.yet{background:#fff;border:1px solid var(--acc);color:var(--acc2);border-radius:3px;padding:0 4px;font-size:11px;margin-left:4px}
+@media (max-width:640px){.dhint{margin-left:0}.cal{width:260px}}
 </style></head><body>
 <div id="login"><form id="lf"><div class="brand"><b>새<i>주인</i></b></div>
 <p>음식점 대표자 변경 조회</p>
@@ -104,7 +124,8 @@ input[type=text]{min-width:0!important;width:100%}
  <div class="row"><label class="t">지역</label><div id="regions" class="row" style="margin:0"></div></div>
  <div class="row"><label class="t">검색</label><input type="text" id="kw" placeholder="업체명·주소·인허가번호 (쉼표로 여러 개)" style="flex:1;min-width:220px"></div>
  <div class="row"><label class="t">업종</label><input type="text" id="ind" placeholder="예: 일반음식점, 휴게음식점" style="flex:1;min-width:220px"></div>
- <div class="row"><label class="t">변경일</label><input type="date" id="since"> 이후
+ <div class="dhint">변경일은 정부에 대표자 변경이 등록된 날이에요. 달력에서 <b>진하게 보이는 날만</b> 자료가 있고, 고른 날 이후 변경분이 나와요. 오늘 이후 날짜는 미리 등록된 <b>변경 예정</b> 건이에요.</div>
+ <div class="row"><label class="t">변경일</label><input type="hidden" id="since"><div class="dp"><button type="button" id="dpBtn">-</button><div class="cal" id="cal"></div></div> 이후
   <label class="ck"><input type="checkbox" id="op" checked> 영업 중인 가게만</label></div>
  <div class="row full-only"><label class="t">대표자</label>
   <label class="ck"><input type="checkbox" id="showPrev"> 기존 대표자도 함께 보기</label>
@@ -176,15 +197,37 @@ function draw(){
     const nm=esc(e.bssh_nm)+(e.is_new?'<span class="badge">새로</span>':'')+(e.name_before?'<div class="muted">(종전 상호 '+esc(e.name_before)+')</div>':'');
     return `<tr><td>${n-i}</td><td>${esc(e.lcns_no)}</td><td class="nm">${nm}</td><td>${esc(e.induty)}</td>
     <td class="pv old">${old}</td><td class="cur">${cur}</td><td class="addr">${esc(e.addr)}</td><td>${esc(e.instt)||'-'}</td>
-    <td>${esc(e.status)||'-'}</td><td>${fmt(e.chng_dt)}</td></tr>`}).join('')||
+    <td>${esc(e.status)||'-'}</td><td>${fmt(e.chng_dt)}${(e.chng_dt||'')>today().replace(/-/g,'')?'<span class="yet">예정</span>':''}</td></tr>`}).join('')||
     '<tr><td colspan="10" class="muted">조건에 맞는 대표자 변경이 없습니다.</td></tr>';
   try{localStorage.setItem('ow_f',JSON.stringify({r:[...on],kw:$('kw').value,ind:$('ind').value,op:$('op').checked,sp:$('showPrev').checked,opv:$('onlyPrev').checked}))}catch(e){}
+}
+
+let CM=null;
+function setSince(v){$('since').value=v;$('dpBtn').textContent=v?v.replace(/-/g,'.')+'.':'전체 기간';$('cal').classList.remove('open');draw()}
+function initCal(){
+  const has={};DATA.rows.forEach(r=>{if(r.chng_dt)has[r.chng_dt]=(has[r.chng_dt]||0)+1});
+  const v=$('since').value||today();CM=[+v.slice(0,4),+v.slice(5,7)-1];
+  $('dpBtn').textContent=$('since').value?$('since').value.replace(/-/g,'.')+'.':'전체 기간';
+  const render=()=>{const [y,m]=CM;const first=new Date(y,m,1).getDay(),n=new Date(y,m+1,0).getDate();const t=today().replace(/-/g,'');const sel=$('since').value.replace(/-/g,'');
+    let h='<div class="hd"><button type="button" data-n="-1">‹</button>'+y+'년 '+(m+1)+'월<button type="button" data-n="1">›</button></div><div class="g">'+'일월화수목금토'.split('').map(d=>'<span>'+d+'</span>').join('');
+    for(let i=0;i<first;i++)h+='<span></span>';
+    for(let d=1;d<=n;d++){const k=y+String(m+1).padStart(2,'0')+String(d).padStart(2,'0');const c=has[k];
+      h+='<button type="button" '+(c?'class="has'+(k>t?' fut':'')+(k===sel?' sel':'')+'" data-d="'+k+'" title="'+c+'건"':'disabled')+'>'+d+'</button>'}
+    h+='</div><div class="ft"><button type="button" data-all="1">전체 기간</button><button type="button" data-close="1">닫기</button></div>';
+    $('cal').innerHTML=h};
+  $('dpBtn').onclick=e=>{e.stopPropagation();render();$('cal').classList.toggle('open')};
+  $('cal').onclick=e=>{e.stopPropagation();const b=e.target.closest('button');if(!b)return;
+    if(b.dataset.n){CM[1]+=+b.dataset.n;if(CM[1]<0){CM[1]=11;CM[0]--}if(CM[1]>11){CM[1]=0;CM[0]++}render()}
+    else if(b.dataset.d){const d=b.dataset.d;setSince(d.slice(0,4)+'-'+d.slice(4,6)+'-'+d.slice(6))}
+    else if(b.dataset.all)setSince('');else $('cal').classList.remove('open')};
+  document.addEventListener('click',()=>$('cal').classList.remove('open'));
 }
 function start(){
   $('login').style.display='none';$('app').style.display='block';
   let f={};try{f=JSON.parse(localStorage.getItem('ow_f')||'{}')}catch(e){}
   on=new Set(f.r||DATA.regions||['대구']);
-  $('kw').value=f.kw||'';$('ind').value=f.ind||'';{const ds=DATA.rows.map(r=>r.chng_dt).filter(Boolean).sort();const last=ds.length?fmt(ds[ds.length-1]):today();$('since').value=last<today()?last:today()}
+  $('kw').value=f.kw||'';$('ind').value=f.ind||'';{const t=today().replace(/-/g,'');const ds=DATA.rows.map(r=>r.chng_dt).filter(d=>d&&d<=t).sort();$('since').value=ds.length?fmt(ds[ds.length-1]):today()}
+  initCal();
   if(f.op!==undefined)$('op').checked=f.op;
   $('regions').innerHTML='';
   const all=document.createElement('span');all.className='chip';all.textContent='전국';$('regions').appendChild(all);
@@ -193,7 +236,7 @@ function start(){
   all.onclick=()=>{on.clear();mark();draw()};
   const mark=()=>{all.classList.toggle('on',!on.size);chips.forEach(c=>c.classList.toggle('on',on.has(c.textContent)))};mark();
   $('note').textContent='기존 대표자는 '+(DATA.regions||[]).join(', ')+' 가게 목록을 저장해 둔 다음부터 대표자가 바뀐 가게는 기존 대표자 이름까지 보여 드려요.';
-  ['kw','ind','since','op','showPrev','onlyPrev'].forEach(id=>$(id).addEventListener('input',draw));
+  ['kw','ind','op','showPrev','onlyPrev'].forEach(id=>$(id).addEventListener('input',draw));
   if(DATA.edition){MODE='full';document.querySelector('.modes').style.display='none';
     $('ed').hidden=false;$('ed').textContent=DATA.edition==='simple'?'간편판':'비교판';
     if(DATA.edition==='simple')$('note').textContent='기존 대표자 이름은 이 프로그램이 전에 확인해 둔 가게만 보여요(간편판은 명부를 받지 않아 대부분 비어 있어요).'}
@@ -206,7 +249,7 @@ $('lf').addEventListener('submit',async ev=>{
   try{await open_(pw);
     try{if($('remember').checked)localStorage.setItem('ow_pw',pw);else localStorage.removeItem('ow_pw')}catch(e){}
     start();
-  }catch(e){$('lerr').textContent=e.message&&e.message.includes('데이터')?e.message:'비밀번호가 맞지 않습니다.'}
+  }catch(e){$('lerr').textContent=e.message&&e.message.includes('데이터')?e.message:(!window.crypto||!crypto.subtle?'보안 주소(https://)로 접속해야 열려요. 주소 앞을 https:// 로 바꿔 주세요.':'비밀번호가 맞지 않습니다.')}
   $('lbtn').disabled=false;
 });
 $('brand').onclick=e=>{e.preventDefault();refresh()};
