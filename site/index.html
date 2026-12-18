@@ -61,7 +61,7 @@ table.hidepv .pv{display:none}
   <label><input type="checkbox" id="op" checked> 영업중(정상)만</label></div>
  <div class="row full-only"><label class="t">대표자</label>
   <label><input type="checkbox" id="showPrev" checked> 기존 대표자 같이 보기</label>
-  <label><input type="checkbox" id="onlyPrev" checked> 기존→변경 이름 확인된 것만</label></div>
+  <label><input type="checkbox" id="onlyPrev"> 기존→변경 이름 확인된 것만</label></div>
  <div id="note" class="muted"></div>
 </div>
 <div class="bar"><div>총 <strong id="tot">0</strong>건이 검색되었습니다</div></div>
@@ -129,7 +129,7 @@ function start(){
   let f={};try{f=JSON.parse(localStorage.getItem('ow_f')||'{}')}catch(e){}
   on=new Set(f.r||DATA.regions||['대구']);
   $('kw').value=f.kw||'';$('ind').value=f.ind||'';$('since').value=today();
-  if(f.op!==undefined)$('op').checked=f.op; if(f.sp!==undefined)$('showPrev').checked=f.sp; if(f.opv!==undefined)$('onlyPrev').checked=f.opv;
+  if(f.op!==undefined)$('op').checked=f.op; if(f.sp!==undefined)$('showPrev').checked=f.sp;
   $('regions').innerHTML='';
   const all=document.createElement('span');all.className='chip';all.textContent='전국';$('regions').appendChild(all);
   const chips=DATA.region_list.map(n=>{const c=document.createElement('span');c.className='chip';c.textContent=n;$('regions').appendChild(c);

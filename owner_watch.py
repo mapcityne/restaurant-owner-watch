@@ -87,7 +87,7 @@ DEFAULT_CONFIG = {
     "name_keywords": [],      # 업체명·주소·인허가번호에 들어갈 단어
     "only_operating": True,   # 영업상태 '정상'만
     "show_prev_owner": True,  # 기존 대표자 칸 같이 보기
-    "only_prev": True,        # 기존 대표자를 아는(실제로 이름이 바뀐) 건만
+    "only_prev": False,       # 기존 대표자를 아는(실제로 이름이 바뀐) 건만
     "roster": True,           # 선택 지역 대표자 명부를 주기적으로 받아 이전 명부와 비교(핵심 감지)
     "roster_hours": 1,        # 명부 비교 간격(시간). 대구 1회 약 7~10분
     "roster_regions": None,   # None이면 화면에서 고른 지역과 같음
@@ -753,7 +753,7 @@ dialog .row label{width:130px}
   <label><input type="checkbox" id="onlyNew"> 새로 감지된 것만</label></div>
  <div class="row full-only"><label class="t">대표자</label>
   <label><input type="checkbox" id="showPrev" checked> 기존 대표자 같이 보기</label>
-  <label><input type="checkbox" id="onlyPrev" checked> 기존→변경 이름 확인된 것만</label>
+  <label><input type="checkbox" id="onlyPrev"> 기존→변경 이름 확인된 것만</label>
   <span class="muted" id="rosterMsg"></span></div>
  <div id="err" class="err"></div>
 </div>
@@ -816,7 +816,7 @@ async function init(){
  function draw(){all.classList.toggle('on',!on.size);chips.forEach(c=>c.classList.toggle('on',on.has(c.textContent)))}
  window.draw=draw;draw();
  $('kw').value=(cfg.name_keywords||[]).join(', ');$('ind').value=(cfg.industry_keywords||[]).join(', ');
- $('op').checked=cfg.only_operating!==false;$('showPrev').checked=cfg.show_prev_owner!==false;$('onlyPrev').checked=cfg.only_prev!==false;
+ $('op').checked=cfg.only_operating!==false;$('showPrev').checked=cfg.show_prev_owner!==false;$('onlyPrev').checked=false;
  {const d=new Date();$('since').value=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
  $('showPrev').addEventListener('change',()=>{load();fetch('/api/config',{method:'POST',body:JSON.stringify({show_prev_owner:$('showPrev').checked})})});
  ['kw','ind','since','op','onlyNew','onlyPrev'].forEach(id=>$(id).addEventListener('input',changed));
