@@ -479,7 +479,8 @@ def poll_once(cfg, verbose=False):
     checked = 0
     if cfg.get("site_lookup", True) and not blocked_until():
         todo = con.execute("SELECT lcns_no, chng_dt, owner_prev, addr FROM events "
-                           "WHERE checked_at IS NULL AND check_tries < 5 ORDER BY chng_dt DESC").fetchall()
+                           "WHERE checked_at IS NULL AND check_tries < 5 AND (chng_dt <= ? OR owner_now IS NULL) "
+                           "ORDER BY chng_dt DESC", (dt.date.today().strftime("%Y%m%d"),)).fetchall()
         # 내가 고른 지역부터 먼저, 한 번에 너무 오래 걸리지 않게 개수 제한
         mine = set(cfg.get("regions") or [])
         todo = sorted(todo, key=lambda e: 0 if (not mine or region_of(e["addr"]) in mine) else 1)
@@ -497,11 +498,16 @@ def poll_once(cfg, verbose=False):
                 prev = e["owner_prev"] or ""
                 # 종전 이름과 같으면 사이트가 아직 갱신 전일 수 있음 → 다음 회차에 다시 확인
                 done = None if (prev and prev == owner) else now
+                # 변경일이 미래(예정)인 건은 그날이 지나야 사이트 이름이 확실하므로 그때 다시 확인
+                future = (e["chng_dt"] or "") > dt.date.today().strftime("%Y%m%d")
+                if future:
+                    done = None
                 if not prev or prev == owner:
                     prev = previous_owner(con, e["lcns_no"], owner) or prev
                 con.execute("UPDATE events SET owner_now=?, owner_prev=?, status=?, instt=?, checked_at=?, "
-                            "check_tries=check_tries+1 WHERE lcns_no=? AND chng_dt=?",
-                            (owner, prev, info["status"], info.get("instt", ""), done, e["lcns_no"], e["chng_dt"]))
+                            "check_tries=check_tries+? WHERE lcns_no=? AND chng_dt=?",
+                            (owner, prev, info["status"], info.get("instt", ""), done, 0 if future else 1,
+                             e["lcns_no"], e["chng_dt"]))
                 remember_owner(con, e["lcns_no"], owner, info["status"], now)
             else:
                 con.execute("UPDATE events SET check_tries=check_tries+1 WHERE lcns_no=? AND chng_dt=?",
