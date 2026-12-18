@@ -164,7 +164,7 @@ function start(){
   $('login').style.display='none';$('app').style.display='block';
   let f={};try{f=JSON.parse(localStorage.getItem('ow_f')||'{}')}catch(e){}
   on=new Set(f.r||DATA.regions||['대구']);
-  $('kw').value=f.kw||'';$('ind').value=f.ind||'';$('since').value=today();
+  $('kw').value=f.kw||'';$('ind').value=f.ind||'';{const ds=DATA.rows.map(r=>r.chng_dt).filter(Boolean).sort();const last=ds.length?fmt(ds[ds.length-1]):today();$('since').value=last<today()?last:today()}
   if(f.op!==undefined)$('op').checked=f.op;
   $('regions').innerHTML='';
   const all=document.createElement('span');all.className='chip';all.textContent='전국';$('regions').appendChild(all);

@@ -12,6 +12,7 @@ on:
 
 permissions:
   contents: read
+  actions: write
   pages: write
   id-token: write
 
@@ -60,3 +61,17 @@ jobs:
           path: site
       - id: deploy
         uses: actions/deploy-pages@v4
+
+  # GitHub 예약 실행(cron)이 잘 안 돌아서, 실행이 끝나면 잠시 쉬었다가 다음 실행을 직접 부름
+  next:
+    needs: update
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 70
+    steps:
+      - name: 쉬었다가 다음 실행 부르기
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sleep 1500
+          gh workflow run update.yml --repo "$GITHUB_REPOSITORY" --ref main
