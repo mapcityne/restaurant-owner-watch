@@ -92,6 +92,8 @@ DEFAULT_CONFIG = {
     "roster_hours": 1,        # 명부 비교 간격(시간). 대구 1회 약 7~10분
     "roster_regions": None,   # None이면 화면에서 고른 지역과 같음
     "lookups_per_poll": 300,
+    # 버전: "simple" = 간편판(변경된 가게만, 명부 수집 없음) / "compare" = 비교판(기존→변경 대표자)
+    "edition": "compare",
 }
 
 LOCK = threading.Lock()
@@ -103,7 +105,7 @@ def log(*a):
 
 
 # ---------------------------------------------------------------- 설정
-ENV_KEYS = {"api_key": "FSK_API_KEY", "password": "APP_PASSWORD"}
+ENV_KEYS = {"api_key": "FSK_API_KEY", "password": "APP_PASSWORD", "edition": "EDITION"}
 
 
 def load_config():
@@ -117,6 +119,8 @@ def load_config():
             cfg[k] = os.environ[env]
     if os.environ.get("PORT"):
         cfg["port"] = int(os.environ["PORT"])
+    if cfg.get("edition") == "simple":
+        cfg["roster"] = False  # 간편판은 무거운 명부 수집을 하지 않음
     return cfg
 
 
@@ -294,6 +298,8 @@ def previous_owner(con, lcns_no, current):
 
 
 def roster_once(cfg, force=False):
+    if cfg.get("edition") == "simple":
+        return "간편판은 명부를 받지 않습니다."
     """'대표자 명부 비교' (핵심 감지): 선택 지역의 운영 중 업소 대표자를 통째로 받아 지난 명부와 비교.
     인허가번호가 같은데 대표자 이름이 달라진 곳을 바로 기록한다(기존 → 변경 이름 포함)."""
     regions = cfg.get("roster_regions")
@@ -489,7 +495,8 @@ def filter_events(rows, q):
             continue
         if q.get("only_operating") and r["status"] and r["status"] != "정상":
             continue
-        if since and (r["chng_dt"] or "") < since:
+        # 변경일 또는 프로그램이 찾아낸 날짜가 기준일 이후면 보여 줌
+        if since and (r["chng_dt"] or "") < since and (r["detected_at"] or "")[:10].replace("-", "") < since:
             continue
         if q.get("only_prev") and not (r["owner_prev"] and r["owner_now"] and r["owner_prev"] != r["owner_now"]):
             continue
@@ -704,6 +711,9 @@ main{padding:16px 20px;max-width:1400px;margin:auto}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:6px 0}
 .row label.t{width:70px;color:var(--sub)}
 .chip{border:1px solid var(--line);border-radius:999px;padding:5px 11px;cursor:pointer;user-select:none;background:#fff}
+.modes{display:flex;gap:0;margin-bottom:12px}.mode{border-radius:0;padding:10px 18px;font-weight:700}
+.mode:first-child{border-radius:8px 0 0 8px}.mode:last-child{border-radius:0 8px 8px 0}.mode.on{background:#333;color:#fff;border-color:#333}
+.full-only{}body.simple .full-only,body.simple .pv{display:none}
 .chip.on{background:var(--acc);border-color:var(--acc);color:#fff}
 input[type=text],input[type=date],input[type=number],input[type=password]{border:1px solid var(--line);border-radius:8px;padding:7px 9px;font:inherit}
 .bar{display:flex;justify-content:space-between;align-items:end;margin:6px 0 8px;font-size:15px}
@@ -728,6 +738,7 @@ dialog .row label{width:130px}
 <button id="btnSeen">모두 확인함</button>
 <button id="btnSet">설정</button></header>
 <main>
+<div class="modes"><button type="button" id="mSimple" class="mode">변경된 가게만</button><button type="button" id="mFull" class="mode">기존·변경 대표자 비교</button></div>
 <div class="stats">
  <div class="stat"><span>조건에 맞는 대표자 변경</span><b id="sCount">-</b></div>
  <div class="stat"><span>새로 감지</span><b id="sNew">-</b></div>
@@ -740,7 +751,7 @@ dialog .row label{width:130px}
  <div class="row"><label class="t">변경일</label><input type="date" id="since"> 이후
   <label><input type="checkbox" id="op" checked> 영업중(정상)만</label>
   <label><input type="checkbox" id="onlyNew"> 새로 감지된 것만</label></div>
- <div class="row"><label class="t">대표자</label>
+ <div class="row full-only"><label class="t">대표자</label>
   <label><input type="checkbox" id="showPrev" checked> 기존 대표자 같이 보기</label>
   <label><input type="checkbox" id="onlyPrev" checked> 기존→변경 이름 확인된 것만</label>
   <span class="muted" id="rosterMsg"></span></div>
@@ -763,8 +774,13 @@ dialog .row label{width:130px}
 </dialog>
 <script>
 const $=id=>document.getElementById(id);let cfg={},on=new Set();
+let MODE='simple';try{MODE=localStorage.getItem('ow_mode')||'simple'}catch(e){}
+function setMode(m,redraw){MODE=m;document.body.classList.toggle('simple',m==='simple');
+ document.getElementById('mSimple').classList.toggle('on',m==='simple');document.getElementById('mFull').classList.toggle('on',m==='full');
+ try{localStorage.setItem('ow_mode',m)}catch(e){};if(redraw)redraw()}
+
 function params(){const p=new URLSearchParams({regions:[...on].join(','),kw:$('kw').value,ind:$('ind').value,
- since:$('since').value,op:$('op').checked?1:0,new:$('onlyNew').checked?1:0,prev:$('onlyPrev').checked?1:0});return p.toString()}
+ since:$('since').value,op:$('op').checked?1:0,new:$('onlyNew').checked?1:0,prev:(MODE==='full'&&$('onlyPrev').checked)?1:0});return p.toString()}
 function esc(s){return (s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
 function fmt(d){return d&&d.length==8?d.slice(0,4)+'-'+d.slice(4,6)+'-'+d.slice(6):(d||'')}
 async function load(){
@@ -804,6 +820,9 @@ async function init(){
  {const d=new Date();$('since').value=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
  $('showPrev').addEventListener('change',()=>{load();fetch('/api/config',{method:'POST',body:JSON.stringify({show_prev_owner:$('showPrev').checked})})});
  ['kw','ind','since','op','onlyNew','onlyPrev'].forEach(id=>$(id).addEventListener('input',changed));
+ if(cfg.edition){MODE=cfg.edition==='simple'?'simple':'full';document.querySelector('.modes').style.display='none';
+  document.querySelector('h1').textContent+=cfg.edition==='simple'?' (간편판)':' (비교판)'}
+ setMode(MODE);$('mSimple').onclick=()=>setMode('simple',load);$('mFull').onclick=()=>setMode('full',load);
  load();setInterval(load,20000);
 }
 $('btnPoll').onclick=async()=>{$('btnPoll').disabled=true;$('sLast').textContent='조회 중…';

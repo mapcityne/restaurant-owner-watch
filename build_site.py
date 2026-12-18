@@ -38,7 +38,7 @@ def main():
     cfg["site_delay_sec"] = 0.5
     ow.save_config(cfg)  # run_* 함수들이 설정 파일을 다시 읽으므로 저장
     log = []
-    if os.environ.get("SKIP_ROSTER") != "1":
+    if os.environ.get("SKIP_ROSTER") != "1" and ow.load_config().get("edition") != "simple":
         log.append(ow.run_roster_safe())
     log.append(ow.run_poll_safe())
     if ow.STATE.get("last_error"):
@@ -49,6 +49,7 @@ def main():
     payload = {
         "updated": dt.datetime.now().strftime("%Y-%m-%d %H:%M"),
         "regions": cfg["regions"],
+        "edition": ow.load_config().get("edition", "compare"),
         "region_list": list(ow.REGIONS),
         "log": log,
         "rows": [{k: r.get(k) for k in keep} for r in rows],
