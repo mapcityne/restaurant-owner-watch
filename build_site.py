@@ -45,7 +45,7 @@ def main():
         log.append("오류: " + ow.STATE["last_error"])
     rows = ow.query_events({})
     keep = ["lcns_no", "chng_dt", "bssh_nm", "induty", "addr", "owner_prev", "owner_now", "status",
-            "instt", "name_before", "detected_at", "is_new", "region", "check_tries"]
+            "instt", "name_before", "detected_at", "is_new", "region", "check_tries", "source"]
     payload = {
         "updated": dt.datetime.now().strftime("%Y-%m-%d %H:%M"),
         "regions": cfg["regions"],

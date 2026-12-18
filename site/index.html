@@ -61,6 +61,7 @@ table.hidepv .pv{display:none}
 #login .rm input{width:16px;height:16px;accent-color:var(--acc);margin:0}
 #app{display:none}
 #note{margin-top:6px}
+.info{margin:-6px 0 14px;font-size:13px;color:var(--sub);line-height:1.7}.info b{color:var(--ink);font-weight:600}
 </style></head><body>
 <div id="login"><form id="lf"><div class="brand"><b>새<i>주인</i></b></div>
 <p>음식점 대표자 변경 조회</p>
@@ -77,6 +78,7 @@ table.hidepv .pv{display:none}
  <div class="stat"><span>조건에 맞는 대표자 변경</span><b id="sCount">-</b></div>
  <div class="stat sm"><span>마지막 갱신</span><b id="sLast" style="font-size:14px">-</b></div>
 </div>
+<div class="info" id="info"></div>
 <div class="card">
  <div class="row"><label class="t">지역</label><div id="regions" class="row" style="margin:0"></div></div>
  <div class="row"><label class="t">검색</label><input type="text" id="kw" placeholder="업체명·주소·인허가번호 (쉼표로 여러 개)" style="flex:1;min-width:220px"></div>
@@ -134,14 +136,17 @@ function filtered(){
     const hay=[r.bssh_nm,r.addr,r.lcns_no,r.name_before].join(' ');
     if(kws.length&&!kws.some(s=>hay.includes(s)))return false;
     if($('op').checked&&r.status&&r.status!=='정상')return false;
-    if(since&&(r.chng_dt||'')<since&&(r.detected_at||'').slice(0,10).replace(/-/g,'')<since)return false;
+    if(since&&(r.chng_dt||'')<since&&!((r.source||'').includes('명부')&&(r.detected_at||'').slice(0,10).replace(/-/g,'')>=since))return false;
     if(MODE==='full'&&$('onlyPrev').checked&&!(r.owner_prev&&r.owner_now&&r.owner_prev!==r.owner_now))return false;
     return true});
 }
 function draw(){
   const rows=filtered();
   $('sCount').textContent=rows.length.toLocaleString();$('tot').textContent=rows.length.toLocaleString();
-  $('sLast').textContent=DATA.updated;
+  $('sLast').textContent=DATA.updated+(DATA.edition==='simple'?'  (15~30분마다 자동)':'  (30분~1시간마다 자동)');
+  {const ds=DATA.rows.map(r=>r.chng_dt).filter(Boolean).sort();
+   $('info').innerHTML='자료 범위: <b>'+(ds.length?fmt(ds[0])+' ~ '+fmt(ds[ds.length-1]):'-')+'</b> 변경분 (정부 자료는 최근 7일 것까지만 받을 수 있어서, 처음엔 1주 치로 시작해 이후로 계속 쌓여요)<br>'+
+   '새 자료는 <b>'+(DATA.edition==='simple'?'15~30분마다':'30분~1시간마다')+'</b> 자동으로 받아요. 숫자는 새 자료가 들어오거나 날짜·지역·체크 조건을 바꾸면 달라져요. 위 <b>새주인</b> 제목을 누르면 최신 자료로 바뀝니다.'}
   $('tbl').classList.toggle('hidepv',!$('showPrev').checked);
   const n=rows.length;
   $('tb').innerHTML=rows.slice(0,3000).map((e,i)=>{

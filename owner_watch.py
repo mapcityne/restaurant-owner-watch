@@ -512,7 +512,8 @@ def filter_events(rows, q):
         if q.get("only_operating") and r["status"] and r["status"] != "정상":
             continue
         # 변경일 또는 프로그램이 찾아낸 날짜가 기준일 이후면 보여 줌
-        if since and (r["chng_dt"] or "") < since and (r["detected_at"] or "")[:10].replace("-", "") < since:
+        if since and (r["chng_dt"] or "") < since and not (
+                "명부" in (r["source"] or "") and (r["detected_at"] or "")[:10].replace("-", "") >= since):
             continue
         if q.get("only_prev") and not (r["owner_prev"] and r["owner_now"] and r["owner_prev"] != r["owner_now"]):
             continue
