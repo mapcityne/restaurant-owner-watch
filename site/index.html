@@ -67,7 +67,7 @@ table.hidepv .pv{display:none}
 #login .rows dd mark{background:none;color:#15803d;font-weight:700;box-shadow:inset 0 -6px 0 #d1fae5}
 #login .src{display:flex;align-items:center;gap:8px;margin-top:14px;padding-top:12px;border-top:1px solid #e5e7eb;font-size:12px;color:#6b7280}
 #login .src b{white-space:nowrap;background:#eef2f7;color:#1e3a5f;border:1px solid #cbd5e1;border-radius:3px;padding:2px 7px;font-size:11px;font-weight:700}
-#login .bubble{position:absolute;z-index:1;top:160px;width:160px;background:#fff;border-radius:16px;padding:12px 14px;font-size:12px;line-height:1.45;text-align:center;font-weight:600;color:#1f2937;box-shadow:0 6px 18px rgba(0,0,0,.2)}
+#login .bubble{position:absolute;z-index:1;bottom:182px;width:160px;background:#fff;border-radius:16px;padding:12px 14px;font-size:12px;line-height:1.45;text-align:center;font-weight:600;color:#1f2937;box-shadow:0 6px 18px rgba(0,0,0,.2)}
 #login .bubble:after{content:"";position:absolute;bottom:-8px;width:14px;height:14px;background:#fff;transform:rotate(45deg)}
 #login .bubble.l{left:24px}#login .bubble.l:after{left:40px}#login .bubble.r{right:24px}#login .bubble.r:after{right:40px}
 #login .ic{position:absolute;bottom:40px;width:150px;display:flex;flex-direction:column;align-items:center;gap:12px;z-index:1;color:rgba(255,255,255,.9);font-size:12px;letter-spacing:.5px;text-align:center}
@@ -83,7 +83,7 @@ table.hidepv .pv{display:none}
 #login .rm input{width:16px;height:16px;accent-color:var(--acc);margin:0}
 #login #lerr{grid-column:1/-1}
 #login .foot{width:min(980px,100%);border-top:1px solid #e5e7eb;padding-top:12px;font-size:11px;color:#a8a29e;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
-@media(max-width:760px){#login{padding:14px;gap:0}#login .poster{padding:0;background:none;border-radius:14px 14px 0 0}#login .poster:before{display:none}#login .bd{border:1px solid #e5e7eb;border-bottom:0;border-radius:14px 14px 0 0;box-shadow:none;border-top:4px solid #15803d}#login .login{border-top:1px dashed #e5e7eb;border-radius:0 0 14px 14px;box-shadow:none}#login .foot{margin-top:16px}#login .bubble,#login .ic{display:none}#login .bd{padding:20px 16px}#login .bd h2{font-size:22px}#login .login{grid-template-columns:1fr;padding:22px}#login form{grid-template-columns:1fr}#login #lbtn{margin-top:14px}}
+@media(max-width:760px){#login{padding:12px;gap:0;min-height:100svh;justify-content:center}#login .bd h2{margin-bottom:6px}#login .bd .tag{display:none}#login .rows{gap:4px}#login .rows dt,#login .rows dd{padding:7px 10px;font-size:13px}#login .rows dt{font-size:12px}#login .login{padding:16px 18px 18px;gap:12px}#login .brand b{font-size:24px}#login .foot{display:none}#login .poster{padding:0;background:none;border-radius:14px 14px 0 0}#login .poster:before{display:none}#login .bd{padding:18px 16px 14px;border:1px solid #e5e7eb;border-bottom:0;border-radius:14px 14px 0 0;box-shadow:none;border-top:4px solid #15803d}#login .login{border-top:1px dashed #e5e7eb;border-radius:0 0 14px 14px;box-shadow:none}#login .bubble,#login .ic{display:none}#login .bd h2{font-size:22px}#login .login{grid-template-columns:1fr}#login form{grid-template-columns:1fr}#login #lbtn{margin-top:14px}}
 #app{display:none}
 #note{margin-top:6px}
 .info a{color:var(--acc2);font-weight:600}.info{margin:-6px 0 14px;font-size:13px;color:var(--sub);line-height:1.7}.info b{color:var(--ink);font-weight:600}
@@ -178,11 +178,11 @@ select{border:1px solid var(--line);border-radius:4px;padding:8px 10px;font:inhe
 <div class="poster">
 <div class="bubble l">우리 동네 가게<br>주인이 바뀌었나<br>늘 궁금했는데</div><div class="bubble r">인허가번호로<br>바로 찾아 주니<br>정말 편하네요!</div>
 <div class="bd"><h2>음식점 <em>대표자 변경</em> 조회</h2><span class="tag">지위승계 한눈에 보기</span><dl class="rows">
-<dt>주요 기능</dt><dd>인허가번호는 같고 <mark>대표자만 바뀐 음식점</mark>을 모아 보여 드려요</dd>
-<dt>갱신 주기</dt><dd>30분~1시간마다 자동으로 새 자료를 받아요</dd>
-<dt>자료 출처</dt><dd>식품의약품안전처 <mark>식품안전나라 공공데이터</mark> (음식점 인허가 변경 정보)</dd>
-<dt>이용 방법</dt><dd>비밀번호 입력 후 지역·업종·변경일로 찾기</dd></dl>
-<div class="src"><b>공공데이터</b>식품의약품안전처 식품안전나라에서 공개한 자료를 가져와 정리했어요</div></div>
+<dt>주요 기능</dt><dd><mark>대표자만 바뀐 음식점</mark> 모아 보기</dd>
+<dt>갱신 주기</dt><dd>30분~1시간마다 자동</dd>
+<dt>자료 출처</dt><dd>식품안전나라 공공데이터</dd>
+<dt>이용 방법</dt><dd>지역·업종·변경일로 찾기</dd></dl>
+</div>
 <div class="ic l"><i><svg viewBox="0 0 64 64" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M10 26h44"/><path d="M8 26l5-12h38l5 12"/><path d="M8 26c0 4 3 6 6 6s6-2 6-6c0 4 3 6 6 6s6-2 6-6c0 4 3 6 6 6s6-2 6-6c0 4 3 6 6 6s6-2 6-6"/><path d="M12 32v20h40V32"/><path d="M26 52V40h12v12"/></svg></i>우리 동네 가게</div><div class="ic r"><i><svg viewBox="0 0 64 64" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="12" y="8" width="30" height="40" rx="3"/><path d="M19 18h16M19 25h16M19 32h9"/><circle cx="40" cy="40" r="10"/><path d="M47 47l8 8"/><path d="M36 40l3 3 5-6"/></svg></i>인허가번호로 확인</div>
 </div>
 <div class="login"><div class="brand"><b><em class="pre">못다 이룬</em>모두의 <i>점빵</i></b></div>
