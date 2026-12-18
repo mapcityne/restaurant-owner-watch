@@ -192,7 +192,8 @@ function draw(){
   $('tbl').classList.toggle('hidepv',!$('showPrev').checked);
   const n=rows.length;
   $('tb').innerHTML=rows.slice(0,3000).map((e,i)=>{
-    const cur=e.owner_now?esc(e.owner_now):'<span class="muted">'+(e.check_tries>=5?'사이트에 없음':'확인 중')+'</span>';
+    const fut=(e.chng_dt||'')>today().replace(/-/g,'');
+    const cur=e.owner_now?esc(e.owner_now)+(fut?'<div class="muted">예정일 지나면 다시 확인</div>':''):'<span class="muted">'+(e.check_tries>=5?'사이트에 없음':'확인 중')+'</span>';
     const old=e.owner_prev&&e.owner_prev!==e.owner_now?esc(e.owner_prev):'<span class="muted">-</span>';
     const nm=esc(e.bssh_nm)+(e.is_new?'<span class="badge">새로</span>':'')+(e.name_before?'<div class="muted">(종전 상호 '+esc(e.name_before)+')</div>':'');
     return `<tr><td>${n-i}</td><td>${esc(e.lcns_no)}</td><td class="nm">${nm}</td><td>${esc(e.induty)}</td>
