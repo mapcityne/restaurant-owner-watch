@@ -88,7 +88,8 @@ DEFAULT_CONFIG = {
     "only_operating": True,   # 영업상태 '정상'만
     "show_prev_owner": True,  # 기존 대표자 칸 같이 보기
     "only_prev": True,        # 기존 대표자를 아는(실제로 이름이 바뀐) 건만
-    "roster": True,           # 선택 지역 대표자 명부를 하루 1번 받아 둠(종전 대표자 확인용)
+    "roster": True,           # 선택 지역 대표자 명부를 주기적으로 받아 이전 명부와 비교(핵심 감지)
+    "roster_hours": 1,        # 명부 비교 간격(시간). 대구 1회 약 7~10분
     "roster_regions": None,   # None이면 화면에서 고른 지역과 같음
     "lookups_per_poll": 300,
 }
@@ -169,6 +170,8 @@ def db():
     cols = [r[1] for r in con.execute("PRAGMA table_info(events)")]
     if "instt" not in cols:
         con.execute("ALTER TABLE events ADD COLUMN instt TEXT")
+    if "source" not in cols:
+        con.execute("ALTER TABLE events ADD COLUMN source TEXT DEFAULT 'API'")
     return con
 
 
@@ -291,8 +294,8 @@ def previous_owner(con, lcns_no, current):
 
 
 def roster_once(cfg, force=False):
-    """'대표자 명부': 선택 지역의 운영 중 업소 대표자를 통째로 받아 저장(기본 하루 1번).
-    대표자가 바뀌기 전 이름을 미리 알아 두어야 '종전 → 현재'를 보여 줄 수 있다."""
+    """'대표자 명부 비교' (핵심 감지): 선택 지역의 운영 중 업소 대표자를 통째로 받아 지난 명부와 비교.
+    인허가번호가 같은데 대표자 이름이 달라진 곳을 바로 기록한다(기존 → 변경 이름 포함)."""
     regions = cfg.get("roster_regions")
     if regions is None:
         regions = cfg.get("regions") or []
@@ -301,28 +304,55 @@ def roster_once(cfg, force=False):
         return "명부 지역이 없습니다."
     con = db()
     last = con.execute("SELECT v FROM meta WHERE k='roster_at'").fetchone()
-    hours = float(cfg.get("roster_hours", 24))
-    if not force and last and last["v"] == ",".join(codes) + "|" + dt.date.today().isoformat() and hours >= 24:
-        con.close()
-        return "오늘 명부는 이미 받았습니다."
+    hours = float(cfg.get("roster_hours", 1))
+    key = ",".join(codes)
+    if not force and last and "|" in last["v"]:
+        k0, t0 = last["v"].split("|", 1)
+        try:
+            age = (dt.datetime.now() - dt.datetime.strptime(t0, "%Y-%m-%d %H:%M:%S")).total_seconds() / 3600
+        except ValueError:
+            age = 999
+        if k0 == key and age < hours:
+            con.close()
+            return "명부는 %.1f시간 전에 받았습니다." % age
+    # 이 지역 명부를 전에 받은 적이 있어야 '바뀜'을 판단할 수 있음
+    had_roster = con.execute("SELECT v FROM meta WHERE k=?", ("roster_codes_" + key,)).fetchone() is not None
     site = SiteClient()
     now = dt.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-    total_saved = 0
+    today = dt.date.today().strftime("%Y%m%d")
+    total_saved = changed = 0
     for code in codes:
         total = site.search(sido=code, cnt=True)
         pages = (total + 999) // 1000
         for page in range(1, pages + 1):
-            STATE["roster"] = "명부 받는 중 %s %d/%d쪽" % (code, page, pages)
+            STATE["roster"] = "명부 확인 중 %s %d/%d쪽" % (code, page, pages)
             for b in site.search(sido=code, page=page, size=1000):
-                remember_owner(con, b.get("LCNS_NO"), b.get("PRSDNT_NM") or "", b.get("CLSBIZ_DVS_CD_NM") or "", now)
+                lc, owner = b.get("LCNS_NO"), b.get("PRSDNT_NM") or ""
+                old = con.execute("SELECT owner FROM owners WHERE lcns_no=?", (lc,)).fetchone()
+                # 핵심: 같은 인허가번호인데 대표자 이름이 달라졌으면 바로 기록
+                if had_roster and old and old["owner"] and owner and old["owner"] != owner:
+                    dup = con.execute("SELECT 1 FROM events WHERE lcns_no=? AND owner_now=?", (lc, owner)).fetchone()
+                    if not dup:
+                        con.execute(
+                            "INSERT OR IGNORE INTO events(lcns_no,chng_dt,bssh_nm,induty,addr,owner_prev,owner_now,status,"
+                            "instt,detected_at,is_new,checked_at,check_tries,source) VALUES(?,?,?,?,?,?,?,?,?,?,1,?,0,'명부비교')",
+                            (lc, today, b.get("BSSH_NM"), b.get("INDUTY_CD_NM"), b.get("SITE_ADDR"), old["owner"], owner,
+                             b.get("CLSBIZ_DVS_CD_NM"), b.get("INSTT_CD_NM"), now, now))
+                        changed += 1
+                        log("대표자 변경 발견:", lc, b.get("BSSH_NM"), old["owner"], "→", owner)
+                remember_owner(con, lc, owner, b.get("CLSBIZ_DVS_CD_NM") or "", now)
                 total_saved += 1
             con.commit()
             time.sleep(float(cfg.get("site_delay_sec", 1.0)))
-    con.execute("INSERT OR REPLACE INTO meta VALUES('roster_at', ?)", (",".join(codes) + "|" + dt.date.today().isoformat(),))
+    con.execute("INSERT OR REPLACE INTO meta VALUES(?, ?)", ("roster_codes_" + key, now))
+    con.execute("INSERT OR REPLACE INTO meta VALUES('roster_at', ?)", (key + "|" + now,))
     con.execute("INSERT OR REPLACE INTO meta VALUES('roster_time', ?)", (now,))
     con.commit()
     con.close()
-    STATE["roster"] = "명부 %s건 저장 (%s)" % (format(total_saved, ","), now)
+    STATE["roster"] = "명부 %s곳 확인, 대표자 바뀐 곳 %d곳%s (%s)" % (
+        format(total_saved, ","), changed, "" if had_roster else " (첫 명부라 다음 확인부터 비교)", now)
+    if changed:
+        append_csv_log()
     log(STATE["roster"])
     return STATE["roster"]
 
@@ -347,6 +377,13 @@ def poll_once(cfg, verbose=False):
     for r in hits:
         k = (r.get("LCNS_NO"), r.get("CHNG_DT"))
         if con.execute("SELECT 1 FROM events WHERE lcns_no=? AND chng_dt=?", k).fetchone():
+            continue
+        # 명부 비교로 먼저 잡힌 같은 업소 건이 있으면 새로 만들지 않고 실제 변경일만 맞춰 줌
+        rd = con.execute("SELECT chng_dt FROM events WHERE lcns_no=? AND source='명부비교' AND chng_dt>=?",
+                         (k[0], k[1])).fetchone()
+        if rd:
+            con.execute("UPDATE events SET chng_dt=?, source='명부비교+API' WHERE lcns_no=? AND chng_dt=?",
+                        (k[1], k[0], rd["chng_dt"]))
             continue
         rn = renames.get(k) or {}
         prev = con.execute("SELECT owner FROM owners WHERE lcns_no=?", (k[0],)).fetchone()  # 바뀌기 전 기록
@@ -503,7 +540,7 @@ def roster_loop():
     while True:
         if load_config().get("roster", True):
             run_roster_safe()
-        time.sleep(3600)
+        time.sleep(300)  # 5분마다 확인, 실제 받기는 roster_hours 간격
 
 
 def watcher():
@@ -617,7 +654,8 @@ class Handler(BaseHTTPRequestHandler):
             body = self._body()
             cfg = load_config()
             for k in ("poll_minutes", "lookback_days", "regions", "industry_keywords",
-                      "name_keywords", "only_operating", "site_lookup", "show_prev_owner", "roster", "only_prev"):
+                      "name_keywords", "only_operating", "site_lookup", "show_prev_owner", "roster", "only_prev",
+                      "roster_hours"):
                 if k in body:
                     cfg[k] = body[k]
             if body.get("api_key") and not body["api_key"].startswith("*"):
@@ -718,8 +756,8 @@ dialog .row label{width:130px}
  <div class="row"><label>조회 간격(분)</label><input type="number" id="cPoll" min="5" style="width:90px"></div>
  <div class="row"><label>최근 며칠(최대 7)</label><input type="number" id="cDays" min="1" max="7" style="width:90px"></div>
  <div class="row"><label>대표자·영업상태 조회</label><input type="checkbox" id="cSite"></div>
- <div class="row"><label>대표자 명부(하루 1번)</label><input type="checkbox" id="cRoster"> <button id="cRosterNow" type="button">지금 받기</button></div>
- <p class="muted">명부: 고른 지역의 운영 중 업소 대표자를 미리 저장해 두는 기능입니다. 이게 있어야 바뀌기 전 대표자가 보입니다. 대구 기준 약 6만5천 곳, 10분 정도 걸립니다.</p>
+ <div class="row"><label>대표자 명부 비교(매시간)</label><input type="checkbox" id="cRoster"> <button id="cRosterNow" type="button">지금 받기</button></div>
+ <p class="muted">명부 비교: 고른 지역의 운영 중 업소 대표자를 매시간 통째로 받아 지난번과 비교합니다. 인허가번호가 같은데 대표자 이름이 달라진 곳을 바로 잡습니다. 대구 기준 약 6만5천 곳, 한 번에 7~10분 걸립니다.</p>
  <p class="muted">인증키는 식품안전나라 → 공공데이터 활용 → 인증키 신청에서 받습니다.</p>
  <div class="row" style="justify-content:flex-end"><button id="cCancel">닫기</button><button class="pri" id="cSave">저장</button></div>
 </dialog>
