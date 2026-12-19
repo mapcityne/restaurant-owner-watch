@@ -56,7 +56,7 @@ def main():
         t = ow.STATE["last_poll"][:16]
         if t not in runs:
             runs.append(t)
-    runs = sorted(runs)[-200:]
+    runs = sorted(r for r in runs if r >= "2026-12-20")[-200:]  # 12/20부터 기록
     with open(runs_path, "w", encoding="utf-8") as f:
         json.dump(runs, f)
     rows = ow.query_events({})
