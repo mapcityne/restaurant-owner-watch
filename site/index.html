@@ -365,9 +365,17 @@ $('faqClose').onclick=()=>faqT();
 $('pgSize').addEventListener('change',()=>draw());$('pager').addEventListener('click',e=>{const b=e.target.closest('button[data-p]');if(!b||b.disabled)return;PG=+b.dataset.p;draw(true);document.querySelector('.bar').scrollIntoView({behavior:'smooth'})});
 $('btnOut').onclick=()=>{try{localStorage.removeItem('ow_pw')}catch(e){};location.reload()};
 $('btnCsv').onclick=()=>{
-  const H=[['chng_dt','변경일자'],['lcns_no','인허가번호'],['bssh_nm','업체명'],['induty','업종'],['owner_prev','기존대표자'],['owner_now','변경대표자'],['addr','소재지'],['instt','인허가기관'],['status','영업상태']];
+  // 화면 표와 똑같은 칸·글자로 내보냄
+  const pv=MODE!=='simple'&&$('showPrev').checked,t0=today().replace(/-/g,'');
+  const head=['번호','인허가번호','업체명','업종'].concat(pv?['기존 대표자']:[],['변경 대표자','소재지','인허가기관','영업상태','변경일']);
+  const rows=filtered(),n=rows.length;
+  const body=rows.map((e,i)=>{const fut=(e.chng_dt||'')>t0;
+    const cur=e.owner_now?e.owner_now+(fut?' (예정일 지나면 다시 확인)':''):(e.check_tries>=5?'사이트에 없음':'확인 중');
+    const old=e.owner_prev&&e.owner_prev!==e.owner_now?e.owner_prev:'-';
+    const nm=(e.bssh_nm||'')+(e.name_before?' (종전 상호 '+e.name_before+')':'');
+    return [n-i,e.lcns_no?'="'+e.lcns_no+'"':'',nm,e.induty].concat(pv?[old]:[],[cur,e.addr,e.instt||'-',e.status||'-',fmt(e.chng_dt)+(fut?' 예정':'')])});
   const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
-  const csv='\ufeff'+[H.map(h=>q(h[1])).join(',')].concat(filtered().map(r=>H.map(h=>q(r[h[0]])).join(','))).join('\r\n');
+  const csv='\ufeff'+[head].concat(body).map(r=>r.map(q).join(',')).join('\r\n');
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='대표자변경_'+today().replace(/-/g,'')+'.csv';a.click();
 };
 (async()=>{let pw=null;try{pw=localStorage.getItem('ow_pw')}catch(e){}
