@@ -44,7 +44,27 @@ td.nw{white-space:nowrap}td.ip a{color:var(--acc);cursor:pointer;text-decoration
 .pager{display:flex;justify-content:center;gap:4px;margin:14px 0;flex-wrap:wrap}.pager button{min-width:34px;padding:6px 9px;font-size:13px}
 .pager button.on{background:var(--acc);border-color:var(--acc);color:#fff}.pager button:disabled{opacity:.4}
 .note{margin-top:14px;font-size:12px;color:var(--sub);line-height:1.6}
-@media(max-width:800px){.tiles{grid-template-columns:repeat(2,1fr)}main{padding:12px}header{padding:0 12px}.filters{padding:10px}.tile b{font-size:22px}}
+.tile .s{display:none}.mo{display:none}@media(max-width:800px){.mo{display:inline}}
+@media(max-width:800px){
+main{padding:12px}header{padding:0 12px}
+.filters{padding:10px;gap:6px}.filters label{white-space:nowrap}.filters label:first-child{width:100%}.filters input[type=date]{flex:1;min-width:0;padding:7px 6px}
+.quick{display:flex;gap:4px;width:100%}.quick button{flex:1}
+.filters label:nth-of-type(2){flex:0 0 auto}.filters .grow{min-width:0;flex:1}#btnGo{width:100%;padding:10px}
+.tiles{grid-template-columns:repeat(5,1fr);gap:5px;margin:10px 0}.tile{padding:8px 4px;text-align:center;border-radius:6px}
+.tile .l{display:none}.tile .s{display:block;font-size:11px}.tile b{font-size:19px}
+.tabs{flex-wrap:nowrap;overflow-x:auto;gap:0}.tabs button{white-space:nowrap;padding:9px 10px;font-size:13.5px}
+.scroll{background:none;border:0;overflow:visible}
+table,tbody{display:block}thead{display:none}
+tr{display:block;background:#fff;border:1px solid var(--line);border-radius:8px;padding:9px 12px;margin-bottom:7px}
+td{display:block;border:0;padding:1px 0}
+td[data-l]::before{content:attr(data-l)' ';color:var(--sub);font-size:12px}
+.card-all{display:grid;grid-template-columns:1fr auto;column-gap:8px}
+.card-all td.c-ts{grid-column:1;color:var(--sub);font-size:12px}.card-all td.c-ev{grid-column:2;grid-row:1;text-align:right}
+.card-all td.c-ip{grid-column:1/-1;font-size:13px}.card-all td.c-dt{grid-column:1/-1;font-size:13.5px;margin-top:3px}
+.card-all td.c-dev,.card-all td.c-co{display:none}
+tr.card-ip td[data-n],tr.card-ip td[data-t]{display:inline-block;margin-right:12px;font-size:13px}tr.card-ip td[data-l="나라"]{display:none}tr.card-ip td.ip{font-size:15px;font-weight:600;margin-bottom:2px}
+td.c-ipdev{color:var(--sub);font-size:12px}
+}
 </style></head><body>
 <div id="login"><div class="box">
  <h1>모두의 <i>점빵</i> 관리자</h1><p>관리자 비밀번호로만 들어올 수 있어요.</p>
@@ -66,11 +86,11 @@ td.nw{white-space:nowrap}td.ip a{color:var(--acc);cursor:pointer;text-decoration
 </div>
 
 <div class="tiles">
- <div class="tile"><span>접속한 IP</span><b id="tIp">-</b></div>
- <div class="tile"><span>사이트 열람</span><b id="tVisit">-</b></div>
- <div class="tile"><span>들어가기 성공</span><b id="tIn">-</b></div>
- <div class="tile bad"><span>비밀번호 틀림</span><b id="tBad">-</b></div>
- <div class="tile"><span>엑셀 받기</span><b id="tXl">-</b></div>
+ <div class="tile"><span class="l">접속한 IP</span><span class="s">IP</span><b id="tIp">-</b></div>
+ <div class="tile"><span class="l">사이트 열람</span><span class="s">열람</span><b id="tVisit">-</b></div>
+ <div class="tile"><span class="l">들어가기 성공</span><span class="s">들어가기</span><b id="tIn">-</b></div>
+ <div class="tile bad"><span class="l">비밀번호 틀림</span><span class="s">틀림</span><b id="tBad">-</b></div>
+ <div class="tile"><span class="l">엑셀 받기</span><span class="s">엑셀</span><b id="tXl">-</b></div>
 </div>
 
 <div class="tabs"><button type="button" data-t="all" class="on">전체 기록</button><button type="button" data-t="ip">IP별 요약</button><button type="button" data-t="xl">엑셀 받기 이력</button><button type="button" data-t="ad">관리자 접속 이력</button></div>
@@ -144,9 +164,9 @@ function draw(keep){
  $('ipf').innerHTML=IPF?'· IP '+esc(IPF)+'만 보는 중 <button type="button" id="ipClear" style="padding:2px 8px;font-size:12px">전체 IP</button>':'';
  let head,list,row;
  if(TAB==='ip'){list=byIp(rows);head=['IP','나라','기기','처음 접속','마지막 접속','열람','들어가기','틀림','활동','엑셀'];
-  row=g=>'<tr>'+ipCell(g.ip)+'<td>'+esc(g.country)+'</td><td>'+esc([...g.dev].join(', '))+'</td><td class="nw">'+esc(g.first)+'</td><td class="nw">'+esc(g.last)+'</td><td>'+g.visit+'</td><td>'+g.login+'</td><td>'+(g.bad?'<b style="color:var(--bad)">'+g.bad+'</b>':0)+'</td><td>'+g.act+'</td><td>'+g.xl+'</td></tr>'}
+  row=g=>'<tr class="card-ip">'+ipCell(g.ip)+'<td data-l="나라">'+esc(g.country)+'</td><td data-l="기기">'+esc([...g.dev].join(', '))+'</td><td class="nw" data-l="처음" data-t="1">'+esc(g.first)+'</td><td class="nw" data-l="마지막" data-t="1">'+esc(g.last)+'</td><td data-l="열람" data-n="1">'+g.visit+'</td><td data-l="들어가기" data-n="1">'+g.login+'</td><td data-l="틀림" data-n="1">'+(g.bad?'<b style="color:var(--bad)">'+g.bad+'</b>':0)+'</td><td data-l="활동" data-n="1">'+g.act+'</td><td data-l="엑셀" data-n="1">'+g.xl+'</td></tr>'}
  else{list=rows;head=['시각','IP','기기','종류','내용','나라'];
-  row=r=>'<tr><td class="nw">'+esc(r.ts)+'</td>'+ipCell(r.ip)+'<td class="nw">'+esc(device(r.ua))+'</td><td><span class="ev '+(EV[r.ev]||['',''])[1]+'">'+esc(evName(r.ev))+'</span></td><td>'+esc(r.detail)+'</td><td>'+esc(r.country)+'</td></tr>'}
+  row=r=>'<tr class="card-all"><td class="nw c-ts">'+esc(r.ts)+'</td><td class="ip c-ip"><a data-ip="'+esc(r.ip)+'">'+esc(r.ip||'-')+'</a><span class="mo muted"> · '+esc(device(r.ua))+'</span></td><td class="nw c-dev">'+esc(device(r.ua))+'</td><td class="c-ev"><span class="ev '+(EV[r.ev]||['',''])[1]+'">'+esc(evName(r.ev))+'</span></td><td class="c-dt">'+esc(r.detail)+'</td><td class="c-co">'+esc(r.country)+'</td></tr>'}
  $('th').innerHTML='<tr>'+head.map(h=>'<th>'+h+'</th>').join('')+'</tr>';
  const size=100,pages=Math.max(1,Math.ceil(list.length/size));if(PG>=pages)PG=pages-1;
  $('tot').textContent=list.length.toLocaleString();
