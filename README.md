@@ -75,7 +75,7 @@
 
 ## 접속 기록 · 관리자 페이지
 
-- 관리자 페이지: `https://res.k-apts.co.kr/admin.html` (관리자 비밀번호 `ADMIN_PASSWORD`로만 들어감)
+- 관리자 페이지: `https://res.k-apts.co.kr/ljh.html` (관리자 비밀번호 `ADMIN_PASSWORD`로만 들어감)
 - 기록하는 것: 접속 IP, 시각, 기기(휴대폰·PC, 브라우저), 들어가기 성공/실패, 누른 버튼·메뉴, 검색어, 엑셀 받기(건수·조건), 관리자 조회·엑셀 받기. 비밀번호는 기록하지 않음.
 - 저장 위치: Cloudflare Workers + D1(무료), `worker/` 폴더. 180일 지난 기록은 매일 새벽 3시에 자동 삭제.
 - 켜는 법: GitHub 시크릿 `CLOUDFLARE_API_TOKEN`(권한: Workers 스크립트 편집, D1 편집, 계정 설정 읽기), `ADMIN_PASSWORD`를 넣고 Actions의 "접속 기록 서버 설치" 실행. 다음 정기 갱신 때 사이트가 기록을 보내기 시작함.
