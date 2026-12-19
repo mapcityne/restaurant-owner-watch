@@ -1,0 +1,66 @@
+name: 접속 기록 서버 설치 (Cloudflare)
+
+# Cloudflare에 접속 기록 서버(worker)와 기록 저장소(D1)를 만들고 올립니다.
+# 필요한 시크릿: CLOUDFLARE_API_TOKEN, ADMIN_PASSWORD
+on:
+  push:
+    branches: [main]
+    paths: ["worker/**", ".github/workflows/log-server.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
+    steps:
+      - name: 시크릿 확인
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$ADMIN_PASSWORD" ]; then
+            echo "::warning::CLOUDFLARE_API_TOKEN, ADMIN_PASSWORD 시크릿을 넣으면 접속 기록이 켜집니다. 지금은 건너뜁니다."
+            echo "SKIP=1" >> "$GITHUB_ENV"
+          fi
+      - if: env.SKIP != '1'
+        uses: actions/checkout@v4
+      - if: env.SKIP != '1'
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: 계정 번호와 workers.dev 주소 준비
+        if: env.SKIP != '1'
+        run: |
+          api() { curl -sS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" -H "Content-Type: application/json" "$@"; }
+          ACC=$(api https://api.cloudflare.com/client/v4/accounts | jq -r '.result[0].id // empty')
+          [ -n "$ACC" ] || { echo "::error::Cloudflare 계정을 못 찾았어요. 토큰 권한(계정 설정 읽기)을 확인해 주세요."; exit 1; }
+          echo "CLOUDFLARE_ACCOUNT_ID=$ACC" >> "$GITHUB_ENV"
+          SUB=$(api "https://api.cloudflare.com/client/v4/accounts/$ACC/workers/subdomain" | jq -r '.result.subdomain // empty')
+          if [ -z "$SUB" ]; then
+            SUB="jeombbang-$(head -c4 /dev/urandom | od -An -tx1 | tr -d ' \n')"
+            api -X PUT "https://api.cloudflare.com/client/v4/accounts/$ACC/workers/subdomain" -d "{\"subdomain\":\"$SUB\"}" | jq -c '.success,.errors'
+          fi
+          echo "workers.dev 이름: $SUB"
+      - name: 기록 저장소(D1) 준비
+        if: env.SKIP != '1'
+        working-directory: worker
+        run: |
+          W="npx --yes wrangler@4"
+          ID=$($W d1 list --json | jq -r '.[] | select(.name=="jeombbang-log") | .uuid' | head -1)
+          if [ -z "$ID" ]; then
+            $W d1 create jeombbang-log
+            ID=$($W d1 list --json | jq -r '.[] | select(.name=="jeombbang-log") | .uuid' | head -1)
+          fi
+          [ -n "$ID" ] || { echo "::error::D1을 만들지 못했어요. 토큰에 'D1 편집' 권한이 있는지 확인해 주세요."; exit 1; }
+          sed "s/__D1_ID__/$ID/" wrangler.template.toml > wrangler.toml
+      - name: 서버 올리기
+        if: env.SKIP != '1'
+        working-directory: worker
+        run: |
+          W="npx --yes wrangler@4"
+          $W deploy
+          printf '%s' "$ADMIN_PASSWORD" | $W secret put ADMIN_PASSWORD
+      # 사이트 화면은 다음 정기 갱신(30분 안쪽) 때 기록 주소를 알아서 받아 갑니다.
