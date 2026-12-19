@@ -45,6 +45,20 @@ def main():
     log.append(ow.run_poll_safe())
     if ow.STATE.get("last_error"):
         log.append("오류: " + ow.STATE["last_error"])
+    # 확인한 시각을 모두 남겨 둠(새 건이 0건인 회차도 화면 목록에 보이게)
+    runs_path = os.path.join(ow.DATA_DIR, "runs.json")
+    try:
+        with open(runs_path, encoding="utf-8") as f:
+            runs = json.load(f)
+    except Exception:
+        runs = []
+    if ow.STATE.get("last_poll"):
+        t = ow.STATE["last_poll"][:16]
+        if t not in runs:
+            runs.append(t)
+    runs = sorted(runs)[-200:]
+    with open(runs_path, "w", encoding="utf-8") as f:
+        json.dump(runs, f)
     rows = ow.query_events({})
     keep = ["lcns_no", "chng_dt", "bssh_nm", "induty", "addr", "owner_prev", "owner_now", "status",
             "instt", "name_before", "detected_at", "is_new", "region", "check_tries", "source"]
@@ -54,6 +68,7 @@ def main():
         "edition": ow.load_config().get("edition", "compare"),
         "region_list": list(ow.REGIONS),
         "log": log,
+        "runs": runs,
         "rows": [{k: r.get(k) for k in keep} for r in rows],
     }
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
