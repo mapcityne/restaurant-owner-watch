@@ -544,6 +544,10 @@ def write_csv(f, rows):
     w = csv.writer(f)
     w.writerow([h for _, h in CSV_HEADER])
     for r in rows:
+        r = dict(r)
+        # 기존 이름이 지금 이름과 같으면 '기존 대표자를 모름'과 같으므로 비워 둔다(화면과 똑같이)
+        if r.get("owner_prev") and r.get("owner_prev") == r.get("owner_now"):
+            r["owner_prev"] = ""
         w.writerow([r.get(k) or "" for k, _ in CSV_HEADER])
 
 

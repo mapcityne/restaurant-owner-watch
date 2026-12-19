@@ -367,7 +367,7 @@ $('btnOut').onclick=()=>{try{localStorage.removeItem('ow_pw')}catch(e){};locatio
 $('btnCsv').onclick=()=>{
   const H=[['chng_dt','변경일자'],['lcns_no','인허가번호'],['bssh_nm','업체명'],['induty','업종'],['owner_prev','기존대표자'],['owner_now','변경대표자'],['addr','소재지'],['instt','인허가기관'],['status','영업상태']];
   const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
-  const csv='\ufeff'+[H.map(h=>q(h[1])).join(',')].concat(filtered().map(r=>H.map(h=>q(r[h[0]])).join(','))).join('\r\n');
+  const csv='\ufeff'+[H.map(h=>q(h[1])).join(',')].concat(filtered().map(r=>H.map(h=>q(h[0]==='owner_prev'&&r.owner_prev===r.owner_now?'':r[h[0]])).join(','))).join('\r\n');
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='대표자변경_'+today().replace(/-/g,'')+'.csv';a.click();
 };
 (async()=>{let pw=null;try{pw=localStorage.getItem('ow_pw')}catch(e){}
