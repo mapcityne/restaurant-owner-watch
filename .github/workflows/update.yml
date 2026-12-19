@@ -55,6 +55,19 @@ jobs:
         with:
           path: state
           key: state-${{ github.run_id }}
+      - name: 접속 기록 주소 넣기
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          URL=""
+          if [ -n "$CF_TOKEN" ]; then
+            api() { curl -sS --max-time 20 -H "Authorization: Bearer $CF_TOKEN" "$@"; }
+            ACC=$(api https://api.cloudflare.com/client/v4/accounts | jq -r '.result[0].id // empty' || true)
+            SUB=$([ -n "$ACC" ] && api "https://api.cloudflare.com/client/v4/accounts/$ACC/workers/subdomain" | jq -r '.result.subdomain // empty' || true)
+            [ -n "$SUB" ] && URL="https://jeombbang-log.$SUB.workers.dev"
+          fi
+          echo "window.LOG_URL=\"$URL\";" > site/log-config.js
+          cat site/log-config.js
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

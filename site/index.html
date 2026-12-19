@@ -81,6 +81,7 @@ table.hidepv .pv{display:none}
 #login input[type=password]{width:100%;border-radius:6px;padding:11px 12px}
 #login #lbtn{height:46px;width:100%;margin:0;font-size:16px;font-weight:700;border-radius:6px}
 #login .rm{grid-column:1;display:flex;align-items:center;gap:6px;margin-top:10px;font-size:13px;color:var(--sub);cursor:pointer}
+#login .lnote{grid-column:1/-1;margin-top:8px;font-size:11.5px;color:#a8a29e}
 #login .rm input{width:16px;height:16px;accent-color:var(--acc);margin:0}
 #login #lerr{grid-column:1/-1}
 #login .foot{width:min(980px,100%);border-top:1px solid #e5e7eb;padding-top:12px;font-size:11px;color:#a8a29e;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
@@ -189,7 +190,7 @@ select{border:1px solid var(--line);border-radius:4px;padding:8px 10px;font:inhe
 </div>
 <div class="login"><div class="brand"><b><em class="pre">못다 이룬</em>모두의 <i>점빵</i></b></div>
 <form id="lf"><input type="password" id="pw" placeholder="비밀번호" autocomplete="current-password" autofocus><button class="pri" id="lbtn">들어가기</button>
-<label class="rm"><input type="checkbox" id="remember"> 이 기기에서 기억하기</label><div id="lerr" class="err"></div></form></div>
+<label class="rm"><input type="checkbox" id="remember"> 이 기기에서 기억하기</label><div id="lerr" class="err"></div><div id="lnote" class="lnote" hidden>보안을 위해 접속 기록(IP·접속 시각·이용 내용)을 6개월 동안 보관해요.</div></form></div>
 <div class="foot"><span>모두의 점빵 · 음식점 대표자 변경 조회</span><span>자료 출처: 식품의약품안전처 식품안전나라 공공데이터(OpenAPI)</span></div>
 </div>
 
@@ -231,6 +232,20 @@ select{border:1px solid var(--line);border-radius:4px;padding:8px 10px;font:inhe
 <div class="pager" id="pager"></div>
 </section></div></main></div>
 
+<script src="log-config.js"></script>
+<script>
+// 접속 기록: 기록 서버 주소(log-config.js)가 있을 때만 보냄. 비밀번호는 절대 보내지 않음.
+window.LOG=(()=>{const U=window.LOG_URL;if(!U)return()=>{};
+ const rid=()=>Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-4);
+ let did='',sid='';try{did=localStorage.getItem('ow_did')||'';if(!did){did=rid();localStorage.setItem('ow_did',did)}}catch(e){}
+ try{sid=sessionStorage.getItem('ow_sid')||'';if(!sid){sid=rid();sessionStorage.setItem('ow_sid',sid)}}catch(e){}
+ let q=[],t=null;
+ const flush=()=>{clearTimeout(t);t=null;if(!q.length)return;const b=JSON.stringify({did,sid,page:'main',items:q.splice(0,20)});
+  try{if(!(navigator.sendBeacon&&navigator.sendBeacon(U+'/log',new Blob([b],{type:'text/plain'}))))fetch(U+'/log',{method:'POST',body:b,keepalive:true}).catch(()=>{})}catch(e){}};
+ addEventListener('pagehide',flush);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')flush()});
+ const f=(ev,detail)=>{q.push({ev,detail:String(detail??'').slice(0,300)});if(q.length>=20)flush();else if(!t)t=setTimeout(flush,1500)};
+ f.flush=flush;return f})();
+</script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -355,21 +370,21 @@ $('lf').addEventListener('submit',async ev=>{
   const pw=$('pw').value;
   try{await open_(pw);
     try{if($('remember').checked)localStorage.setItem('ow_pw',pw);else localStorage.removeItem('ow_pw')}catch(e){}
-    start();
-  }catch(e){$('lerr').textContent=e.message&&e.message.includes('데이터')?e.message:(!window.crypto||!crypto.subtle?'보안 주소(https://)로 접속해야 열려요. 주소 앞을 https:// 로 바꿔 주세요.':'비밀번호가 맞지 않습니다.')}
+    LOG('login_ok',$('remember').checked?'이 기기에서 기억하기 켬':'');start();
+  }catch(e){LOG('login_fail',e.message&&e.message.includes('데이터')?'데이터 없음':'비밀번호 틀림');$('lerr').textContent=e.message&&e.message.includes('데이터')?e.message:(!window.crypto||!crypto.subtle?'보안 주소(https://)로 접속해야 열려요. 주소 앞을 https:// 로 바꿔 주세요.':'비밀번호가 맞지 않습니다.')}
   $('lbtn').disabled=false;
 });
-$('brand').onclick=e=>{e.preventDefault();refresh()};
+$('brand').onclick=e=>{e.preventDefault();LOG('refresh','제목 눌러 새로 고침');refresh()};
 const faqT=o=>{const f=$('faq');const v=o===undefined?!f.classList.contains('open'):o;f.classList.toggle('open',v);$('faqClose').textContent=v?'접기':'펼치기';try{localStorage.setItem('ow_faq',v?'1':'0')}catch(e){}};
 try{if(localStorage.getItem('ow_faq')==='0')faqT(false)}catch(e){}
 $('faqClose').onclick=()=>faqT();
 $('pgSize').addEventListener('change',()=>draw());$('pager').addEventListener('click',e=>{const b=e.target.closest('button[data-p]');if(!b||b.disabled)return;PG=+b.dataset.p;draw(true);document.querySelector('.bar').scrollIntoView({behavior:'smooth'})});
-$('btnOut').onclick=()=>{try{localStorage.removeItem('ow_pw')}catch(e){};location.reload()};
+$('btnOut').onclick=()=>{LOG('logout','나가기');LOG.flush&&LOG.flush();try{localStorage.removeItem('ow_pw')}catch(e){};location.reload()};
 $('btnCsv').onclick=()=>{
   // 화면 표와 똑같은 칸·글자로 내보냄
   const pv=MODE!=='simple'&&$('showPrev').checked,t0=today().replace(/-/g,'');
   const head=['번호','인허가번호','업체명','업종'].concat(pv?['기존 대표자']:[],['변경 대표자','소재지','인허가기관','영업상태','변경일']);
-  const rows=filtered(),n=rows.length;
+  const rows=filtered(),n=rows.length;LOG('excel',n.toLocaleString()+'건 받음 · '+condText());
   const body=rows.map((e,i)=>{const fut=(e.chng_dt||'')>t0;
     const cur=e.owner_now?e.owner_now+(fut?' (예정일 지나면 다시 확인)':''):(e.check_tries>=5?'사이트에 없음':'확인 중');
     const old=e.owner_prev&&e.owner_prev!==e.owner_now?e.owner_prev:'-';
@@ -380,7 +395,27 @@ $('btnCsv').onclick=()=>{
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='대표자변경_'+today().replace(/-/g,'')+'.csv';a.click();
 };
 (async()=>{let pw=null;try{pw=localStorage.getItem('ow_pw')}catch(e){}
-  if(pw){try{await open_(pw);start()}catch(e){}}})();
+  if(window.LOG_URL)$('lnote').hidden=false;
+  LOG('visit',(document.referrer?'들어온 곳 '+document.referrer.slice(0,80)+' · ':'')+'화면 '+screen.width+'×'+screen.height);
+  if(pw){try{await open_(pw);LOG('auto_login','기억된 비밀번호로 자동 들어가기');start()}catch(e){}}})();
+// 지금 조건을 글로 (기록용)
+function condText(){const r=on.size?[...on].join(','):'전국';const k=$('kw').value.trim();
+  return ['지역 '+r,k?'검색 "'+k+'"':'',$('ind').value?'업종 '+$('ind').value:'',$('upd').value?'갱신 '+$('upd').value:($('since').value?'변경일 '+$('since').value+' 이후':'전체 기간'),
+   $('op').checked?'영업 중만':'',$('fut').checked?'예정 포함':''].filter(Boolean).join(' / ')}
+// 누른 버튼·메뉴 모두 기록
+{const txt=el=>(el.textContent||'').replace(/\s+/g,' ').trim().slice(0,60);
+ document.addEventListener('click',e=>{const el=e.target.closest('button,.chip,summary');if(!el||el.disabled)return;
+  if(['lbtn','btnCsv','btnOut'].includes(el.id))return;
+  if(el.closest('#cal')){if(el.dataset.d)LOG('click','달력: '+el.dataset.d.replace(/(\d{4})(\d\d)(\d\d)/,'$1-$2-$3')+' 이후 고름');else if(el.dataset.all)LOG('click','달력: 전체 기간');return}
+  if(el.closest('#pager'))return LOG('click','쪽 넘김: '+txt(el));
+  if(el.tagName==='SUMMARY')return LOG('click','자료 안내 열기: '+txt(el));
+  if(el.classList.contains('chip'))return LOG('click','지역: '+txt(el));
+  LOG('click','버튼: '+(txt(el)||el.id))},true);
+ document.addEventListener('change',e=>{const el=e.target;if(el.id==='pw')return;
+  const lab=el.closest('label');
+  if(el.type==='checkbox')LOG('click','체크: '+(lab?txt(lab):el.id)+' '+(el.checked?'켬':'끔'));
+  else if(el.tagName==='SELECT')LOG('click','메뉴: '+({ind:'업종',upd:'마지막 갱신',pgSize:'한 번에 보기'}[el.id]||el.id)+' → '+(el.options[el.selectedIndex]?.text||el.value))},true);
+ let kt=null;document.addEventListener('input',e=>{if(e.target.id!=='kw')return;clearTimeout(kt);kt=setTimeout(()=>{const v=e.target.value.trim();if(v)LOG('search','검색: '+v)},1500)},true);}
 }
 </script>
 </body></html>

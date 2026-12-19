@@ -1,0 +1,17 @@
+# 이 파일은 GitHub Actions(log-server.yml)가 데이터베이스 번호를 채워 wrangler.toml로 만듭니다.
+name = "jeombbang-log"
+main = "index.js"
+compatibility_date = "2025-01-01"
+workers_dev = true
+
+[vars]
+ALLOWED_ORIGINS = "https://res.k-apts.co.kr,https://mapcityne.github.io"
+RETENTION_DAYS = "180"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "jeombbang-log"
+database_id = "__D1_ID__"
+
+[triggers]
+crons = ["0 18 * * *"]  # 매일 한국 시간 새벽 3시: 오래된 기록 삭제
