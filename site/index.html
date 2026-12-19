@@ -331,7 +331,7 @@ function start(){
   let f={};try{f=JSON.parse(localStorage.getItem('ow_f')||'{}')}catch(e){}
   on=new Set(f.r||DATA.regions||['대구']);
   {const c={};DATA.rows.forEach(r=>{const k=(r.detected_at||'').slice(0,16);if(k)c[k]=(c[k]||0)+1});
-   $('upd').innerHTML='<option value="">'+esc(DATA.updated)+' (전체 보기)</option>'+Object.keys(c).sort().reverse().slice(0,60).map(k=>'<option value="'+esc(k)+'">'+esc(k)+' 새로 들어온 '+c[k].toLocaleString()+'건</option>').join('');
+   $('upd').innerHTML='<option value="">'+esc(DATA.updated)+' (전체 보기)</option>'+[...new Set(Object.keys(c).concat(DATA.runs||[]))].sort().reverse().slice(0,100).map(k=>'<option value="'+esc(k)+'">'+esc(k)+' 새로 들어온 '+(c[k]||0).toLocaleString()+'건</option>').join('');
    $('upd').addEventListener('change',draw)}
   $('kw').value=f.kw||'';{const c={};DATA.rows.forEach(r=>{if(r.induty)c[r.induty]=(c[r.induty]||0)+1});$('ind').innerHTML='<option value="">전체 업종</option>'+Object.keys(c).sort((x,y)=>c[y]-c[x]).map(k=>'<option value="'+esc(k)+'">'+esc(k)+' ('+c[k].toLocaleString()+')</option>').join('');$('ind').value=c[f.ind]?f.ind:''}{const t=today().replace(/-/g,'');const ds=DATA.rows.map(r=>r.chng_dt).filter(d=>d&&d<=t).sort();$('since').value=ds.length?fmt(ds[ds.length-1]):today()}
   initCal();
