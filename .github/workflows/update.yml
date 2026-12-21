@@ -48,6 +48,7 @@ jobs:
           key: state-${{ github.run_id }}
           restore-keys: state-
       - name: 조회하고 암호화
+        id: build
         run: python build_site.py
       - name: 기록 저장
         if: always()
@@ -74,6 +75,18 @@ jobs:
           path: site
       - id: deploy
         uses: actions/deploy-pages@v4
+      # 새로 들어온 가게가 1건 이상일 때만 휴대폰 알림 (사이트 반영 뒤에 보냄)
+      - name: 새 건 알림 보내기
+        if: steps.build.outputs.new_total != '' && steps.build.outputs.new_total != '0'
+        continue-on-error: true
+        env:
+          NEW_TOTAL: ${{ steps.build.outputs.new_total }}
+          NEW_MINE: ${{ steps.build.outputs.new_mine }}
+          RUN_AT: ${{ steps.build.outputs.run_at }}
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: python notify.py
 
   # GitHub 예약 실행(cron)이 잘 안 돌아서, 실행이 끝나면 잠시 쉬었다가 다음 실행을 직접 부름
   next:

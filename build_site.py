@@ -74,6 +74,15 @@ def main():
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     with open(OUT, "w", encoding="utf-8") as f:
         json.dump(encrypt(payload, password), f)
+    # 이번 갱신에서 새로 들어온 건수 → 알림 단계(notify.py)로 넘김
+    last = ow.STATE.get("last_poll") or ""
+    fresh = [r for r in rows if last and r.get("is_new") and (r.get("detected_at") or "") == last]
+    mine = [r for r in fresh if ow.region_of(r.get("addr")) in cfg["regions"]]
+    gh_out = os.environ.get("GITHUB_OUTPUT")
+    if gh_out:
+        with open(gh_out, "a", encoding="utf-8") as f:
+            f.write("new_total=%d\nnew_mine=%d\nrun_at=%s\n" % (len(fresh), len(mine), last[:16]))
+    print("이번 갱신 새로 들어온 건: %d건 (%s %d건)" % (len(fresh), ",".join(cfg["regions"]), len(mine)))
     print("\n".join(str(x) for x in log))
     print("저장:", OUT, len(rows), "건")
 
