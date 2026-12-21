@@ -1,0 +1,23 @@
+name: 알림 시험 보내기
+
+# 텔레그램(또는 ntfy) 시크릿을 넣은 뒤 연결이 잘 됐는지 시험 메시지 한 통을 보냅니다.
+# 식품안전나라 조회는 하지 않습니다.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: 시험 메시지 보내기
+        env:
+          TEST: "1"
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: python3 notify.py
