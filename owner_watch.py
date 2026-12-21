@@ -202,6 +202,10 @@ def http_get_json(url, timeout=60):
     return _retry(go)
 
 
+class TooFarBack(RuntimeError):
+    """변경일 조건이 정부 허용 범위(7일 전)를 넘음."""
+
+
 def fetch_changes(api_key, since_yyyymmdd):
     """since 이후의 음식점 인허가 변경 전체(모든 변경구분)를 가져온다."""
     rows, start, size, total = [], 1, 1000, 0
@@ -215,6 +219,8 @@ def fetch_changes(api_key, since_yyyymmdd):
         if code == "INFO-200":  # 해당하는 데이터가 없음
             break
         if code and code != "INFO-000":
+            if code == "ERROR-303" and start == 1:
+                raise TooFarBack("API 오류 %s: %s" % (code, res.get("MSG")))
             raise RuntimeError("API 오류 %s: %s" % (code, res.get("MSG")))
         part = data.get("row", []) or []
         rows.extend(part)
@@ -235,6 +241,16 @@ def fetch_changes(api_key, since_yyyymmdd):
         total if rows else 0, len(rows), " (전체 건수가 실제와 다름)" if rows and total != len(rows) else "",
         order, json.dumps(dict(sorted(by_day.items())), ensure_ascii=False)))
     return rows
+
+
+def norm_owner(name):
+    """대표자 이름 정리: 여러 명('박*해,박나해')이면 순서와 상관없이 같은 값이 되게 정렬해 둔다."""
+    parts = []
+    for p in (name or "").split(","):
+        p = p.strip()
+        if p and p not in parts:
+            parts.append(p)
+    return ",".join(sorted(parts))
 
 
 def is_owner_change(row):
@@ -351,7 +367,7 @@ class SiteClient:
         for op in ("1", "2"):
             for b in self.search(lcns_no=lcns_no, operating=op):
                 if b.get("LCNS_NO") == lcns_no:
-                    return {"owner": b.get("PRSDNT_NM") or "", "status": b.get("CLSBIZ_DVS_CD_NM") or "",
+                    return {"owner": norm_owner(b.get("PRSDNT_NM")), "status": b.get("CLSBIZ_DVS_CD_NM") or "",
                             "bssh_nm": b.get("BSSH_NM") or "", "addr": b.get("SITE_ADDR") or "",
                             "instt": b.get("INSTT_CD_NM") or ""}
         return None
@@ -365,17 +381,12 @@ SIDO_CODE = {"서울": "11", "부산": "26", "대구": "27", "인천": "28", "�
 
 def remember_owner(con, lcns_no, owner, status, now):
     """대표자 이름을 기록해 둔다. 나중에 대표자가 바뀌면 이 기록이 '종전 대표자'가 된다."""
+    owner = norm_owner(owner)
     if not owner:
         return
     con.execute("INSERT OR REPLACE INTO owners VALUES(?,?,?,?)", (lcns_no, owner, status, now))
     con.execute("INSERT INTO owner_hist VALUES(?,?,?,?) ON CONFLICT(lcns_no, owner) "
                 "DO UPDATE SET last_seen=excluded.last_seen", (lcns_no, owner, now, now))
-
-
-def previous_owner(con, lcns_no, current):
-    r = con.execute("SELECT owner FROM owner_hist WHERE lcns_no=? AND owner<>? ORDER BY last_seen DESC LIMIT 1",
-                    (lcns_no, current or "")).fetchone()
-    return r["owner"] if r else ""
 
 
 def roster_once(cfg, force=False):
@@ -417,10 +428,10 @@ def roster_once(cfg, force=False):
         for page in range(1, pages + 1):
             STATE["roster"] = "명부 확인 중 %s %d/%d쪽" % (code, page, pages)
             for b in site.search(sido=code, page=page, size=1000):
-                lc, owner = b.get("LCNS_NO"), b.get("PRSDNT_NM") or ""
+                lc, owner = b.get("LCNS_NO"), norm_owner(b.get("PRSDNT_NM"))
                 old = con.execute("SELECT owner FROM owners WHERE lcns_no=?", (lc,)).fetchone()
                 # 핵심: 같은 인허가번호인데 대표자 이름이 달라졌으면 바로 기록
-                if had_roster and old and old["owner"] and owner and old["owner"] != owner:
+                if had_roster and old and old["owner"] and owner and norm_owner(old["owner"]) != owner:
                     dup = con.execute("SELECT 1 FROM events WHERE lcns_no=? AND owner_now=?", (lc, owner)).fetchone()
                     if not dup:
                         con.execute(
@@ -521,16 +532,26 @@ def newcomers_once(cfg):
     this_year = dt.date.today().year
     added = 0
     notes = []
+    row = con.execute("SELECT v FROM meta WHERE k='newcomers_order'").fetchone()
+    order = json.loads(row["v"]) if row else {}  # 지역별 정렬 방향: "new"=첫 쪽이 최신, "old"=끝 쪽이 최신
     try:
         for code in dict.fromkeys(SIDO_CODE.values()):
-            page = site.search(sido=code, page=1, size=1000)
-            time.sleep(max(ROSTER_PAGE_DELAY, site_delay(cfg)))
-            years = [int(b["LCNS_NO"][:4]) for b in page if (b.get("LCNS_NO") or "")[:4].isdigit()]
-            if years and max(years) < this_year - 1:  # 첫 쪽이 오래된 가게 → 마지막 쪽이 최신
+            page = []
+            if order.get(code) != "old":
+                page = site.search(sido=code, page=1, size=1000)
+                time.sleep(max(ROSTER_PAGE_DELAY, site_delay(cfg)))
+                years = [int(b["LCNS_NO"][:4]) for b in page if (b.get("LCNS_NO") or "")[:4].isdigit()]
+                if years:
+                    order[code] = "old" if max(years) < this_year - 1 else "new"
+            if order.get(code) == "old":  # 첫 쪽이 오래된 가게 → 마지막 쪽이 최신
                 pages = (site.search(sido=code, cnt=True) + 999) // 1000
                 time.sleep(site_delay(cfg))
                 page = site.search(sido=code, page=pages, size=1000)
                 time.sleep(max(ROSTER_PAGE_DELAY, site_delay(cfg)))
+                # 마지막 쪽은 몇 곳뿐일 수 있어 그 앞쪽도 받음(첫 쪽을 매일 받지 않으니 요청 수는 전과 같음)
+                if pages > 1 and len(page) < 1000:
+                    page = page + site.search(sido=code, page=pages - 1, size=1000)
+                    time.sleep(max(ROSTER_PAGE_DELAY, site_delay(cfg)))
                 notes.append(code + ":끝쪽")
             for b in page:
                 lc = b.get("LCNS_NO")
@@ -539,6 +560,7 @@ def newcomers_once(cfg):
                     added += 1
             con.commit()
         con.execute("INSERT OR REPLACE INTO meta VALUES('newcomers_at', ?)", (today,))
+        con.execute("INSERT OR REPLACE INTO meta VALUES('newcomers_order', ?)", (json.dumps(order),))
         con.commit()
     finally:
         con.close()
@@ -562,9 +584,23 @@ def poll_once(cfg, verbose=False):
     key = (cfg.get("api_key") or "").strip()
     if not key:
         raise RuntimeError("인증키가 없습니다. 설정에서 식품안전나라 인증키를 넣어 주세요.")
+    # 정부가 허용하는 7일 전까지 받음(오늘 포함 8일). 거부(ERROR-303)하면 하루 줄여 다시 받음
     days = max(1, min(7, int(cfg.get("lookback_days", 7))))
-    since = (dt.date.today() - dt.timedelta(days=days - 1)).strftime("%Y%m%d")
-    rows = fetch_changes(key, since)
+    con = db()
+    r = con.execute("SELECT v FROM meta WHERE k='lookback_303'").fetchone()  # 거부당한 날(그날은 다시 안 해 봄)
+    con.close()
+    today_s = dt.date.today().strftime("%Y%m%d")
+    back = days - 1 if (r and r["v"] == today_s) else days
+    since = (dt.date.today() - dt.timedelta(days=back)).strftime("%Y%m%d")
+    try:
+        rows = fetch_changes(key, since)
+    except TooFarBack:
+        con = db()
+        con.execute("INSERT OR REPLACE INTO meta VALUES('lookback_303', ?)", (today_s,))
+        con.commit()
+        con.close()
+        since = (dt.date.today() - dt.timedelta(days=days - 1)).strftime("%Y%m%d")
+        rows = fetch_changes(key, since)
     hits = [r for r in rows if is_owner_change(r)]
     # 같은 날 상호 변경도 같이 있으면 상호 변경 전/후를 붙여 준다
     renames = {(r.get("LCNS_NO"), r.get("CHNG_DT")): r for r in rows
@@ -601,7 +637,7 @@ def poll_once(cfg, verbose=False):
     # 사이트에서 현재 대표자·영업상태 채우기 (아직 못 채운 건, 최대 5번 시도)
     checked = 0
     if cfg.get("site_lookup", True) and not blocked_until():
-        todo = con.execute("SELECT lcns_no, chng_dt, owner_prev, addr FROM events "
+        todo = con.execute("SELECT lcns_no, chng_dt, owner_prev, addr, check_tries FROM events "
                            "WHERE checked_at IS NULL AND check_tries < 5 AND (chng_dt <= ? OR owner_now IS NULL) "
                            "ORDER BY chng_dt DESC", (dt.date.today().strftime("%Y%m%d"),)).fetchall()
         # 내가 고른 지역부터 먼저, 한 번에 너무 오래 걸리지 않게 개수 제한
@@ -619,7 +655,10 @@ def poll_once(cfg, verbose=False):
                 "WHERE checked_at IS NOT NULL AND checked_at <= ? AND rechecked_at IS NULL AND owner_now IS NOT NULL "
                 "AND chng_dt >= ? AND chng_dt <= ? ORDER BY chng_dt DESC",
                 (old_t, since, dt.date.today().strftime("%Y%m%d"))).fetchall()
-            again = sorted(again, key=lambda e: 0 if (not mine or region_of(e["addr"]) in mine) else 1)
+            # 기존 이름을 모르거나 기존=지금 이름인 건(옛 사장 이름이 남았을 수 있는 건)부터
+            again = sorted(again, key=lambda e: (
+                0 if (not e["owner_prev"] or norm_owner(e["owner_prev"]) == norm_owner(e["owner_now"])) else 1,
+                0 if (not mine or region_of(e["addr"]) in mine) else 1))
             again = again[:cap - len(todo)]
         site = SiteClient()
         for e in again:
@@ -630,11 +669,10 @@ def poll_once(cfg, verbose=False):
                 log(STATE["last_error"])
                 todo = []
                 break
-            if info and info["owner"] and info["owner"] != e["owner_now"]:
-                # 처음 적은 이름이 옛 사장이었음 → 그 이름을 기존 대표자로, 지금 이름을 변경 대표자로 고침
-                prev = e["owner_prev"] or ""
-                if not prev or prev == info["owner"]:
-                    prev = e["owner_now"]
+            if info and info["owner"] and info["owner"] != norm_owner(e["owner_now"]):
+                # 처음 확인 때 본 이름이 옛 사장이었음 → 그 이름이 기존 대표자, 지금 이름이 변경 대표자
+                # (더 오래된 기록의 이름을 쓰면 그 전 주인이 들어가므로 쓰지 않음)
+                prev = e["owner_now"]
                 con.execute("UPDATE events SET owner_now=?, owner_prev=?, status=?, instt=?, rechecked_at=? "
                             "WHERE lcns_no=? AND chng_dt=?",
                             (info["owner"], prev, info["status"], info.get("instt", ""), now, e["lcns_no"], e["chng_dt"]))
@@ -655,15 +693,17 @@ def poll_once(cfg, verbose=False):
                 break
             if info:
                 owner = info["owner"]
-                prev = e["owner_prev"] or ""
-                # 종전 이름과 같으면 사이트가 아직 갱신 전일 수 있음 → 다음 회차에 다시 확인
+                # 기존 대표자 = 이 변경이 들어왔을 때 기록에 있던 이름. 다른(더 오래된) 이름으로 바꾸지 않음
+                prev = norm_owner(e["owner_prev"])
+                # 기존 이름과 같으면 사이트가 아직 갱신 전일 수 있음 → 다음 회차에 다시 확인
                 done = None if (prev and prev == owner) else now
                 # 변경일이 미래(예정)인 건은 그날이 지나야 사이트 이름이 확실하므로 그때 다시 확인
                 future = (e["chng_dt"] or "") > dt.date.today().strftime("%Y%m%d")
                 if future:
                     done = None
-                if not prev or prev == owner:
-                    prev = previous_owner(con, e["lcns_no"], owner) or prev
+                elif done is None and (e["check_tries"] or 0) + 1 >= 5:
+                    # 5번 봐도 그대로면 일단 확인 끝으로 두고, 20시간 뒤 '다음 날 확인'에서 한 번 더 봄
+                    done = now
                 con.execute("UPDATE events SET owner_now=?, owner_prev=?, status=?, instt=?, checked_at=?, "
                             "check_tries=check_tries+? WHERE lcns_no=? AND chng_dt=?",
                             (owner, prev, info["status"], info.get("instt", ""), done, 0 if future else 1,
@@ -706,7 +746,7 @@ def write_csv(f, rows):
     for r in rows:
         r = dict(r)
         # 기존 이름이 지금 이름과 같으면 '기존 대표자를 모름'과 같으므로 비워 둔다(화면과 똑같이)
-        if r.get("owner_prev") and r.get("owner_prev") == r.get("owner_now"):
+        if r.get("owner_prev") and norm_owner(r.get("owner_prev")) == norm_owner(r.get("owner_now")):
             r["owner_prev"] = ""
         w.writerow([r.get(k) or "" for k, _ in CSV_HEADER])
 
@@ -740,7 +780,7 @@ def filter_events(rows, q):
         if since and (r["chng_dt"] or "") < since and not (
                 "명부" in (r["source"] or "") and (r["detected_at"] or "")[:10].replace("-", "") >= since):
             continue
-        if q.get("only_prev") and not (r["owner_prev"] and r["owner_now"] and r["owner_prev"] != r["owner_now"]):
+        if q.get("only_prev") and not (r["owner_prev"] and r["owner_now"] and norm_owner(r["owner_prev"]) != norm_owner(r["owner_now"])):
             continue
         if q.get("only_new") and not r["is_new"]:
             continue
