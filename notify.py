@@ -56,7 +56,8 @@ def telegram_send(text):
 
 
 def main():
-    if int(env("NEW_TOTAL") or 0) < 1:
+    test = env("TEST") == "1"
+    if not test and int(env("NEW_TOTAL") or 0) < 1:
         print("새로 들어온 건이 없어 알림을 보내지 않아요.")
         return 0
     channels = []
@@ -67,7 +68,7 @@ def main():
     if not channels:
         print("알림 시크릿이 없어 건너뜀 (NTFY_TOPIC 또는 TELEGRAM_BOT_TOKEN·TELEGRAM_CHAT_ID).")
         return 0
-    text, sent = message(), []
+    text, sent = ("시험 알림이에요. 앞으로 새로 들어온 가게가 있을 때 이렇게 알려 드릴게요." if test else message()), []
     for name, fn in channels:
         try:
             fn(text)
