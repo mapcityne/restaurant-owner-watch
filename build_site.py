@@ -102,6 +102,50 @@ def collect_alerts(log):
     return out
 
 
+def md(t):
+    return "%d/%d" % (t.month, t.day) if t else ""
+
+
+def progress_items(rows):
+    """화면 '지금 진행 중' 칸: 진행 중인 일만 담고, 끝나면 빠져서 칸이 저절로 사라짐."""
+    out = []
+    now = dt.datetime.now()
+    con = ow.db()
+    st = con.execute("SELECT v FROM meta WHERE k='fill_state'").fetchone()
+    con.close()
+    fs = json.loads(st["v"]) if st else {}
+    if fs and not fs.get("done"):
+        n = len(dict.fromkeys(ow.SIDO_CODE.values()))
+        pages = fs.get("pages") or 0
+        pct = min(0.99, (fs.get("i", 0) + ((fs.get("page", 1) - 1) / pages if pages else 0)) / n)
+        eta = None
+        try:
+            t0 = dt.datetime.strptime(fs.get("started", ""), "%Y-%m-%d %H:%M:%S")
+            if pct > 0.02:
+                eta = t0 + (now - t0) / pct
+        except ValueError:
+            pass
+        out.append({"t": "전국 가게 이름 받아 두는 중", "pct": round(pct * 100),
+                    "d": "%s곳 받음 (%d/%d 지역). 다 받으면 다른 지역도 기존 대표자가 채워져요." % (
+                        format(fs.get("saved", 0), ","), min(fs.get("i", 0) + 1, n), n),
+                    "eta": md(eta)})
+    # 변경 대표자 다시 확인(옛 사장 이름이 남았을 수 있는 건)
+    p = lambda v: dt.datetime.strptime(v, "%Y-%m-%d %H:%M:%S") if v else now
+    left, last = 0, None
+    for r in rows:
+        if r.get("rck"):
+            left += 1
+            n = r.get("_n") or 0
+            end = (p(r.get("checked_at")) + dt.timedelta(hours=92)) if n == 0 else (
+                p(r.get("rechecked_at")) + dt.timedelta(hours=72 if n == 1 else 48))
+            last = max(last, end) if last else end
+    if left:
+        out.append({"t": "변경 대표자 다시 확인 중", "n": left,
+                    "d": "%s곳은 사이트에 새 이름이 늦게 반영됐을 수 있어 며칠 동안 다시 봐요. 이 가게들은 '다시 확인 중'이 붙어 있어요." % format(left, ","),
+                    "eta": md(last)})
+    return out
+
+
 def main():
     password = os.environ.get("APP_PASSWORD", "")
     if not password or not os.environ.get("FSK_API_KEY"):
@@ -149,6 +193,12 @@ def main():
         if (r.get("owner_prev") and ow.norm_owner(r["owner_prev"]) == ow.norm_owner(r.get("owner_now"))
                 and r.get("checked_at") and ((r.get("recheck_n") or 0) >= ow.RECHECK_MAX or (r.get("chng_dt") or "") < old_d)):
             o["same"] = 1
+        # 아직 다시 확인이 남은 의심 건(옛 사장 이름이 남았을 수 있음)
+        n = r.get("recheck_n") or 0
+        if (r.get("checked_at") and r.get("owner_now") and n < ow.RECHECK_MAX and (r.get("chng_dt") or "") >= old_d
+                and (not r.get("owner_prev") or ow.norm_owner(r["owner_prev"]) == ow.norm_owner(r["owner_now"]))):
+            o["rck"] = 1
+            r["rck"], r["_n"] = 1, n
         # 정부 변경 목록에서 여러 번 연속 사라짐 → 취소·정정 의심
         if (r.get("missing_n") or 0) >= GONE_RUNS:
             o["gone"] = 1
@@ -161,6 +211,7 @@ def main():
         "log": log,
         "runs": runs,
         "rows": out_rows,
+        "progress": progress_items(rows),
     }
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     with open(OUT, "w", encoding="utf-8") as f:

@@ -46,6 +46,12 @@ label.ck:has(input:checked){border-color:var(--acc);background:var(--soft);color
 .bar strong{color:var(--ink);font-size:16px}
 .pvnote{margin:6px 0 4px;padding:7px 12px;border-radius:8px;background:#fef2f2;border:1px solid #fecaca;font-size:13px;color:#b91c1c}.pvnote[hidden]{display:none}
 .faq .warn{margin:0;padding:11px 18px;border-top:1px solid var(--line);color:#dc2626;font-weight:700;font-size:13.5px;line-height:1.6}.faq:not(.open) .warn{display:none}
+.prog{margin:10px 0 6px;padding:12px 16px;border:1px solid #fcd34d;border-left:4px solid #f59e0b;border-radius:8px;background:#fffbeb}.prog[hidden]{display:none}
+.prog h3{margin:0 0 8px;font-size:15px;color:#92400e}.prog h3 span{margin-left:6px;font-size:12px;font-weight:400;color:#a16207}
+.prog .pi{padding:6px 0}.prog .pi+.pi{border-top:1px dashed #fde68a}.prog .pt{display:flex;justify-content:space-between;gap:10px;font-size:14px;font-weight:700;color:var(--ink)}
+.prog .pe{flex:none;font-size:12.5px;font-weight:600;color:#b45309}.prog .pd{margin-top:3px;font-size:13px;color:#57534e}
+.prog .pb{margin-top:6px;height:8px;border-radius:4px;background:#fde68a;overflow:hidden}.prog .pb i{display:block;height:100%;background:#f59e0b;border-radius:4px}
+.rck{display:inline-block;white-space:nowrap;margin-top:2px;padding:0 5px;border:1px solid #f59e0b;border-radius:3px;background:#fffbeb;color:#b45309;font-size:11px}
 .updnote{margin:8px 0 4px;padding:8px 12px;border:1px solid var(--acc);border-radius:8px;background:var(--soft);font-size:13px;color:var(--ink)}.updnote button{margin-left:8px;padding:2px 10px;font-size:12px;border:1px solid var(--acc);border-radius:6px;background:#fff;color:var(--acc);cursor:pointer;font-weight:600}
 .scroll{overflow-x:auto;border-top:2px solid var(--acc);background:var(--paper)}
 table{width:100%;border-collapse:collapse;min-width:980px}
@@ -236,7 +242,12 @@ select{border:1px solid var(--line);border-radius:4px;padding:8px 10px;font:inhe
 </section>
 <!-- 업데이트 소식: 새 소식은 맨 위에 <details data-id="YYYYMMDD">로 추가 -->
 <section class="faq news open" id="news"><h2><span>업데이트 소식 <span class="nnew" hidden>NEW</span></span><button type="button" id="newsClose">접기</button></h2>
-<div class="nl"><details data-id="20261222-2"><summary><span class="nd">12.22</span>이름 확인이 더 꼼꼼해졌어요 · <span class="ncw">⚠ 주의할 점</span><span class="nnew" hidden>NEW</span></summary>
+<div class="nl"><details data-id="20261222-3"><summary><span class="nd">12.22</span>'지금 진행 중' 칸이 생겼어요<span class="nnew" hidden>NEW</span></summary>
+<ul><li>표 위 노란 <b>⏳ 지금 진행 중</b> 칸에 아직 끝나지 않은 일(전국 가게 이름 받기, 변경 대표자 다시 확인)과 <b>끝날 날짜</b>가 보여요. 다 끝나면 칸이 저절로 사라져요.</li>
+<li>다시 확인 중인 가게는 변경 대표자 아래에 <b>"다시 확인 중"</b>이 붙어요(엑셀도 같아요).</li></ul>
+<div class="ncaut"><b>⚠ 주의</b><ul><li><b>"다시 확인 중"</b>이 붙은 가게는 <b>변경 대표자가 아직 옛 사장 이름일 수 있어요.</b> 표시가 없어진 뒤에 확인해 주세요.</li>
+<li>끝날 날짜는 지금까지 속도로 계산한 <b>어림값</b>이라 하루쯤 늦어질 수 있어요.</li></ul></div></details>
+<details data-id="20261222-2"><summary><span class="nd">12.22</span>이름 확인이 더 꼼꼼해졌어요 · <span class="ncw">⚠ 주의할 점</span><span class="nnew" hidden>NEW</span></summary>
 <div class="ncaut"><b>⚠ 꼭 알아 두세요</b><ul>
 <li><b>최근 4일 건은 이름이 바뀔 수 있어요.</b> 변경 대표자를 4일 동안 3번 다시 확인해서 고쳐요. 최근 건은 엑셀을 며칠 뒤 다시 받아 확인해 주세요.</li>
 <li><b>"정부 목록에서 빠짐(취소 의심)"</b>이 붙은 가게는 <b>실제로는 주인이 안 바뀌었을 수 있어요.</b> 꼭 따로 확인해 주세요.</li>
@@ -258,6 +269,7 @@ select{border:1px solid var(--line);border-radius:4px;padding:8px 10px;font:inhe
 <li><b>'마지막 갱신' 목록</b>: 새로 들어온 가게가 0건인 시각은 목록에서 뺐어요. 새 가게가 있었던 시각만 남아요.</li></ul>
 <p class="nk">전에 받은 엑셀과 건수·이름이 다를 수 있으니, 엑셀은 다시 받아 주세요.</p></details></div>
 </section>
+<section class="prog" id="prog" hidden><h3>⏳ 지금 진행 중 <span>끝나면 이 칸은 저절로 사라져요</span></h3><div id="progList"></div></section>
 <div class="updnote" id="updNote" hidden></div>
 <div class="pvnote" id="pvNote" hidden>기존 대표자는 자료를 받아 둔 때 기준이라 실제와 다를 수 있어요. 확실한 건 <b>변경 대표자</b>예요.</div>
 <div class="bar"><div>총 <strong id="tot">0</strong>건이 검색되었습니다</div><span class="bar-r"><label class="ps">한 번에 <select id="pgSize"><option value="10">10개</option><option value="50">50개</option><option value="100">100개</option><option value="0">전체</option></select> 보기</label><button type="button" id="btnCsv" class="csv">엑셀 받기</button></span></div>
@@ -346,12 +358,14 @@ function draw(keep){
    const t0=today().replace(/-/g,''),past=ds.filter(d=>d<=t0),fut=ds.filter(d=>d>t0);
    $('info').innerHTML='자료 범위: <b>'+(past.length?fmt(past[0])+' ~ '+fmt(past[past.length-1]):'-')+'</b> 변경분'+(fut.length?' (+ 미리 등록된 <b>예정 '+fut.length.toLocaleString()+'건</b>)':'')}
   $('tbl').classList.toggle('hidepv',!$('showPrev').checked);
+  {const pg=DATA.progress||[];$('prog').hidden=!pg.length;
+   $('progList').innerHTML=pg.map(p=>'<div class="pi"><div class="pt"><span>'+esc(p.t)+'</span>'+(p.eta?'<span class="pe">'+esc(p.eta)+'쯤 끝</span>':'')+'</div><div class="pd">'+esc(p.d)+'</div>'+(p.pct!=null?'<div class="pb"><i style="width:'+(+p.pct||0)+'%"></i></div>':'')+'</div>').join('')}
   $('pvNote').hidden=!(MODE!=='simple'&&($('showPrev').checked||$('onlyPrev').checked));
   const n=rows.length;
   const size=+$('pgSize').value,pages=size?Math.max(1,Math.ceil(n/size)):1;if(PG>=pages)PG=pages-1;const off=size?PG*size:0;
   $('tb').innerHTML=(size?rows.slice(off,off+size):rows).map((e,j)=>{const i=off+j;
     const fut=(e.chng_dt||'')>today().replace(/-/g,'');
-    const cur=(e.owner_now?esc(oshow(e.owner_now))+(fut?'<div class="muted">예정일 지나면 다시 확인</div>':''):'<span class="muted">'+(e.check_tries>=5?'사이트에 없음':'확인 중')+'</span>')+(e.gone?'<div class="muted">정부 목록에서 빠짐(취소 의심)</div>':'');
+    const cur=(e.owner_now?esc(oshow(e.owner_now))+(fut?'<div class="muted">예정일 지나면 다시 확인</div>':''):'<span class="muted">'+(e.check_tries>=5?'사이트에 없음':'확인 중')+'</span>')+(e.gone?'<div class="muted">정부 목록에서 빠짐(취소 의심)</div>':'')+(e.rck?'<div><span class="rck">다시 확인 중</span></div>':'');
     const old=e.owner_prev&&okey(e.owner_prev)!==okey(e.owner_now)?esc(oshow(e.owner_prev)):e.same?esc(oshow(e.owner_prev))+'<div class="muted">변경 대표자와 가린 이름이 같아요</div>':'<span class="muted">-</span>';
     const nm=esc(e.bssh_nm)+(e.name_before?'<div class="muted">(종전 상호 '+esc(e.name_before)+')</div>':'');
     return `<tr><td>${n-i}</td><td>${esc(e.lcns_no)}</td><td class="nm">${nm}</td><td>${esc(e.induty)}</td>
@@ -439,7 +453,7 @@ $('btnCsv').onclick=()=>{
   const head=['번호','인허가번호','업체명','업종'].concat(pv?['기존 대표자']:[],['변경 대표자','소재지','인허가기관','영업상태','변경일']);
   const rows=filtered(),n=rows.length;LOG('excel',n.toLocaleString()+'건 받음 · '+condText());
   const body=rows.map((e,i)=>{const fut=(e.chng_dt||'')>t0;
-    const cur=(e.owner_now?oshow(e.owner_now)+(fut?' (예정일 지나면 다시 확인)':''):(e.check_tries>=5?'사이트에 없음':'확인 중'))+(e.gone?' (정부 목록에서 빠짐, 취소 의심)':'');
+    const cur=(e.owner_now?oshow(e.owner_now)+(fut?' (예정일 지나면 다시 확인)':''):(e.check_tries>=5?'사이트에 없음':'확인 중'))+(e.gone?' (정부 목록에서 빠짐, 취소 의심)':'')+(e.rck?' (다시 확인 중)':'');
     const old=e.owner_prev&&okey(e.owner_prev)!==okey(e.owner_now)?oshow(e.owner_prev):e.same?oshow(e.owner_prev)+' (변경 대표자와 가린 이름이 같아요)':'-';
     const nm=(e.bssh_nm||'')+(e.name_before?' (종전 상호 '+e.name_before+')':'');
     return [n-i,e.lcns_no?'="'+e.lcns_no+'"':'',nm,e.induty].concat(pv?[old]:[],[cur,e.addr,e.instt||'-',e.status||'-',fmt(e.chng_dt)+(fut?' 예정':'')])});
