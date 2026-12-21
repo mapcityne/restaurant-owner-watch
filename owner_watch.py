@@ -443,6 +443,68 @@ def roster_once(cfg, force=False):
     return STATE["roster"]
 
 
+FILL_PAGES_PER_RUN = 30   # 전국 명부 나눠 받기: 한 번 돌 때 최대 쪽 수(1쪽 = 1000곳)
+
+
+def roster_fill_once(cfg, max_pages=FILL_PAGES_PER_RUN):
+    """전국 운영 업소 대표자 이름을 뒤에서 한 번 채워 두기(기존 대표자 확보용).
+    화면 목록에는 아무것도 더하지 않고, 이름 기록(owners/owner_hist)만 채운다.
+    차단 예방: 한 번 돌 때 max_pages쪽만, 쪽 사이 8초 이상. 다 받으면 다시 받지 않음."""
+    if blocked_until():
+        return "식품안전나라 이용 제한 중이라 전국 명부는 쉽니다."
+    con = db()
+    row = con.execute("SELECT v FROM meta WHERE k='fill_state'").fetchone()
+    st = json.loads(row["v"]) if row else {}
+    if st.get("done"):
+        con.close()
+        return ""
+    codes = list(dict.fromkeys(SIDO_CODE.values()))
+    st.setdefault("i", 0)
+    st.setdefault("page", 1)
+    st.setdefault("saved", 0)
+    st.setdefault("started", dt.datetime.now().strftime("%Y-%m-%d %H:%M:%S"))
+    site = SiteClient()
+    now = dt.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    got = 0
+    try:
+        while got < max_pages and st["i"] < len(codes):
+            code = codes[st["i"]]
+            if not st.get("pages"):
+                st["pages"] = max(1, (site.search(sido=code, cnt=True) + 999) // 1000)
+                time.sleep(site_delay(cfg))
+            if st["page"] > st["pages"]:
+                st.update(i=st["i"] + 1, page=1, pages=None)
+                continue
+            for b in site.search(sido=code, page=st["page"], size=1000):
+                if b.get("LCNS_NO"):
+                    remember_owner(con, b["LCNS_NO"], b.get("PRSDNT_NM") or "", b.get("CLSBIZ_DVS_CD_NM") or "", now)
+                    st["saved"] += 1
+            st["page"] += 1
+            got += 1
+            con.execute("INSERT OR REPLACE INTO meta VALUES('fill_state', ?)", (json.dumps(st),))
+            con.commit()
+            time.sleep(max(ROSTER_PAGE_DELAY, site_delay(cfg)))
+    finally:
+        if st["i"] >= len(codes):
+            st["done"] = now
+        con.execute("INSERT OR REPLACE INTO meta VALUES('fill_state', ?)", (json.dumps(st),))
+        con.commit()
+        con.close()
+    msg = "전국 명부 채우기: 이번 %d쪽, 지금까지 %s곳 (%d/%d 지역)%s" % (
+        got, format(st["saved"], ","), min(st["i"] + 1, len(codes)), len(codes), " 완료" if st.get("done") else "")
+    log(msg)
+    return msg
+
+
+def run_fill_safe():
+    try:
+        return roster_fill_once(load_config())
+    except Exception as ex:
+        msg = "전국 명부 채우기 멈춤(다음 실행에 이어서): %s" % ex
+        log(msg)
+        return msg
+
+
 # ---------------------------------------------------------------- 감시 1회
 def poll_once(cfg, verbose=False):
     key = (cfg.get("api_key") or "").strip()

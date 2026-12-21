@@ -43,6 +43,11 @@ def main():
     if os.environ.get("SKIP_ROSTER") != "1" and os.environ.get("QUICK") != "1" and ow.load_config().get("edition") != "simple":
         log.append(ow.run_roster_safe())
     log.append(ow.run_poll_safe())
+    # 간편판: 기존 대표자 이름 확보용 전국 명부를 뒤에서 조금씩 채움(화면 목록엔 안 나옴)
+    if os.environ.get("QUICK") != "1" and os.environ.get("SKIP_ROSTER") != "1" and ow.load_config().get("edition") == "simple":
+        m = ow.run_fill_safe()
+        if m:
+            log.append(m)
     if ow.STATE.get("last_error"):
         log.append("오류: " + ow.STATE["last_error"])
     # 확인한 시각을 모두 남겨 둠(새 건이 0건인 회차도 화면 목록에 보이게)
