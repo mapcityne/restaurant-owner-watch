@@ -235,7 +235,12 @@ select{border:1px solid var(--line);border-radius:4px;padding:8px 10px;font:inhe
 </section>
 <!-- 업데이트 소식: 새 소식은 맨 위에 <details data-id="YYYYMMDD">로 추가 -->
 <section class="faq news open" id="news"><h2><span>업데이트 소식 <span class="nnew" hidden>NEW</span></span><button type="button" id="newsClose">접기</button></h2>
-<div class="nl"><details data-id="20261221-2"><summary><span class="nd">12.21</span>기존 대표자는 틀릴 수 있어요<span class="nnew" hidden>NEW</span></summary>
+<div class="nl"><details data-id="20261222"><summary><span class="nd">12.22</span>이름 확인이 더 꼼꼼해졌어요<span class="nnew" hidden>NEW</span></summary>
+<ul><li><b>변경 대표자</b>: 사이트에 새 이름이 늦게 반영되는 가게는 하루 뒤 한 번만 보던 것을 <b>최대 4일 뒤까지 3번</b> 다시 봐서, 옛 사장 이름이 남는 일이 줄어요.</li>
+<li><b>종전 상호</b>: 대표자 변경과 <b>앞뒤 3일 안</b>에 상호를 바꾼 가게도 종전 상호가 붙고, 나중에 들어온 상호 변경도 채워져요.</li>
+<li><b>기존 대표자</b>: 가족 승계처럼 가린 이름이 똑같으면(김*수 → 김*수) "-" 대신 그 이름과 <b>"변경 대표자와 가린 이름이 같아요"</b>가 보여요. 전국 이름을 받아 두는 중에 덮였던 기존 대표자는 기록에서 되살려요.</li>
+<li><b>취소 의심</b>: 정부 변경 목록에서 사라진 건은 변경 대표자 아래 <b>"정부 목록에서 빠짐(취소 의심)"</b>이 붙어요. 엑셀도 똑같아요.</li></ul></details>
+<details data-id="20261221-2"><summary><span class="nd">12.21</span>기존 대표자는 틀릴 수 있어요<span class="nnew" hidden>NEW</span></summary>
 <ul><li><b>기존 대표자</b>는 이 사이트가 자료를 받아 둔 때 기준이라, 그 뒤 주인이 또 바뀐 가게는 실제와 다를 수 있어요. 기존 대표자 칸을 켜면 표 위에 안내가 떠요.</li>
 <li>웬만하면 조건의 <b>기존 대표자 함께 보기</b>, <b>기존 대표자 확인된 가게만</b> 체크를 끄고 <b>변경 대표자</b> 위주로 봐 주세요.</li></ul></details>
 <details data-id="20261221"><summary><span class="nd">12.21</span>빠졌던 변경 건이 더 보이고, 일부 이름이 고쳐져요<span class="nnew" hidden>NEW</span></summary>
@@ -338,8 +343,8 @@ function draw(keep){
   const size=+$('pgSize').value,pages=size?Math.max(1,Math.ceil(n/size)):1;if(PG>=pages)PG=pages-1;const off=size?PG*size:0;
   $('tb').innerHTML=(size?rows.slice(off,off+size):rows).map((e,j)=>{const i=off+j;
     const fut=(e.chng_dt||'')>today().replace(/-/g,'');
-    const cur=e.owner_now?esc(oshow(e.owner_now))+(fut?'<div class="muted">예정일 지나면 다시 확인</div>':''):'<span class="muted">'+(e.check_tries>=5?'사이트에 없음':'확인 중')+'</span>';
-    const old=e.owner_prev&&okey(e.owner_prev)!==okey(e.owner_now)?esc(oshow(e.owner_prev)):'<span class="muted">-</span>';
+    const cur=(e.owner_now?esc(oshow(e.owner_now))+(fut?'<div class="muted">예정일 지나면 다시 확인</div>':''):'<span class="muted">'+(e.check_tries>=5?'사이트에 없음':'확인 중')+'</span>')+(e.gone?'<div class="muted">정부 목록에서 빠짐(취소 의심)</div>':'');
+    const old=e.owner_prev&&okey(e.owner_prev)!==okey(e.owner_now)?esc(oshow(e.owner_prev)):e.same?esc(oshow(e.owner_prev))+'<div class="muted">변경 대표자와 가린 이름이 같아요</div>':'<span class="muted">-</span>';
     const nm=esc(e.bssh_nm)+(e.name_before?'<div class="muted">(종전 상호 '+esc(e.name_before)+')</div>':'');
     return `<tr><td>${n-i}</td><td>${esc(e.lcns_no)}</td><td class="nm">${nm}</td><td>${esc(e.induty)}</td>
     <td class="pv old">${old}</td><td class="cur">${cur}</td><td class="addr">${esc(e.addr)}</td><td>${esc(e.instt)||'-'}</td>
@@ -426,8 +431,8 @@ $('btnCsv').onclick=()=>{
   const head=['번호','인허가번호','업체명','업종'].concat(pv?['기존 대표자']:[],['변경 대표자','소재지','인허가기관','영업상태','변경일']);
   const rows=filtered(),n=rows.length;LOG('excel',n.toLocaleString()+'건 받음 · '+condText());
   const body=rows.map((e,i)=>{const fut=(e.chng_dt||'')>t0;
-    const cur=e.owner_now?oshow(e.owner_now)+(fut?' (예정일 지나면 다시 확인)':''):(e.check_tries>=5?'사이트에 없음':'확인 중');
-    const old=e.owner_prev&&okey(e.owner_prev)!==okey(e.owner_now)?oshow(e.owner_prev):'-';
+    const cur=(e.owner_now?oshow(e.owner_now)+(fut?' (예정일 지나면 다시 확인)':''):(e.check_tries>=5?'사이트에 없음':'확인 중'))+(e.gone?' (정부 목록에서 빠짐, 취소 의심)':'');
+    const old=e.owner_prev&&okey(e.owner_prev)!==okey(e.owner_now)?oshow(e.owner_prev):e.same?oshow(e.owner_prev)+' (변경 대표자와 가린 이름이 같아요)':'-';
     const nm=(e.bssh_nm||'')+(e.name_before?' (종전 상호 '+e.name_before+')':'');
     return [n-i,e.lcns_no?'="'+e.lcns_no+'"':'',nm,e.induty].concat(pv?[old]:[],[cur,e.addr,e.instt||'-',e.status||'-',fmt(e.chng_dt)+(fut?' 예정':'')])});
   const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
