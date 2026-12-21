@@ -76,32 +76,17 @@ jobs:
       - id: deploy
         uses: actions/deploy-pages@v4
       # 새로 들어온 가게가 1건 이상일 때만 휴대폰 알림 (사이트 반영 뒤에 보냄)
-      # 매번 불러와야 캐시가 7일 미사용으로 지워지지 않음
-      - name: 카톡 연결 정보 불러오기
-        uses: actions/cache/restore@v4
-        with:
-          path: kakao
-          key: kakao-${{ github.run_id }}
-          restore-keys: kakao-
       - name: 새 건 알림 보내기
-        id: notify
         if: steps.build.outputs.new_total != '' && steps.build.outputs.new_total != '0'
         continue-on-error: true
         env:
           NEW_TOTAL: ${{ steps.build.outputs.new_total }}
           NEW_MINE: ${{ steps.build.outputs.new_mine }}
           RUN_AT: ${{ steps.build.outputs.run_at }}
-          KAKAO_REST_KEY: ${{ secrets.KAKAO_REST_KEY }}
-          KAKAO_CLIENT_SECRET: ${{ secrets.KAKAO_CLIENT_SECRET }}
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-        run: python notify.py send
-      - name: 바뀐 카톡 토큰 저장
-        if: steps.notify.outputs.kakao_saved == '1'
-        uses: actions/cache/save@v4
-        with:
-          path: kakao
-          key: kakao-${{ github.run_id }}
+        run: python notify.py
 
   # GitHub 예약 실행(cron)이 잘 안 돌아서, 실행이 끝나면 잠시 쉬었다가 다음 실행을 직접 부름
   next:
