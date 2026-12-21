@@ -166,6 +166,7 @@ main{max-width:1500px}
 .news .nd{flex:none;font-size:12px;font-weight:700;color:var(--acc);background:var(--soft);border:1px solid #bbf7d0;border-radius:999px;padding:1px 8px}
 .nnew{display:inline-block;margin-left:6px;font-size:10px;font-weight:800;color:#fff;background:#dc2626;border-radius:4px;padding:1px 5px;vertical-align:2px}.nnew[hidden]{display:none}
 .news ul{margin:0 0 10px 0;padding-left:18px;color:#44403c;line-height:1.75;font-size:13.5px}.news ul b{color:var(--ink)}
+.news .ncaut{margin:0 0 12px;padding:10px 14px;background:#fef2f2;border:1px solid #fecaca;border-left:4px solid #dc2626;border-radius:6px;color:#991b1b;font-size:13.5px;line-height:1.6}.news .ncaut ul{margin:6px 0 0;padding-left:18px}.news .ncaut li{margin:3px 0}.news .ncw{color:#dc2626;font-weight:700}
 .news .nk{margin:0 0 14px;padding:8px 12px;background:var(--soft);border-radius:6px;font-size:13.5px;font-weight:600;color:var(--acc2)}
 .faq .qs{display:grid;grid-template-columns:1fr 1fr}
 .faq .qs details{border-bottom:1px solid var(--line)}
@@ -235,16 +236,18 @@ select{border:1px solid var(--line);border-radius:4px;padding:8px 10px;font:inhe
 </section>
 <!-- 업데이트 소식: 새 소식은 맨 위에 <details data-id="YYYYMMDD">로 추가 -->
 <section class="faq news open" id="news"><h2><span>업데이트 소식 <span class="nnew" hidden>NEW</span></span><button type="button" id="newsClose">접기</button></h2>
-<div class="nl"><details data-id="20261222-1"><summary><span class="nd">12.22</span>이름 확인이 더 꼼꼼해졌어요 (주의할 점 포함)<span class="nnew" hidden>NEW</span></summary>
-<ul><li><b>변경 대표자</b>: 사이트에 새 이름이 늦게 반영되는 가게는 하루 뒤 한 번만 보던 것을 <b>최대 4일 뒤까지 3번</b> 다시 봐서, 옛 사장 이름이 남는 일이 줄어요.<br>
-<span class="muted">※ 그래서 변경 후 <b>4일 안에는 변경 대표자 이름이 바뀔 수 있어요.</b> 최근 건은 엑셀을 며칠 뒤 다시 받아 확인해 주세요.</span></li>
-<li><b>종전 상호</b>: 대표자 변경과 <b>앞뒤 3일 안</b>에 상호를 바꾼 가게도 종전 상호가 붙고, 나중에 들어온 상호 변경도 채워져요.<br>
-<span class="muted">※ 상호 변경이 늦게 들어오면 종전 상호가 며칠 뒤에 생길 수 있어요.</span></li>
-<li><b>기존 대표자</b>: 가족 승계처럼 가린 이름이 똑같으면(김*수 → 김*수) "-" 대신 그 이름과 <b>"변경 대표자와 가린 이름이 같아요"</b>가 보여요. 전국 이름을 받아 두는 중에 덮였던 기존 대표자는 기록에서 되살려요.<br>
-<span class="muted">※ "가린 이름이 같아요"는 <b>다른 사람인지 같은 사람인지 알 수 없다</b>는 뜻이에요. 사이트에 새 이름이 아주 늦게 반영된 경우일 수도 있어요. 3번 다시 본 뒤에 붙어서 변경 후 4일쯤 지나야 보여요.</span></li>
-<li><b>취소 의심</b>: 정부 변경 목록에 있던 건이 나중에 그 목록에서 <b>약 2시간 연속 사라지면</b> 변경 대표자 아래 <b>"정부 목록에서 빠짐(취소 의심)"</b>이 붙어요. 구청이 잘못 올렸다가 지우거나 정정한 경우예요.<br>
-<span class="muted">※ <b>실제로는 주인이 안 바뀌었을 수 있다</b>는 뜻이라, 이 표시가 붙은 가게는 따로 확인해 주세요. 화면에서 지우지는 않고, 다시 목록에 나타나면 표시가 저절로 없어져요.</span></li></ul>
-<p class="nk">위 표시들은 엑셀에도 똑같이 나와요. 이 표시들이 생기면 전에 받은 엑셀과 이름이 다를 수 있어요.</p></details>
+<div class="nl"><details data-id="20261222-2"><summary><span class="nd">12.22</span>이름 확인이 더 꼼꼼해졌어요 · <span class="ncw">⚠ 주의할 점</span><span class="nnew" hidden>NEW</span></summary>
+<div class="ncaut"><b>⚠ 꼭 알아 두세요</b><ul>
+<li><b>최근 4일 건은 이름이 바뀔 수 있어요.</b> 변경 대표자를 4일 동안 3번 다시 확인해서 고쳐요. 최근 건은 엑셀을 며칠 뒤 다시 받아 확인해 주세요.</li>
+<li><b>"정부 목록에서 빠짐(취소 의심)"</b>이 붙은 가게는 <b>실제로는 주인이 안 바뀌었을 수 있어요.</b> 꼭 따로 확인해 주세요.</li>
+<li><b>"변경 대표자와 가린 이름이 같아요"</b>는 같은 사람인지 다른 사람인지 <b>알 수 없다</b>는 뜻이에요.</li>
+<li><b>기존 대표자</b>는 자료를 받아 둔 때 기준이라 틀릴 수 있어요. 확실한 건 <b>변경 대표자</b>예요.</li>
+</ul></div>
+<ul><li><b>변경 대표자</b>: 사이트에 새 이름이 늦게 반영되는 가게는 하루 뒤 한 번만 보던 것을 <b>최대 4일 뒤까지 3번</b> 다시 봐서, 옛 사장 이름이 남는 일이 줄어요.</li>
+<li><b>종전 상호</b>: 대표자 변경과 <b>앞뒤 3일 안</b>에 상호를 바꾼 가게도 종전 상호가 붙고, 나중에 들어온 상호 변경도 채워져요. 그래서 종전 상호가 며칠 뒤에 생길 수 있어요.</li>
+<li><b>기존 대표자</b>: 가족 승계처럼 가린 이름이 똑같으면(김*수 → 김*수) "-" 대신 그 이름과 "변경 대표자와 가린 이름이 같아요"가 보여요. 3번 다시 본 뒤에 붙어서 변경 후 4일쯤 지나야 보여요. 전국 이름을 받아 두는 중에 덮였던 기존 대표자는 기록에서 되살려요.</li>
+<li><b>취소 의심</b>: 정부 변경 목록에 있던 건이 <b>약 2시간 연속 사라지면</b> 변경 대표자 아래에 표시가 붙어요. 구청이 잘못 올렸다가 지우거나 정정한 경우예요. 화면에서 지우지는 않고, 다시 목록에 나타나면 표시가 저절로 없어져요.</li></ul>
+<p class="nk">위 표시들은 엑셀에도 똑같이 나와요. 전에 받은 엑셀과 이름이 다를 수 있어요.</p></details>
 <details data-id="20261221-2"><summary><span class="nd">12.21</span>기존 대표자는 틀릴 수 있어요<span class="nnew" hidden>NEW</span></summary>
 <ul><li><b>기존 대표자</b>는 이 사이트가 자료를 받아 둔 때 기준이라, 그 뒤 주인이 또 바뀐 가게는 실제와 다를 수 있어요. 기존 대표자 칸을 켜면 표 위에 안내가 떠요.</li>
 <li>웬만하면 조건의 <b>기존 대표자 함께 보기</b>, <b>기존 대표자 확인된 가게만</b> 체크를 끄고 <b>변경 대표자</b> 위주로 봐 주세요.</li></ul></details>
