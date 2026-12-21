@@ -4,7 +4,7 @@
 // - 매일 새벽: 보관 기간(RETENTION_DAYS, 기본 180일) 지난 기록 자동 삭제
 
 const EVENTS = new Set(["visit", "login_ok", "login_fail", "auto_login", "logout", "refresh", "click",
-  "search", "excel", "admin_view", "admin_excel", "admin_login_fail"]);
+  "search", "excel", "admin_view", "admin_excel", "admin_memo", "admin_login_fail"]);
 
 let ready = false;
 async function init(db) {
@@ -14,6 +14,8 @@ async function init(db) {
       ip TEXT, country TEXT, did TEXT, sid TEXT, ev TEXT, detail TEXT, page TEXT, ua TEXT)`),
     db.prepare("CREATE INDEX IF NOT EXISTS logs_ts ON logs(ts)"),
     db.prepare("CREATE INDEX IF NOT EXISTS logs_ip ON logs(ip, ts)"),
+    // 관리자가 IP에 붙여 둔 이름 메모 (예: 218.158.34.200 → 홍길동). 보관 기간과 상관없이 남아 있음
+    db.prepare("CREATE TABLE IF NOT EXISTS ip_names (ip TEXT PRIMARY KEY, name TEXT NOT NULL, updated TEXT)"),
   ]);
   ready = true;
 }
@@ -90,8 +92,21 @@ export default {
         const { results } = await env.DB.prepare(
           "SELECT id, ts, ip, country, did, sid, ev, detail, page, ua FROM logs WHERE ts>=? AND ts<=? ORDER BY ts DESC, id DESC LIMIT ?")
           .bind(from + " 00:00:00", to + " 23:59:59", limit).all();
+        const names = {};
+        (await env.DB.prepare("SELECT ip, name FROM ip_names").all()).results.forEach(r => { names[r.ip] = r.name; });
         await insert(env, req, "admin_view", `${from} ~ ${to} 조회`, { page: "admin", did: p.get("did") });
-        return json({ ok: true, from, to, retention: +(env.RETENTION_DAYS || 180), rows: results }, 200, h);
+        return json({ ok: true, from, to, retention: +(env.RETENTION_DAYS || 180), rows: results, names }, 200, h);
+      }
+      // IP 이름 메모 저장 (name이 비어 있으면 메모 지움)
+      if (url.pathname === "/admin/ipname" && req.method === "POST") {
+        const b = await req.json().catch(() => ({}));
+        const ip = cut(b.ip, 60).trim(), name = cut(b.name, 30).trim();
+        if (!ip) return json({ ok: false, error: "IP가 비어 있어요." }, 400, h);
+        if (name) await env.DB.prepare("INSERT INTO ip_names (ip, name, updated) VALUES (?,?,?) " +
+          "ON CONFLICT(ip) DO UPDATE SET name=excluded.name, updated=excluded.updated").bind(ip, name, kst()).run();
+        else await env.DB.prepare("DELETE FROM ip_names WHERE ip=?").bind(ip).run();
+        await insert(env, req, "admin_memo", name ? `${ip} → ${name}` : `${ip} 메모 지움`, { page: "admin", did: b.did });
+        return json({ ok: true, ip, name }, 200, h);
       }
       if (url.pathname === "/admin/note" && req.method === "POST") {
         const b = await req.json().catch(() => ({}));
