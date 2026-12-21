@@ -496,9 +496,57 @@ def roster_fill_once(cfg, max_pages=FILL_PAGES_PER_RUN):
     return msg
 
 
+def newcomers_once(cfg):
+    """새로 문 연 가게 대표자 이름 채우기(하루 1번, 전국 명부를 다 받은 뒤부터).
+    지역마다 가장 최근 등록된 1000곳을 받아, 명부에 없던 가게 이름만 기록한다(화면 목록엔 안 나옴).
+    사이트 정렬 방향을 모르므로 인허가번호 앞 4자리(연도)로 첫 쪽이 최신인지 보고, 아니면 마지막 쪽을 받는다."""
+    if blocked_until():
+        return ""
+    con = db()
+    st = con.execute("SELECT v FROM meta WHERE k='fill_state'").fetchone()
+    if not st or not json.loads(st["v"]).get("done"):
+        con.close()
+        return ""
+    today = dt.date.today().strftime("%Y%m%d")
+    last = con.execute("SELECT v FROM meta WHERE k='newcomers_at'").fetchone()
+    if last and last["v"] >= today:
+        con.close()
+        return ""
+    site = SiteClient()
+    now = dt.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    this_year = dt.date.today().year
+    added = 0
+    notes = []
+    try:
+        for code in dict.fromkeys(SIDO_CODE.values()):
+            page = site.search(sido=code, page=1, size=1000)
+            time.sleep(max(ROSTER_PAGE_DELAY, site_delay(cfg)))
+            years = [int(b["LCNS_NO"][:4]) for b in page if (b.get("LCNS_NO") or "")[:4].isdigit()]
+            if years and max(years) < this_year - 1:  # 첫 쪽이 오래된 가게 → 마지막 쪽이 최신
+                pages = (site.search(sido=code, cnt=True) + 999) // 1000
+                time.sleep(site_delay(cfg))
+                page = site.search(sido=code, page=pages, size=1000)
+                time.sleep(max(ROSTER_PAGE_DELAY, site_delay(cfg)))
+                notes.append(code + ":끝쪽")
+            for b in page:
+                lc = b.get("LCNS_NO")
+                if lc and not con.execute("SELECT 1 FROM owners WHERE lcns_no=?", (lc,)).fetchone():
+                    remember_owner(con, lc, b.get("PRSDNT_NM") or "", b.get("CLSBIZ_DVS_CD_NM") or "", now)
+                    added += 1
+            con.commit()
+        con.execute("INSERT OR REPLACE INTO meta VALUES('newcomers_at', ?)", (today,))
+        con.commit()
+    finally:
+        con.close()
+    msg = "새로 문 연 가게 이름 %d곳 추가%s" % (added, (" (" + ", ".join(notes) + ")") if notes else "")
+    log(msg)
+    return msg
+
+
 def run_fill_safe():
     try:
-        return roster_fill_once(load_config())
+        msg = roster_fill_once(load_config())
+        return msg or newcomers_once(load_config())
     except Exception as ex:
         msg = "전국 명부 채우기 멈춤(다음 실행에 이어서): %s" % ex
         log(msg)
