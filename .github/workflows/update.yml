@@ -36,7 +36,7 @@ jobs:
     timeout-minutes: 30
     environment:
       name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
+      url: ${{ steps.deploy.outputs.page_url || steps.deploy1.outputs.page_url }}
     env:
       TZ: Asia/Seoul
       DATA_DIR: state
@@ -91,7 +91,14 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
+      # GitHub 쪽 일시 오류("artifact를 못 찾음")로 사이트 올리기가 가끔 실패해서, 실패하면 40초 뒤 한 번 더
+      - id: deploy1
+        continue-on-error: true
+        uses: actions/deploy-pages@v4
+      - if: steps.deploy1.outcome == 'failure'
+        run: sleep 40
       - id: deploy
+        if: steps.deploy1.outcome == 'failure'
         uses: actions/deploy-pages@v4
       # 새로 들어온 가게가 1건 이상일 때만 휴대폰 알림 (사이트 반영 뒤에 보냄)
       - name: 새 건 알림 보내기
