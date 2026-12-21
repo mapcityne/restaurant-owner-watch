@@ -242,21 +242,18 @@ select{border:1px solid var(--line);border-radius:4px;padding:8px 10px;font:inhe
 </section>
 <!-- 업데이트 소식: 새 소식은 맨 위에 <details data-id="YYYYMMDD">로 추가 -->
 <section class="faq news open" id="news"><h2><span>업데이트 소식 <span class="nnew" hidden>NEW</span></span><button type="button" id="newsClose">접기</button></h2>
-<div class="nl"><details data-id="20261222-10"><summary><span class="nd">12.22</span>이름 확인이 더 꼼꼼해지고, '지금 진행 중' 칸이 생겼어요 · <span class="ncw">⚠ 주의할 점</span><span class="nnew" hidden>NEW</span></summary>
-<div class="ncaut"><b>⚠ 꼭 알아 두세요</b><ul>
-<li><b>최근 4일 건은 변경 대표자 이름이 바뀔 수 있어요.</b> "다시 확인 중"이 붙은 가게는 아직 옛 사장 이름일 수 있으니, 표시가 없어진 뒤 엑셀을 다시 받아 확인해 주세요.</li>
-<li><b>"정부 목록에서 빠짐(취소 의심)"</b>이 붙은 가게는 <b>실제로는 주인이 안 바뀌었을 수 있어요.</b> 꼭 따로 확인해 주세요.</li>
-<li><b>"변경 대표자와 가린 이름이 같아요"</b>는 같은 사람인지 다른 사람인지 <b>알 수 없다</b>는 뜻이에요.</li>
-<li><b>기존 대표자</b>는 자료를 받아 둔 때 기준이라 틀릴 수 있어요. 확실한 건 <b>변경 대표자</b>예요.</li>
-</ul></div>
-<ul><li><b>지금 진행 중 칸</b>: 표 위 노란 칸에 아직 끝나지 않은 일(전국 가게 대표자명 수집, 변경 대표자 다시 확인)과 끝날 날짜(어림값)가 보여요. 다 끝나면 저절로 사라져요.</li>
-<li><b>변경 대표자</b>: 새 이름이 늦게 반영되는 가게는 <b>최대 4일 뒤까지 3번</b> 다시 봐서, 옛 사장 이름이 남는 일이 줄어요.</li>
-<li><b>종전 상호</b>: 대표자 변경 <b>앞뒤 3일 안</b>의 상호 변경도 붙고, 늦게 들어온 상호 변경도 며칠 뒤 채워져요.</li>
-<li><b>기존 대표자</b>: 가린 이름이 똑같으면(김*수 → 김*수) "-" 대신 이름과 안내가 보여요(변경 후 4일쯤 뒤). 대표자명 수집 중 덮였던 기존 대표자는 기록에서 되살려요.</li>
-<li><b>취소 의심</b>: 정부 변경 목록에서 약 2시간 연속 사라진 건에 붙어요. 화면에서 지우지 않고, 다시 나타나면 표시가 없어져요.</li>
-<li><b>건수</b>: 정부 자료가 잘려 빠졌던 가게가 새로 보이고, 변경 목록을 7일 전까지 받아요. 그래서 건수가 늘 수 있어요.</li>
-<li><b>보이는 방식</b>: 대표자가 여러 명이면 '박*해 외 1명'으로 보여요. '마지막 갱신' 목록엔 새 가게가 들어온 시각만 남고, 시각을 고르면 표 위에 안내 한 줄이 떠요.</li></ul>
-<p class="nk">위 표시들은 엑셀에도 똑같이 나와요. 전에 받은 엑셀과 이름이 다를 수 있어요.</p></details></div>
+<div class="nl"><details data-id="20261222-11"><summary><span class="nd">12.22</span>이름 확인이 꼼꼼해지고 '지금 진행 중' 칸이 생겼어요<span class="nnew" hidden>NEW</span></summary>
+<ul><li>새 이름이 늦게 반영되는 가게는 <b>4일 동안 3번</b> 다시 확인해요. 확인 중인 가게엔 <b>"다시 확인 중"</b>이 붙어요.</li>
+<li>표 위 <b>지금 진행 중</b> 칸에 진행 상황과 끝날 날짜가 보이고, 끝나면 사라져요.</li>
+<li>종전 상호는 대표자 변경 <b>앞뒤 3일</b> 안의 상호 변경까지 붙어요.</li></ul>
+<div class="ncaut"><b>⚠ 주의</b><ul><li><b>"다시 확인 중"</b>인 가게는 아직 옛 사장 이름일 수 있어요.</li>
+<li><b>"취소 의심"</b>은 정부 목록에서 사라진 건이라 주인이 안 바뀌었을 수 있어요.</li>
+<li><b>"가린 이름이 같아요"</b>는 같은 사람인지 알 수 없다는 뜻이에요.</li></ul></div></details>
+<details data-id="20261221"><summary><span class="nd">12.21</span>빠졌던 건이 더 보이고, 기존 대표자 안내가 생겼어요<span class="nnew" hidden>NEW</span></summary>
+<ul><li>정부 자료가 잘려 빠졌던 가게가 보이고, 7일 전까지 받아요(건수가 늘 수 있어요).</li>
+<li>대표자가 여러 명이면 <b>'박*해 외 1명'</b>으로 보여요.</li></ul>
+<div class="ncaut"><b>⚠ 주의</b><ul><li><b>기존 대표자</b>는 자료를 받아 둔 때 기준이라 틀릴 수 있어요. 확실한 건 <b>변경 대표자</b>예요.</li></ul></div></details>
+</div>
 </section>
 <section class="prog" id="prog" hidden><h3>⏳ 지금 진행 중 <span>끝나면 이 칸은 저절로 사라져요</span></h3><div id="progList"></div></section>
 <div class="updnote" id="updNote" hidden></div>
