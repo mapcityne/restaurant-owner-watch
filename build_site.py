@@ -28,6 +28,77 @@ def encrypt(obj, password):
     return {"v": 1, "iter": ITER, "salt": b(salt), "iv": b(iv), "ct": b(ct)}
 
 
+GB = 1024 ** 3
+REPEAT_HOURS = 6  # 같은 내용은 6시간에 한 번만 다시 알림
+
+
+def dir_size(path):
+    total = 0
+    for root, _, files in os.walk(path):
+        for f in files:
+            try:
+                total += os.path.getsize(os.path.join(root, f))
+            except OSError:
+                pass
+    return total
+
+
+def collect_alerts(log):
+    """텔레그램으로 알릴 점: 오류·차단·명부 상태·기록 용량(1GB 넘을 때마다). 같은 내용은 6시간에 한 번만."""
+    path = os.path.join(ow.DATA_DIR, "alerts.json")
+    try:
+        with open(path, encoding="utf-8") as f:
+            sent = json.load(f)
+    except Exception:
+        sent = {}
+    now = dt.datetime.now()
+    found = []
+    if ow.STATE.get("last_error"):
+        found.append(("err", "갱신 중 오류: %s" % ow.STATE["last_error"][:200]))
+    for m in log:
+        le = ow.STATE.get("last_error") or ""
+        if m and ("오류" in m or "멈춤" in m or "실패" in m) and not (le and le in m):
+            found.append(("log", m[:200]))
+    until = ow.blocked_until()
+    if until:
+        found.append(("block", "식품안전나라 이용 제한 중(%s까지). 그때까지 이름 확인과 명부 받기를 쉬어요." % until))
+    # 전국 명부를 다 받았을 때 한 번
+    con = ow.db()
+    st = con.execute("SELECT v FROM meta WHERE k='fill_state'").fetchone()
+    con.close()
+    if st:
+        fs = json.loads(st["v"])
+        if fs.get("done") and not sent.get("fill_done"):
+            found.append(("fill_done", "전국 명부 다 받았어요: %s곳. 이제 전국 기존 대표자가 채워져요." % format(fs.get("saved", 0), ",")))
+    # 기록 용량: 1GB, 2GB… 넘을 때마다 한 번
+    size = dir_size(ow.DATA_DIR)
+    gb = size // GB
+    print("기록 용량: %.1f MB" % (size / 1024 / 1024))
+    if gb > int(sent.get("gb", 0)):
+        found.append(("gb", "기록 저장 용량이 %dGB를 넘었어요(지금 %.1fGB). GitHub 임시 저장 공간은 10GB까지예요." % (gb, size / GB)))
+        sent["gb"] = gb
+    out = []
+    for key, text in found:
+        if key == "fill_done":
+            sent["fill_done"] = now.strftime("%Y-%m-%d %H:%M")
+            out.append(text)
+            continue
+        if key == "gb":
+            out.append(text)
+            continue
+        last = sent.get("t_" + text)
+        if last and now - dt.datetime.strptime(last, "%Y-%m-%d %H:%M") < dt.timedelta(hours=REPEAT_HOURS):
+            continue
+        sent["t_" + text] = now.strftime("%Y-%m-%d %H:%M")
+        out.append(text)
+    # 오래된 기록 정리
+    cut = (now - dt.timedelta(days=2)).strftime("%Y-%m-%d %H:%M")
+    sent = {k: v for k, v in sent.items() if not k.startswith("t_") or v >= cut}
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump(sent, f, ensure_ascii=False)
+    return out
+
+
 def main():
     password = os.environ.get("APP_PASSWORD", "")
     if not password or not os.environ.get("FSK_API_KEY"):
@@ -87,6 +158,11 @@ def main():
     if gh_out:
         with open(gh_out, "a", encoding="utf-8") as f:
             f.write("new_total=%d\nnew_mine=%d\nrun_at=%s\n" % (len(fresh), len(mine), last[:16]))
+    alerts = collect_alerts(log)
+    if gh_out and alerts:
+        with open(gh_out, "a", encoding="utf-8") as f:
+            f.write("alert_text<<ALERT_EOF\n%s\nALERT_EOF\n" % "\n".join(alerts))
+    print("알릴 점:", alerts or "없음")
     print("이번 갱신 새로 들어온 건: %d건 (%s %d건)" % (len(fresh), ",".join(cfg["regions"]), len(mine)))
     print("\n".join(str(x) for x in log))
     print("저장:", OUT, len(rows), "건")

@@ -2,6 +2,7 @@
 """
 새로 들어온 가게가 있을 때 휴대폰으로 소리 나는 알림 보내기 (GitHub Actions용).
 NEW_TOTAL 이 1 이상일 때만 보냄. 메시지엔 건수와 사이트 주소만 (대표자·가게 이름 없음).
+ALERT_TEXT 가 있으면 그 내용(오류·차단·용량 등 알아야 할 점)을 보냄.
 
 시크릿이 들어 있는 방법만 씀 (둘 다 있으면 둘 다 보냄)
   ntfy 앱:     NTFY_TOPIC (앱에서 구독할 주소 이름, 남이 못 맞히게 길게)
@@ -57,7 +58,8 @@ def telegram_send(text):
 
 def main():
     test = env("TEST") == "1"
-    if not test and int(env("NEW_TOTAL") or 0) < 1:
+    alert = env("ALERT_TEXT")
+    if not test and not alert and int(env("NEW_TOTAL") or 0) < 1:
         print("새로 들어온 건이 없어 알림을 보내지 않아요.")
         return 0
     channels = []
@@ -68,7 +70,13 @@ def main():
     if not channels:
         print("알림 시크릿이 없어 건너뜀 (NTFY_TOPIC 또는 TELEGRAM_BOT_TOKEN·TELEGRAM_CHAT_ID).")
         return 0
-    text, sent = ("시험 알림이에요. 앞으로 새로 들어온 가게가 있을 때 이렇게 알려 드릴게요." if test else message()), []
+    if test:
+        text = "시험 알림이에요. 앞으로 새로 들어온 가게가 있을 때 이렇게 알려 드릴게요."
+    elif alert:
+        text = "⚠ 확인 필요\n" + alert
+    else:
+        text = message()
+    sent = []
     for name, fn in channels:
         try:
             fn(text)
