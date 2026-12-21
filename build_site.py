@@ -29,6 +29,7 @@ def encrypt(obj, password):
 
 
 GB = 1024 ** 3
+GONE_RUNS = 4  # 정부 목록에서 이만큼 연속(약 2시간) 안 보이면 '취소 의심'
 REPEAT_HOURS = 1  # 같은 내용이 계속되면 1시간마다 다시 알림
 
 
@@ -59,6 +60,8 @@ def collect_alerts(log):
         le = ow.STATE.get("last_error") or ""
         if m and ("오류" in m or "멈춤" in m or "실패" in m) and not (le and le in m):
             found.append(("log", m[:200]))
+    if ow.STATE.get("cap_warn"):
+        found.append(("cap", ow.STATE["cap_warn"]))
     until = ow.blocked_until()
     if until:
         found.append(("block", "식품안전나라 이용 제한 중(%s까지). 그때까지 이름 확인과 명부 받기를 쉬어요." % until))
@@ -138,6 +141,18 @@ def main():
     rows = ow.query_events({})
     keep = ["lcns_no", "chng_dt", "bssh_nm", "induty", "addr", "owner_prev", "owner_now", "status",
             "instt", "name_before", "detected_at", "is_new", "region", "check_tries", "source"]
+    old_d = (dt.date.today() - dt.timedelta(days=7)).strftime("%Y%m%d")
+    out_rows = []
+    for r in rows:
+        o = {k: r.get(k) for k in keep}
+        # 다시 확인을 다 해도 기존=변경 이름이 같음 → 가린 이름이 같아 구분이 안 되는 경우(가족 승계 등)
+        if (r.get("owner_prev") and ow.norm_owner(r["owner_prev"]) == ow.norm_owner(r.get("owner_now"))
+                and r.get("checked_at") and ((r.get("recheck_n") or 0) >= ow.RECHECK_MAX or (r.get("chng_dt") or "") < old_d)):
+            o["same"] = 1
+        # 정부 변경 목록에서 여러 번 연속 사라짐 → 취소·정정 의심
+        if (r.get("missing_n") or 0) >= GONE_RUNS:
+            o["gone"] = 1
+        out_rows.append(o)
     payload = {
         "updated": dt.datetime.now().strftime("%Y-%m-%d %H:%M"),
         "regions": cfg["regions"],
@@ -145,7 +160,7 @@ def main():
         "region_list": list(ow.REGIONS),
         "log": log,
         "runs": runs,
-        "rows": [{k: r.get(k) for k in keep} for r in rows],
+        "rows": out_rows,
     }
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     with open(OUT, "w", encoding="utf-8") as f:

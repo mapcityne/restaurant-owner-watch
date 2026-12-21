@@ -179,6 +179,12 @@ def db():
         con.execute("ALTER TABLE events ADD COLUMN source TEXT DEFAULT 'API'")
     if "rechecked_at" not in cols:  # 다음 날 한 번 더 확인한 시각
         con.execute("ALTER TABLE events ADD COLUMN rechecked_at TEXT")
+    if "recheck_n" not in cols:  # 다시 확인한 횟수(99 = 다시 확인 끝)
+        con.execute("ALTER TABLE events ADD COLUMN recheck_n INTEGER DEFAULT 0")
+        # 전에 한 번 다시 확인한 건은 1번 한 것으로 침(의심 건은 남은 횟수만큼 더 봄)
+        con.execute("UPDATE events SET recheck_n=1 WHERE rechecked_at IS NOT NULL")
+    if "missing_n" not in cols:  # 정부 변경 목록에서 연속으로 안 보인 횟수(취소·정정 의심)
+        con.execute("ALTER TABLE events ADD COLUMN missing_n INTEGER DEFAULT 0")
     return con
 
 
@@ -257,14 +263,18 @@ API_CAP = 3000  # 한 번 조회에 3000건까지만 주는 것으로 보임(12/
 
 
 def fetch_changes_all(api_key, since_yyyymmdd):
-    """3000건 한도에 걸리면 최근 날짜부터 다시 받아 합침(최근 4일 → 2일 → 오늘).
-    지난 날짜 건은 그 날짜가 최신일 때 이미 받아 저장해 뒀으므로, 새로 들어오는 최근 날짜를 빠짐없이 받는 게 핵심."""
+    """3000건 한도에 걸리면 날짜를 줄여 가며 다시 받아 합침(6일 전 → 5 → 4 → 3 → 1일 전 → 오늘).
+    3000건 아래로 받힌 첫 날짜부터는 빠짐없이 받은 것이고, 그 날짜를 STATE['complete_from']에 남긴다.
+    정부 OpenAPI 호출만 늘고, 차단됐던 업체검색 사이트 요청은 늘지 않음."""
+    STATE["complete_from"] = since_yyyymmdd
+    STATE["cap_warn"] = ""
     rows = fetch_changes(api_key, since_yyyymmdd)
     if len(rows) < API_CAP or api_key == "sample":
         return rows
     key = lambda r: tuple(r.get(k) or "" for k in ("LCNS_NO", "CHNG_DT", "LCNS_LEDG_CI_CDNM", "CHNG_BF_CN", "CHNG_AF_CN", "CHNG_PRVNS"))
     seen = {key(r) for r in rows}
-    for back in (3, 1, 0):
+    STATE["complete_from"] = None
+    for back in (6, 5, 4, 3, 1, 0):
         d = (dt.date.today() - dt.timedelta(days=back)).strftime("%Y%m%d")
         if d <= since_yyyymmdd:
             continue
@@ -274,8 +284,53 @@ def fetch_changes_all(api_key, since_yyyymmdd):
         rows.extend(extra)
         log("3000건 한도라 %s 이후 다시 받음: %d건 중 새로 %d건 추가" % (d, len(part), len(extra)))
         if len(part) < API_CAP:
+            STATE["complete_from"] = d
             break
+        time.sleep(0.3)
+    cf = STATE["complete_from"]
+    if cf is None or cf >= (dt.date.today() - dt.timedelta(days=2)).strftime("%Y%m%d"):
+        # 최근 사흘치도 3000건을 넘음 → 일부가 빠졌을 수 있음
+        STATE["cap_warn"] = ("정부 변경 목록이 3000건 한도에 걸려 %s 이전 건은 일부 빠졌을 수 있어요." % fmt_d(cf)
+                             if cf else "정부 변경 목록이 오늘 하루치도 3000건 한도에 걸려 일부 빠졌을 수 있어요.")
     return rows
+
+
+def fmt_d(d):
+    return "%s-%s-%s" % (d[:4], d[4:6], d[6:]) if d and len(d) == 8 else (d or "")
+
+
+def ymd_diff(a, b):
+    """두 날짜(YYYYMMDD) 사이 일수(a-b). 틀린 값이면 큰 수."""
+    try:
+        return (dt.datetime.strptime(a, "%Y%m%d") - dt.datetime.strptime(b, "%Y%m%d")).days
+    except (TypeError, ValueError):
+        return 999
+
+
+RENAME_DAYS = 3  # 대표자 변경 앞뒤 며칠 안의 상호 변경을 '종전 상호'로 붙임
+
+
+def pick_rename(renames, lcns_no, chng_dt):
+    """같은 가게의 상호 변경 중 대표자 변경일과 가장 가까운 것(앞뒤 RENAME_DAYS일 안)."""
+    best = None
+    for r in renames.get(lcns_no, []):
+        gap = abs(ymd_diff(r.get("CHNG_DT"), chng_dt))
+        if gap <= RENAME_DAYS and (best is None or gap < best[0]):
+            best = (gap, r)
+    return best[1] if best else None
+
+
+def prev_from_hist(con, lcns_no, owner, chng_dt):
+    """사이트 이름이 기록의 '기존' 이름과 같을 때, 그 이름이 사실 새 사장 이름인지 이름 기록으로 가려 봄.
+    그 이름을 변경일 당일이나 그 뒤에 처음 봤고(=바뀐 뒤에 기록됨), 그 전에 본 다른 이름이 있으면
+    그 다른 이름이 진짜 기존 대표자. 변경일 전부터 보던 이름이면 None(사이트가 아직 옛 이름일 수 있음)."""
+    owner = norm_owner(owner)
+    cur = con.execute("SELECT first_seen FROM owner_hist WHERE lcns_no=? AND owner=?", (lcns_no, owner)).fetchone()
+    if not cur or not cur["first_seen"] or cur["first_seen"][:10].replace("-", "") < (chng_dt or ""):
+        return None
+    r = con.execute("SELECT owner FROM owner_hist WHERE lcns_no=? AND owner<>? AND last_seen<=? "
+                    "ORDER BY last_seen DESC LIMIT 1", (lcns_no, owner, cur["first_seen"])).fetchone()
+    return r["owner"] if r else None
 
 
 def is_owner_change(row):
@@ -285,6 +340,7 @@ def is_owner_change(row):
 # ---------------------------------------------------------------- 과다 호출 방지 (식품안전나라 차단 예방)
 # 2026-12-18 사용자 PC IP가 "반복적인 동일기능 호출"로 24시간 차단됨 → 설정과 상관없이 아래 한도를 넘지 않음
 MIN_SITE_DELAY = 2.0      # 사이트 요청 사이 최소 간격(초)
+RECHECK_MAX = 3           # 의심 건 다시 확인 최대 횟수(20시간 뒤, 그 1일 뒤, 그 2일 뒤)
 MAX_LOOKUPS = 60          # 한 번 돌 때 가게 이름 확인 최대 개수
 MIN_ROSTER_HOURS = 24     # 명부 통째 받기는 하루 1번까지
 ROSTER_PAGE_DELAY = 8.0   # 명부 쪽(1000곳) 사이 간격(초)
@@ -627,9 +683,11 @@ def poll_once(cfg, verbose=False):
         since = (dt.date.today() - dt.timedelta(days=days - 1)).strftime("%Y%m%d")
         rows = fetch_changes_all(key, since)
     hits = [r for r in rows if is_owner_change(r)]
-    # 같은 날 상호 변경도 같이 있으면 상호 변경 전/후를 붙여 준다
-    renames = {(r.get("LCNS_NO"), r.get("CHNG_DT")): r for r in rows
-               if "명칭" in (r.get("LCNS_LEDG_CI_CDNM") or "") or "상호" in (r.get("LCNS_LEDG_CI_CDNM") or "")}
+    # 대표자 변경 앞뒤 3일 안에 상호 변경도 있으면 상호 변경 전/후를 붙여 준다
+    renames = {}
+    for r in rows:
+        if "명칭" in (r.get("LCNS_LEDG_CI_CDNM") or "") or "상호" in (r.get("LCNS_LEDG_CI_CDNM") or ""):
+            renames.setdefault(r.get("LCNS_NO"), []).append(r)
 
     con = db()
     first_run = con.execute("SELECT v FROM meta WHERE k='baseline_done'").fetchone() is None
@@ -646,7 +704,7 @@ def poll_once(cfg, verbose=False):
             con.execute("UPDATE events SET chng_dt=?, source='명부비교+API' WHERE lcns_no=? AND chng_dt=?",
                         (k[1], k[0], rd["chng_dt"]))
             continue
-        rn = renames.get(k) or {}
+        rn = pick_rename(renames, k[0], k[1]) or {}
         prev = con.execute("SELECT owner FROM owners WHERE lcns_no=?", (k[0],)).fetchone()  # 바뀌기 전 기록
         con.execute(
             "INSERT INTO events(lcns_no,chng_dt,bssh_nm,induty,addr,name_before,name_after,owner_prev,"
@@ -657,6 +715,32 @@ def poll_once(cfg, verbose=False):
         new_count += 1
     if first_run:
         con.execute("INSERT OR REPLACE INTO meta VALUES('baseline_done', ?)", (now,))
+    # 상호 변경이 대표자 변경보다 늦게 들어온 경우: 이미 저장된 건에도 종전 상호를 채움(추가 요청 없음)
+    named = 0
+    for lc in renames:
+        for e in con.execute("SELECT chng_dt FROM events WHERE lcns_no=? AND COALESCE(name_before,'')='' "
+                             "AND chng_dt>=?", (lc, since)).fetchall():
+            rn = pick_rename(renames, lc, e["chng_dt"])
+            if rn and rn.get("CHNG_BF_CN"):
+                con.execute("UPDATE events SET name_before=?, name_after=? WHERE lcns_no=? AND chng_dt=?",
+                            (rn.get("CHNG_BF_CN") or "", rn.get("CHNG_AF_CN") or "", lc, e["chng_dt"]))
+                named += 1
+    if named:
+        log("늦게 들어온 상호 변경 %d건을 종전 상호로 채움" % named)
+    # 취소·정정 의심: 빠짐없이 받은 날짜 범위 안인데 정부 목록에서 사라진 대표자 변경 건
+    # (3000건 한도로 잘린 날짜는 없어진 건지 잘린 건지 모르므로 보지 않음. 여러 번 연속 안 보여야 표시)
+    cf = STATE.get("complete_from")
+    if cf and not first_run:
+        listed = {(r.get("LCNS_NO"), r.get("CHNG_DT")) for r in hits}
+        days_seen = {r.get("CHNG_DT") for r in rows}
+        for e in con.execute("SELECT lcns_no, chng_dt, missing_n FROM events WHERE COALESCE(source,'API') LIKE '%API' "
+                             "AND chng_dt>=? AND chng_dt<=?", (cf, today_s)).fetchall():
+            if (e["lcns_no"], e["chng_dt"]) in listed:
+                if e["missing_n"]:
+                    con.execute("UPDATE events SET missing_n=0 WHERE lcns_no=? AND chng_dt=?", (e["lcns_no"], e["chng_dt"]))
+            elif e["chng_dt"] in days_seen:  # 그날 자료가 아예 안 온 회차는 세지 않음
+                con.execute("UPDATE events SET missing_n=missing_n+1 WHERE lcns_no=? AND chng_dt=?",
+                            (e["lcns_no"], e["chng_dt"]))
     con.commit()
 
     # 사이트에서 현재 대표자·영업상태 채우기 (아직 못 채운 건, 최대 5번 시도)
@@ -670,20 +754,25 @@ def poll_once(cfg, verbose=False):
         todo = sorted(todo, key=lambda e: 0 if (not mine or region_of(e["addr"]) in mine) else 1)
         cap = min(MAX_LOOKUPS, int(cfg.get("lookups_per_poll", MAX_LOOKUPS)))
         todo = todo[:cap]
-        # 다음 날 한 번 더 확인: 처음 확인 때 비교할 기존 이름이 없었던 건은
-        # 식품안전나라 이름이 아직 옛 사장일 수 있어서, 20시간 뒤 한 번 더 조회(남는 칸만, 한도 그대로)
+        # 다시 확인: 처음 확인한 이름이 아직 옛 사장일 수 있어서 남는 칸만 써서(60곳 한도 그대로) 다시 조회.
+        # 의심 건(기존 이름을 모르거나 기존=지금 이름)은 처음 확인 20시간 뒤, 그 1일 뒤, 그 2일 뒤까지 3번,
+        # 나머지는 20시간 뒤 1번. 이름이 바뀌면 그걸로 끝. 변경일이 7일 넘게 지나면 더 안 봄.
         again = []
         if len(todo) < cap:
-            old_t = (dt.datetime.now() - dt.timedelta(hours=20)).strftime("%Y-%m-%d %H:%M:%S")
+            ago = lambda h: (dt.datetime.now() - dt.timedelta(hours=h)).strftime("%Y-%m-%d %H:%M:%S")
             again = con.execute(
-                "SELECT lcns_no, chng_dt, owner_prev, owner_now, addr FROM events "
-                "WHERE checked_at IS NOT NULL AND checked_at <= ? AND rechecked_at IS NULL AND owner_now IS NOT NULL "
-                "AND chng_dt >= ? AND chng_dt <= ? ORDER BY chng_dt DESC",
-                (old_t, since, dt.date.today().strftime("%Y%m%d"))).fetchall()
+                "SELECT lcns_no, chng_dt, owner_prev, owner_now, addr, recheck_n FROM events "
+                "WHERE checked_at IS NOT NULL AND owner_now IS NOT NULL AND COALESCE(recheck_n,0) < ? "
+                "AND chng_dt >= ? AND chng_dt <= ? AND ("
+                " (COALESCE(recheck_n,0)=0 AND checked_at <= ?) OR"
+                " (recheck_n=1 AND rechecked_at <= ?) OR (recheck_n=2 AND rechecked_at <= ?))"
+                " ORDER BY chng_dt DESC",
+                (RECHECK_MAX, since, dt.date.today().strftime("%Y%m%d"), ago(20), ago(24), ago(48))).fetchall()
+            sus = lambda e: not e["owner_prev"] or norm_owner(e["owner_prev"]) == norm_owner(e["owner_now"])
+            again = [e for e in again if (e["recheck_n"] or 0) == 0 or sus(e)]
             # 기존 이름을 모르거나 기존=지금 이름인 건(옛 사장 이름이 남았을 수 있는 건)부터
-            again = sorted(again, key=lambda e: (
-                0 if (not e["owner_prev"] or norm_owner(e["owner_prev"]) == norm_owner(e["owner_now"])) else 1,
-                0 if (not mine or region_of(e["addr"]) in mine) else 1))
+            again = sorted(again, key=lambda e: (0 if sus(e) else 1, e["recheck_n"] or 0,
+                                                 0 if (not mine or region_of(e["addr"]) in mine) else 1))
             again = again[:cap - len(todo)]
         site = SiteClient()
         for e in again:
@@ -694,18 +783,27 @@ def poll_once(cfg, verbose=False):
                 log(STATE["last_error"])
                 todo = []
                 break
+            n_next = (e["recheck_n"] or 0) + 1
+            alt = None
+            if info and info["owner"] == norm_owner(e["owner_now"]) and norm_owner(e["owner_prev"]) == info["owner"]:
+                # 기존=지금 이름: 그 '기존' 이름이 사실 명부 채우는 중에 저장된 새 사장 이름인지 이름 기록으로 확인
+                alt = prev_from_hist(con, e["lcns_no"], info["owner"], e["chng_dt"])
             if info and info["owner"] and info["owner"] != norm_owner(e["owner_now"]):
                 # 처음 확인 때 본 이름이 옛 사장이었음 → 그 이름이 기존 대표자, 지금 이름이 변경 대표자
                 # (더 오래된 기록의 이름을 쓰면 그 전 주인이 들어가므로 쓰지 않음)
                 prev = e["owner_now"]
-                con.execute("UPDATE events SET owner_now=?, owner_prev=?, status=?, instt=?, rechecked_at=? "
+                con.execute("UPDATE events SET owner_now=?, owner_prev=?, status=?, instt=?, rechecked_at=?, recheck_n=99 "
                             "WHERE lcns_no=? AND chng_dt=?",
                             (info["owner"], prev, info["status"], info.get("instt", ""), now, e["lcns_no"], e["chng_dt"]))
                 remember_owner(con, e["lcns_no"], info["owner"], info["status"], now)
                 log("다시 확인해 이름 고침:", e["lcns_no"], e["owner_now"], "→", info["owner"])
+            elif alt:
+                con.execute("UPDATE events SET owner_prev=?, rechecked_at=?, recheck_n=99 WHERE lcns_no=? AND chng_dt=?",
+                            (alt, now, e["lcns_no"], e["chng_dt"]))
+                log("이름 기록으로 기존 대표자 되살림:", e["lcns_no"], alt)
             else:
-                con.execute("UPDATE events SET rechecked_at=? WHERE lcns_no=? AND chng_dt=?",
-                            (now, e["lcns_no"], e["chng_dt"]))
+                con.execute("UPDATE events SET rechecked_at=?, recheck_n=? WHERE lcns_no=? AND chng_dt=?",
+                            (now, n_next, e["lcns_no"], e["chng_dt"]))
             con.commit()
             checked += 1
             time.sleep(site_delay(cfg))
@@ -720,6 +818,9 @@ def poll_once(cfg, verbose=False):
                 owner = info["owner"]
                 # 기존 대표자 = 이 변경이 들어왔을 때 기록에 있던 이름. 다른(더 오래된) 이름으로 바꾸지 않음
                 prev = norm_owner(e["owner_prev"])
+                if prev and prev == owner:
+                    # 기록의 '기존' 이름이 명부 채우는 중 저장된 새 사장 이름이면, 이름 기록에서 진짜 기존 이름을 찾음
+                    prev = norm_owner(prev_from_hist(con, e["lcns_no"], owner, e["chng_dt"])) or prev
                 # 기존 이름과 같으면 사이트가 아직 갱신 전일 수 있음 → 다음 회차에 다시 확인
                 done = None if (prev and prev == owner) else now
                 # 변경일이 미래(예정)인 건은 그날이 지나야 사이트 이름이 확실하므로 그때 다시 확인
