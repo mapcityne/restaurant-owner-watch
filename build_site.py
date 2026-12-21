@@ -125,8 +125,8 @@ def progress_items(rows):
                 eta = t0 + (now - t0) / pct
         except ValueError:
             pass
-        out.append({"t": "전국 가게 이름 받아 두는 중", "pct": round(pct * 100),
-                    "d": "%s곳 받음 (%d/%d 지역). 다 받으면 다른 지역도 기존 대표자가 채워져요." % (
+        out.append({"t": "전국 가게 대표자명 수집 중", "pct": round(pct * 100),
+                    "d": "%s곳 수집 (%d/%d 지역). 다 모으면 다른 지역도 기존 대표자가 채워져요." % (
                         format(fs.get("saved", 0), ","), min(fs.get("i", 0) + 1, n), n),
                     "eta": md(eta)})
     # 변경 대표자 다시 확인(옛 사장 이름이 남았을 수 있는 건)
