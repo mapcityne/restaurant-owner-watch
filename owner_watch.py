@@ -253,6 +253,31 @@ def norm_owner(name):
     return ",".join(sorted(parts))
 
 
+API_CAP = 3000  # 한 번 조회에 3000건까지만 주는 것으로 보임(12/18·12/21 모두 딱 3000건, 4쪽은 빈 응답)
+
+
+def fetch_changes_all(api_key, since_yyyymmdd):
+    """3000건 한도에 걸리면 최근 날짜부터 다시 받아 합침(최근 4일 → 2일 → 오늘).
+    지난 날짜 건은 그 날짜가 최신일 때 이미 받아 저장해 뒀으므로, 새로 들어오는 최근 날짜를 빠짐없이 받는 게 핵심."""
+    rows = fetch_changes(api_key, since_yyyymmdd)
+    if len(rows) < API_CAP or api_key == "sample":
+        return rows
+    key = lambda r: tuple(r.get(k) or "" for k in ("LCNS_NO", "CHNG_DT", "LCNS_LEDG_CI_CDNM", "CHNG_BF_CN", "CHNG_AF_CN", "CHNG_PRVNS"))
+    seen = {key(r) for r in rows}
+    for back in (3, 1, 0):
+        d = (dt.date.today() - dt.timedelta(days=back)).strftime("%Y%m%d")
+        if d <= since_yyyymmdd:
+            continue
+        part = fetch_changes(api_key, d)
+        extra = [r for r in part if key(r) not in seen]
+        seen.update(key(r) for r in extra)
+        rows.extend(extra)
+        log("3000건 한도라 %s 이후 다시 받음: %d건 중 새로 %d건 추가" % (d, len(part), len(extra)))
+        if len(part) < API_CAP:
+            break
+    return rows
+
+
 def is_owner_change(row):
     return OWNER_CHANGE_WORD in (row.get("LCNS_LEDG_CI_CDNM") or "")
 
@@ -593,14 +618,14 @@ def poll_once(cfg, verbose=False):
     back = days - 1 if (r and r["v"] == today_s) else days
     since = (dt.date.today() - dt.timedelta(days=back)).strftime("%Y%m%d")
     try:
-        rows = fetch_changes(key, since)
+        rows = fetch_changes_all(key, since)
     except TooFarBack:
         con = db()
         con.execute("INSERT OR REPLACE INTO meta VALUES('lookback_303', ?)", (today_s,))
         con.commit()
         con.close()
         since = (dt.date.today() - dt.timedelta(days=days - 1)).strftime("%Y%m%d")
-        rows = fetch_changes(key, since)
+        rows = fetch_changes_all(key, since)
     hits = [r for r in rows if is_owner_change(r)]
     # 같은 날 상호 변경도 같이 있으면 상호 변경 전/후를 붙여 준다
     renames = {(r.get("LCNS_NO"), r.get("CHNG_DT")): r for r in rows
@@ -1133,7 +1158,7 @@ def probe(cfg):
     print("1) OpenAPI 점검 (키: %s)" % ("sample(5건만)" if key == "sample" else "설정된 키"))
     since = (dt.date.today() - dt.timedelta(days=6)).strftime("%Y%m%d")
     try:
-        rows = fetch_changes(key, since)
+        rows = fetch_changes_all(key, since)
         hits = [r for r in rows if is_owner_change(r)]
         print("   성공: %s 이후 변경 %d건, 그중 대표자 변경 %d건" % (since, len(rows), len(hits)))
         for r in hits[:3]:
