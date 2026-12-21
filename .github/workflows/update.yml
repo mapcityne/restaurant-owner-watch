@@ -16,11 +16,17 @@ permissions:
   pages: write
   id-token: write
 
+# 자동 실행은 실행 전체(쉬는 시간 포함)를 한 줄로 세움 → 예약 실행이 겹쳐도 대기분 하나만 남아 체인이 늘 한 줄
+# '화면만 반영'(quick)은 다른 줄이라 자동 실행이 쉬는 중에도 바로 돌고, 다음 실행은 부르지 않음
+concurrency:
+  group: ${{ inputs.quick && 'update-quick' || 'update' }}
+  cancel-in-progress: false
+
 jobs:
   update:
-    # 조회·배포 단계만 한 줄로 세움 (다음 실행을 기다리며 쉬는 동안에도 '화면만 반영'은 바로 돌 수 있게)
+    # 조회·배포 단계끼리는 겹치지 않게 (기록 파일을 동시에 고치지 않도록)
     concurrency:
-      group: update
+      group: deploy
       cancel-in-progress: false
     runs-on: ubuntu-latest
     timeout-minutes: 30
