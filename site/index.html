@@ -258,6 +258,11 @@ function setMode(m,redraw){MODE=m;document.body.classList.toggle('simple',m==='s
 
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=d=>d&&d.length==8?d.slice(0,4)+'-'+d.slice(4,6)+'-'+d.slice(6):(d||'');
+// 대표자가 여러 명이면 '박*해 외 1명'처럼 보여 줌. 비교는 순서와 상관없이
+const onm=s=>[...new Set(String(s||'').split(',').map(x=>x.trim()).filter(Boolean))];
+const okey=s=>onm(s).sort().join(',');
+const oshow=s=>{const p=onm(s);if(p.length<2)return p[0]||'';return (p.find(x=>x.includes('*'))||p[0])+' 외 '+(p.length-1)+'명'};
+const changed=r=>!!(r.owner_prev&&r.owner_now&&okey(r.owner_prev)!==okey(r.owner_now));
 const b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 
@@ -290,7 +295,7 @@ function filtered(){
     if(!$('fut').checked&&(r.chng_dt||'')>today().replace(/-/g,''))return false;
     const up=$('upd').value;if(up&&(r.detected_at||'').slice(0,16)!==up)return false;
     if(!up&&since&&(r.chng_dt||'')<since&&!((r.source||'').includes('명부')&&(r.detected_at||'').slice(0,10).replace(/-/g,'')>=since))return false;
-    if(MODE==='full'&&$('onlyPrev').checked&&!(r.owner_prev&&r.owner_now&&r.owner_prev!==r.owner_now))return false;
+    if(MODE==='full'&&$('onlyPrev').checked&&!changed(r))return false;
     return true});
 }
 let PG=0;
@@ -307,8 +312,8 @@ function draw(keep){
   const size=+$('pgSize').value,pages=size?Math.max(1,Math.ceil(n/size)):1;if(PG>=pages)PG=pages-1;const off=size?PG*size:0;
   $('tb').innerHTML=(size?rows.slice(off,off+size):rows).map((e,j)=>{const i=off+j;
     const fut=(e.chng_dt||'')>today().replace(/-/g,'');
-    const cur=e.owner_now?esc(e.owner_now)+(fut?'<div class="muted">예정일 지나면 다시 확인</div>':''):'<span class="muted">'+(e.check_tries>=5?'사이트에 없음':'확인 중')+'</span>';
-    const old=e.owner_prev&&e.owner_prev!==e.owner_now?esc(e.owner_prev):'<span class="muted">-</span>';
+    const cur=e.owner_now?esc(oshow(e.owner_now))+(fut?'<div class="muted">예정일 지나면 다시 확인</div>':''):'<span class="muted">'+(e.check_tries>=5?'사이트에 없음':'확인 중')+'</span>';
+    const old=e.owner_prev&&okey(e.owner_prev)!==okey(e.owner_now)?esc(oshow(e.owner_prev)):'<span class="muted">-</span>';
     const nm=esc(e.bssh_nm)+(e.name_before?'<div class="muted">(종전 상호 '+esc(e.name_before)+')</div>':'');
     return `<tr><td>${n-i}</td><td>${esc(e.lcns_no)}</td><td class="nm">${nm}</td><td>${esc(e.induty)}</td>
     <td class="pv old">${old}</td><td class="cur">${cur}</td><td class="addr">${esc(e.addr)}</td><td>${esc(e.instt)||'-'}</td>
@@ -386,8 +391,8 @@ $('btnCsv').onclick=()=>{
   const head=['번호','인허가번호','업체명','업종'].concat(pv?['기존 대표자']:[],['변경 대표자','소재지','인허가기관','영업상태','변경일']);
   const rows=filtered(),n=rows.length;LOG('excel',n.toLocaleString()+'건 받음 · '+condText());
   const body=rows.map((e,i)=>{const fut=(e.chng_dt||'')>t0;
-    const cur=e.owner_now?e.owner_now+(fut?' (예정일 지나면 다시 확인)':''):(e.check_tries>=5?'사이트에 없음':'확인 중');
-    const old=e.owner_prev&&e.owner_prev!==e.owner_now?e.owner_prev:'-';
+    const cur=e.owner_now?oshow(e.owner_now)+(fut?' (예정일 지나면 다시 확인)':''):(e.check_tries>=5?'사이트에 없음':'확인 중');
+    const old=e.owner_prev&&okey(e.owner_prev)!==okey(e.owner_now)?oshow(e.owner_prev):'-';
     const nm=(e.bssh_nm||'')+(e.name_before?' (종전 상호 '+e.name_before+')':'');
     return [n-i,e.lcns_no?'="'+e.lcns_no+'"':'',nm,e.induty].concat(pv?[old]:[],[cur,e.addr,e.instt||'-',e.status||'-',fmt(e.chng_dt)+(fut?' 예정':'')])});
   const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
