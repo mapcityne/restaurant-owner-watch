@@ -29,7 +29,7 @@ def encrypt(obj, password):
 
 
 GB = 1024 ** 3
-REPEAT_HOURS = 6  # 같은 내용은 6시간에 한 번만 다시 알림
+REPEAT_HOURS = 1  # 같은 내용이 계속되면 1시간마다 다시 알림
 
 
 def dir_size(path):
@@ -44,7 +44,7 @@ def dir_size(path):
 
 
 def collect_alerts(log):
-    """텔레그램으로 알릴 점: 오류·차단·명부 상태·기록 용량(1GB 넘을 때마다). 같은 내용은 6시간에 한 번만."""
+    """텔레그램으로 알릴 점: 오류·차단·명부 상태·기록 용량(1GB 넘을 때마다). 같은 내용이 계속되면 1시간마다."""
     path = os.path.join(ow.DATA_DIR, "alerts.json")
     try:
         with open(path, encoding="utf-8") as f:
