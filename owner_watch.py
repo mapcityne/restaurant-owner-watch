@@ -202,7 +202,7 @@ def http_get_json(url, timeout=60):
 
 def fetch_changes(api_key, since_yyyymmdd):
     """since 이후의 음식점 인허가 변경 전체(모든 변경구분)를 가져온다."""
-    rows, start, size = [], 1, 1000
+    rows, start, size, total = [], 1, 1000, 0
     while True:
         end = start + size - 1
         url = "%s/%s/%s/json/%d/%d/CHNG_DT=%s" % (
@@ -221,6 +221,15 @@ def fetch_changes(api_key, since_yyyymmdd):
             break
         start = end + 1
         time.sleep(0.3)
+    # 점검용 기록(추가 요청 없음): 정부가 알려 준 전체 건수와 실제 받은 건수, 날짜별 건수
+    # 받은 건수가 3000에서 멈추는 일이 있어 잘리는지 확인하려는 것
+    by_day = {}
+    for r in rows:
+        by_day[r.get("CHNG_DT") or "?"] = by_day.get(r.get("CHNG_DT") or "?", 0) + 1
+    order = [r.get("CHNG_DT") for r in rows[:1] + rows[-1:]]
+    log("변경 목록: 전체 %s건 중 %d건 받음%s, 첫·끝 변경일 %s, 날짜별 %s" % (
+        total if rows else 0, len(rows), " (잘림!)" if rows and total > len(rows) else "",
+        order, json.dumps(dict(sorted(by_day.items())), ensure_ascii=False)))
     return rows
 
 
