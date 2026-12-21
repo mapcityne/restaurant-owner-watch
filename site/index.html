@@ -160,6 +160,11 @@ main{max-width:1500px}
 .side #note{margin-top:12px;font-size:11.5px}
 .content{min-width:0}
 .faq{margin-bottom:14px}
+.news summary:before{content:none}
+.news .nd{flex:none;font-size:12px;font-weight:700;color:var(--acc);background:var(--soft);border:1px solid #bbf7d0;border-radius:999px;padding:1px 8px}
+.nnew{display:inline-block;margin-left:6px;font-size:10px;font-weight:800;color:#fff;background:#dc2626;border-radius:4px;padding:1px 5px;vertical-align:2px}.nnew[hidden]{display:none}
+.news ul{margin:0 0 10px 0;padding-left:18px;color:#44403c;line-height:1.75;font-size:13.5px}.news ul b{color:var(--ink)}
+.news .nk{margin:0 0 14px;padding:8px 12px;background:var(--soft);border-radius:6px;font-size:13.5px;font-weight:600;color:var(--acc2)}
 .faq .qs{display:grid;grid-template-columns:1fr 1fr}
 .faq .qs details{border-bottom:1px solid var(--line)}
 .faq .qs details:nth-child(odd){border-right:1px solid var(--line)}
@@ -219,12 +224,20 @@ select{border:1px solid var(--line);border-radius:4px;padding:8px 10px;font:inhe
 </div>
 <section class="faq open" id="faq"><h2>자료 안내<button type="button" id="faqClose">접기</button></h2>
 <div class="qs"><details><summary>아래 목록은 무엇인가요?</summary><p><b>인허가번호는 그대로인데 대표자(사장님)가 바뀐 음식점</b>만 모은 목록이에요. 가게를 넘겨받는 영업자 지위승계가 여기에 해당해요. 새로 문을 연 가게는 들어가지 않아요.</p></details>
-<details><summary>어떻게 찾나요?</summary><p>1) 정부 공개 자료(식품안전나라 인허가 변경 목록)를 통째로 받아 <b>대표자가 바뀐 가게</b>를 전국에서 골라요. 이 단계에서 빠지는 가게는 없어요.<br>2) 정부 자료에는 이름이 비어 있어서, 처음 보는 가게만 식품안전나라 사이트에 <b>지금 대표자 이름</b>을 물어봐요. 한 번 확인한 가게는 다시 묻지 않아요.</p></details>
+<details><summary>어떻게 찾나요?</summary><p>1) 정부 공개 자료(식품안전나라 인허가 변경 목록)를 통째로 받아 <b>대표자가 바뀐 가게</b>를 전국에서 골라요. 이 단계에서 빠지는 가게는 없어요.<br>2) 정부 자료에는 이름이 비어 있어서, 처음 보는 가게만 식품안전나라 사이트에 <b>지금 대표자 이름</b>을 물어봐요. 사이트에 새 이름이 늦게 반영될 때가 있어서, <b>다음 날 한 번 더</b> 확인해 고쳐요.</p></details>
 <details><summary>얼마나 자주 새로 바뀌나요?</summary><p><b>30분마다 자동</b>으로 새 자료를 받아요. <span class="muted">(받은 뒤 화면 반영까지 10분 안쪽)</span> 화면 위 <b>마지막 갱신</b>이 자료를 받은 시각이고, <b>모두의 점빵</b> 제목을 누르면 그 자리에서 최신 자료로 바뀌어요.</p></details>
-<details><summary>"확인 중"은 왜 뜨나요?</summary><p>아직 사이트에 이름을 물어보지 않은 가게예요. 사이트가 너무 잦은 조회를 막기 때문에 <b>한 번에 60곳씩</b>, 기본 지역(대구)부터 확인해요. 처음엔 1주 치가 밀려 있어 다른 지역은 시간이 걸리고, 그 뒤로는 매일 새로 바뀐 가게만 확인해서 금방 채워져요.</p></details>
+<details><summary>"확인 중"은 왜 뜨나요?</summary><p>아직 사이트에 이름을 물어보지 않은 가게예요. 사이트가 너무 잦은 조회를 막기 때문에 <b>30분마다 60곳씩</b>, 기본 지역(대구)부터 확인해요. 정부 자료는 몇 시간씩 모였다가 한꺼번에 들어와서, 많이 들어온 날엔 다른 지역은 몇 시간 걸릴 수 있어요.</p></details>
 <details><summary>변경일과 "예정" 표시는 무엇인가요?</summary><p>변경일은 정부에 대표자 변경이 등록된 날이에요. 달력에서 <b>진하게 보이는 날만</b> 자료가 있어요. </p><p><b>예정도 대표자가 바뀌는 건</b>이에요. 다른 점은 변경일이 아직 오지 않았다는 것뿐이에요. 구청이 오늘 접수했더라도 "1월 5일부터 새 대표자"처럼 적어 두면 변경일이 미래 날짜로 들어오고, 그래서 "예정"이 붙어요.</p><p>예정 건의 대표자 이름은 지금 사이트에서 확인한 이름이라 <b>아직 옛 사장님일 수도</b> 있어요. 그래서 "예정일 지나면 다시 확인"이라고 적어 두고, 그 날이 지나면 이름을 다시 확인해요. 예정 건은 기본으로 숨겨 두었고, 왼쪽 <b>예정 건도 보기</b>를 켜면 함께 보여요.</p></details>
-<details><summary>기존 대표자는 왜 비어 있나요?</summary><p>바뀌기 전 사장님 이름은 어디에도 공개되지 않아요. 그래서 이 프로그램이 <b>전에 직접 확인해 둔 가게만</b> 기존 이름이 나와요.</p></details>
-<details><summary>숫자가 왜 바뀌나요?</summary><p>새 자료가 들어오거나 지역·날짜·체크 조건을 바꾸면 달라져요. 정부 자료는 최근 7일 것까지만 받을 수 있어서 처음엔 1주 치로 시작하고, 이후로는 계속 쌓여요.</p></details></div>
+<details><summary>기존 대표자는 왜 비어 있나요?</summary><p>바뀌기 전 사장님 이름은 어디에도 공개되지 않아요. 그래서 이 프로그램이 <b>전에 직접 확인해 둔 가게만</b> 기존 이름이 나와요. 대구는 12월 18일에 받아 둔 이름이 있고, 다른 지역은 전국 가게 이름을 조금씩 받아 두는 중이라 점점 채워져요. 사이트에 새 이름이 늦게 반영된 가게는 처음엔 비어 있다가 다음 날 다시 확인하면서 채워질 수 있어요.</p></details>
+<details><summary>숫자가 왜 바뀌나요?</summary><p>새 자료가 들어오거나 지역·날짜·체크 조건을 바꾸면 달라져요. 정부 자료는 최근 7일 것까지만 받을 수 있어서 처음엔 1주 치로 시작하고, 이후로는 계속 쌓여요. 이름을 다음 날 다시 확인하면서 기존·변경 대표자가 고쳐지기도 해요.</p></details></div>
+</section>
+<!-- 업데이트 소식: 새 소식은 맨 위에 <details data-id="YYYYMMDD">로 추가 -->
+<section class="faq news open" id="news"><h2><span>업데이트 소식 <span class="nnew" hidden>NEW</span></span><button type="button" id="newsClose">접기</button></h2>
+<div class="nl"><details data-id="20261221"><summary><span class="nd">12.21</span>빠졌던 변경 건이 더 보이고, 일부 이름이 고쳐져요<span class="nnew" hidden>NEW</span></summary>
+<ul><li><b>건수가 늘 수 있어요.</b> 정부 자료가 일부 잘려 빠졌던 가게가 새로 보이고, 변경 목록을 하루치 더(7일 전까지) 받아요.</li>
+<li><b>이름이 고쳐질 수 있어요.</b> 새 이름이 늦게 반영되던 가게는 다음 날 다시 확인해 '변경 대표자'가 새 사장으로 고쳐지고, 주인이 여러 번 바뀐 가게는 '기존 대표자'가 바로 전 사장으로 고쳐져요.</li>
+<li><b>보이는 방식</b>: 대표자가 여러 명이면 '박*해 외 1명'으로 보여요(엑셀도 같아요). '마지막 갱신'에서 시각을 고르면 표 위에 안내 한 줄이 떠요.</li></ul>
+<p class="nk">전에 받은 엑셀과 건수·이름이 다를 수 있으니, 엑셀은 다시 받아 주세요.</p></details></div>
 </section>
 <div class="updnote" id="updNote" hidden></div>
 <div class="bar"><div>총 <strong id="tot">0</strong>건이 검색되었습니다</div><span class="bar-r"><label class="ps">한 번에 <select id="pgSize"><option value="10">10개</option><option value="50">50개</option><option value="100">100개</option><option value="0">전체</option></select> 보기</label><button type="button" id="btnCsv" class="csv">엑셀 받기</button></span></div>
@@ -388,6 +401,15 @@ $('brand').onclick=e=>{e.preventDefault();LOG('refresh','제목 눌러 새로 �
 const faqT=o=>{const f=$('faq');const v=o===undefined?!f.classList.contains('open'):o;f.classList.toggle('open',v);$('faqClose').textContent=v?'접기':'펼치기';try{localStorage.setItem('ow_faq',v?'1':'0')}catch(e){}};
 try{if(localStorage.getItem('ow_faq')==='0')faqT(false)}catch(e){}
 $('faqClose').onclick=()=>faqT();
+// 업데이트 소식: 이 기기에서 아직 안 본 소식은 펼쳐 두고 NEW 표시, 열어 보면 NEW가 사라짐
+{const n=$('news'),items=[...n.querySelectorAll('details[data-id]')];let seen='';try{seen=localStorage.getItem('ow_news_seen')||''}catch(e){}
+ const latest=items.reduce((m,d)=>d.dataset.id>m?d.dataset.id:m,'');
+ const paint=()=>{let any=false;items.forEach(d=>{const nw=d.dataset.id>seen;any=any||nw;d.querySelector('.nnew').hidden=!nw});n.querySelector('h2 .nnew').hidden=!any};
+ const markSeen=()=>{if(latest>seen){seen=latest;try{localStorage.setItem('ow_news_seen',seen)}catch(e){}paint()}};
+ items.forEach(d=>{if(d.dataset.id>seen)d.open=true;d.addEventListener('toggle',()=>{if(!d.open)markSeen()})});
+ const nT=o=>{const v=o===undefined?!n.classList.contains('open'):o;n.classList.toggle('open',v);$('newsClose').textContent=v?'접기':'펼치기';if(!v)markSeen();try{localStorage.setItem('ow_news',v?'1':'0')}catch(e){}};
+ try{if(localStorage.getItem('ow_news')==='0'&&!(latest>seen))nT(false)}catch(e){}
+ $('newsClose').onclick=()=>nT();paint();}
 $('pgSize').addEventListener('change',()=>draw());$('pager').addEventListener('click',e=>{const b=e.target.closest('button[data-p]');if(!b||b.disabled)return;PG=+b.dataset.p;draw(true);document.querySelector('.bar').scrollIntoView({behavior:'smooth'})});
 $('btnOut').onclick=()=>{LOG('logout','나가기');LOG.flush&&LOG.flush();try{localStorage.removeItem('ow_pw')}catch(e){};location.reload()};
 $('btnCsv').onclick=()=>{
