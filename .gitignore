@@ -6,3 +6,4 @@ __pycache__/
 state/
 site/data.enc.json
 site/log-config.js
+kakao/
