@@ -44,6 +44,7 @@ label.ck input{width:19px;height:19px;margin:0;accent-color:var(--acc);cursor:po
 label.ck:has(input:checked){border-color:var(--acc);background:var(--soft);color:var(--acc2);font-weight:600}
 .bar{display:flex;justify-content:space-between;align-items:end;margin:6px 0 8px;font-size:14px;color:var(--sub)}
 .bar strong{color:var(--ink);font-size:16px}
+.updnote{margin:8px 0 4px;padding:8px 12px;border:1px solid var(--acc);border-radius:8px;background:var(--soft);font-size:13px;color:var(--ink)}.updnote button{margin-left:8px;padding:2px 10px;font-size:12px;border:1px solid var(--acc);border-radius:6px;background:#fff;color:var(--acc);cursor:pointer;font-weight:600}
 .scroll{overflow-x:auto;border-top:2px solid var(--acc);background:var(--paper)}
 table{width:100%;border-collapse:collapse;min-width:980px}
 th,td{border-bottom:1px solid var(--line);padding:11px 8px;text-align:center;vertical-align:middle}
@@ -225,6 +226,7 @@ select{border:1px solid var(--line);border-radius:4px;padding:8px 10px;font:inhe
 <details><summary>기존 대표자는 왜 비어 있나요?</summary><p>바뀌기 전 사장님 이름은 어디에도 공개되지 않아요. 그래서 이 프로그램이 <b>전에 직접 확인해 둔 가게만</b> 기존 이름이 나와요.</p></details>
 <details><summary>숫자가 왜 바뀌나요?</summary><p>새 자료가 들어오거나 지역·날짜·체크 조건을 바꾸면 달라져요. 정부 자료는 최근 7일 것까지만 받을 수 있어서 처음엔 1주 치로 시작하고, 이후로는 계속 쌓여요.</p></details></div>
 </section>
+<div class="updnote" id="updNote" hidden></div>
 <div class="bar"><div>총 <strong id="tot">0</strong>건이 검색되었습니다</div><span class="bar-r"><label class="ps">한 번에 <select id="pgSize"><option value="10">10개</option><option value="50">50개</option><option value="100">100개</option><option value="0">전체</option></select> 보기</label><button type="button" id="btnCsv" class="csv">엑셀 받기</button></span></div>
 <div class="scroll"><table id="tbl"><thead><tr><th>번호</th><th>인허가번호</th><th>업체명</th><th>업종</th>
 <th class="pv">기존 대표자</th><th>변경 대표자</th><th>소재지</th><th>인허가기관</th><th>영업상태</th><th>변경일</th></tr></thead>
@@ -302,6 +304,9 @@ let PG=0;
 function draw(keep){
   if(keep!==true)PG=0;
   const rows=filtered();
+  {const up=$('upd').value,nb=$('updNote');nb.hidden=!up;
+   if(up){nb.innerHTML='지금은 <b>'+esc(up)+'</b> 갱신에 새로 들어온 가게만 보여요(변경일 조건은 적용 안 됨).<button type="button" id="updAll">전체 보기</button>';
+    $('updAll').onclick=()=>{$('upd').value='';draw()}}}
   $('sCount').textContent=rows.length.toLocaleString();$('tot').textContent=rows.length.toLocaleString();
   $('sCyc').textContent='30분마다 자동';
   {const ds=DATA.rows.map(r=>r.chng_dt).filter(Boolean).sort();
