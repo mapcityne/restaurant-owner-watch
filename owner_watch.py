@@ -177,6 +177,8 @@ def db():
         con.execute("ALTER TABLE events ADD COLUMN instt TEXT")
     if "source" not in cols:
         con.execute("ALTER TABLE events ADD COLUMN source TEXT DEFAULT 'API'")
+    if "rechecked_at" not in cols:  # 다음 날 한 번 더 확인한 시각
+        con.execute("ALTER TABLE events ADD COLUMN rechecked_at TEXT")
     return con
 
 
@@ -217,7 +219,9 @@ def fetch_changes(api_key, since_yyyymmdd):
         part = data.get("row", []) or []
         rows.extend(part)
         total = int(data.get("total_count", "0") or 0)
-        if api_key == "sample" or not part or end >= total:
+        # 정부가 알려 주는 전체 건수(total_count)가 실제보다 적게 나올 때가 있어(12/21: 2737건이라는데 3000건 옴)
+        # 전체 건수는 믿지 않고, 한 쪽이 1000건 꽉 차 있으면 다음 쪽을 계속 받음(최대 20쪽)
+        if api_key == "sample" or len(part) < size or start > 19 * size:
             break
         start = end + 1
         time.sleep(0.3)
@@ -228,7 +232,7 @@ def fetch_changes(api_key, since_yyyymmdd):
         by_day[r.get("CHNG_DT") or "?"] = by_day.get(r.get("CHNG_DT") or "?", 0) + 1
     order = [r.get("CHNG_DT") for r in rows[:1] + rows[-1:]]
     log("변경 목록: 전체 %s건 중 %d건 받음%s, 첫·끝 변경일 %s, 날짜별 %s" % (
-        total if rows else 0, len(rows), " (잘림!)" if rows and total > len(rows) else "",
+        total if rows else 0, len(rows), " (전체 건수가 실제와 다름)" if rows and total != len(rows) else "",
         order, json.dumps(dict(sorted(by_day.items())), ensure_ascii=False)))
     return rows
 
@@ -603,8 +607,45 @@ def poll_once(cfg, verbose=False):
         # 내가 고른 지역부터 먼저, 한 번에 너무 오래 걸리지 않게 개수 제한
         mine = set(cfg.get("regions") or [])
         todo = sorted(todo, key=lambda e: 0 if (not mine or region_of(e["addr"]) in mine) else 1)
-        todo = todo[:min(MAX_LOOKUPS, int(cfg.get("lookups_per_poll", MAX_LOOKUPS)))]
+        cap = min(MAX_LOOKUPS, int(cfg.get("lookups_per_poll", MAX_LOOKUPS)))
+        todo = todo[:cap]
+        # 다음 날 한 번 더 확인: 처음 확인 때 비교할 기존 이름이 없었던 건은
+        # 식품안전나라 이름이 아직 옛 사장일 수 있어서, 20시간 뒤 한 번 더 조회(남는 칸만, 한도 그대로)
+        again = []
+        if len(todo) < cap:
+            old_t = (dt.datetime.now() - dt.timedelta(hours=20)).strftime("%Y-%m-%d %H:%M:%S")
+            again = con.execute(
+                "SELECT lcns_no, chng_dt, owner_prev, owner_now, addr FROM events "
+                "WHERE checked_at IS NOT NULL AND checked_at <= ? AND rechecked_at IS NULL AND owner_now IS NOT NULL "
+                "AND chng_dt >= ? AND chng_dt <= ? ORDER BY chng_dt DESC",
+                (old_t, since, dt.date.today().strftime("%Y%m%d"))).fetchall()
+            again = sorted(again, key=lambda e: 0 if (not mine or region_of(e["addr"]) in mine) else 1)
+            again = again[:cap - len(todo)]
         site = SiteClient()
+        for e in again:
+            try:
+                info = site.lookup(e["lcns_no"])
+            except Exception as ex:
+                STATE["last_error"] = "사이트 조회 실패: %s" % ex
+                log(STATE["last_error"])
+                todo = []
+                break
+            if info and info["owner"] and info["owner"] != e["owner_now"]:
+                # 처음 적은 이름이 옛 사장이었음 → 그 이름을 기존 대표자로, 지금 이름을 변경 대표자로 고침
+                prev = e["owner_prev"] or ""
+                if not prev or prev == info["owner"]:
+                    prev = e["owner_now"]
+                con.execute("UPDATE events SET owner_now=?, owner_prev=?, status=?, instt=?, rechecked_at=? "
+                            "WHERE lcns_no=? AND chng_dt=?",
+                            (info["owner"], prev, info["status"], info.get("instt", ""), now, e["lcns_no"], e["chng_dt"]))
+                remember_owner(con, e["lcns_no"], info["owner"], info["status"], now)
+                log("다시 확인해 이름 고침:", e["lcns_no"], e["owner_now"], "→", info["owner"])
+            else:
+                con.execute("UPDATE events SET rechecked_at=? WHERE lcns_no=? AND chng_dt=?",
+                            (now, e["lcns_no"], e["chng_dt"]))
+            con.commit()
+            checked += 1
+            time.sleep(site_delay(cfg))
         for e in todo:
             try:
                 info = site.lookup(e["lcns_no"])
