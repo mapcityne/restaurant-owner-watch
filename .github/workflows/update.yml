@@ -16,12 +16,12 @@ permissions:
   pages: write
   id-token: write
 
-concurrency:
-  group: update
-  cancel-in-progress: false
-
 jobs:
   update:
+    # 조회·배포 단계만 한 줄로 세움 (다음 실행을 기다리며 쉬는 동안에도 '화면만 반영'은 바로 돌 수 있게)
+    concurrency:
+      group: update
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     timeout-minutes: 30
     environment:
@@ -78,7 +78,8 @@ jobs:
   # GitHub 예약 실행(cron)이 잘 안 돌아서, 실행이 끝나면 잠시 쉬었다가 다음 실행을 직접 부름
   next:
     needs: update
-    if: ${{ !cancelled() }}
+    # '화면만 반영'으로 손으로 돌린 실행은 다음 실행을 부르지 않음 (부르면 자동 실행이 두 줄로 늘어남)
+    if: ${{ !cancelled() && !inputs.quick }}
     runs-on: ubuntu-latest
     timeout-minutes: 70
     steps:
