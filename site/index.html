@@ -247,7 +247,7 @@ body.closed .clhd{display:block}body.closed :is(#faq,#news,#prog,.stat.sm,.full-
 <div class="bubble l">우리 동네 가게<br>주인이 바뀌었나<br>늘 궁금했는데</div><div class="bubble r">인허가번호로<br>바로 찾아 주니<br>정말 편하네요!</div>
 <div class="bd"><h2>음식점 <em>대표자 변경</em> 조회</h2><span class="tag">지위승계 한눈에 보기</span><dl class="rows">
 <dt>주요 기능</dt><dd><mark>대표자만 바뀐 음식점</mark> 모아 보기</dd>
-<dt>갱신 주기</dt><dd><b>30분마다 자동</b></dd>
+<dt>갱신 주기</dt><dd><b>낮 30분·밤 2시간마다</b></dd>
 <dt>자료 출처</dt><dd>식품안전나라 공공데이터</dd>
 <dt>이용 방법</dt><dd>지역·업종·변경일로 찾기</dd></dl>
 </div>
@@ -288,15 +288,18 @@ body.closed .clhd{display:block}body.closed :is(#faq,#news,#prog,.stat.sm,.full-
 <section class="faq" id="faq"><h2>자료 안내<button type="button" id="faqClose">펼치기</button></h2>
 <div class="qs"><details><summary>아래 목록은 무엇인가요?</summary><p><b>인허가번호는 그대로인데 대표자(사장님)가 바뀐 음식점</b>만 모은 목록이에요. 가게를 넘겨받는 영업자 지위승계가 여기에 해당해요. 새로 문을 연 가게는 들어가지 않아요. 정부 자료는 최근 7일 것까지 받을 수 있고, 받은 건 계속 쌓여요.</p></details>
 <details><summary>어떻게 찾나요?</summary><p>1) 정부 공개 자료(식품안전나라 인허가 변경 목록)에서 <b>대표자가 바뀐 가게</b>를 전국에서 골라요.<br>2) 정부 자료에는 이름이 없어서 식품안전나라 사이트에 <b>지금 대표자 이름</b>을 물어봐요. 새 이름이 늦게 반영될 때가 있어 <b>다음 날 한 번 더</b> 확인해 고쳐요.</p></details>
-<details><summary>얼마나 자주 새로 바뀌나요?</summary><p><b>30분마다 자동</b>으로 새 자료를 받아요. 화면 위 <b>마지막 갱신</b> 맨 위 줄이 마지막으로 확인한 시각이에요. 그 아래 목록에는 <b>새로 들어온 가게가 있었던 시각만</b> 남고, 새 가게가 없던 확인은 목록에 나오지 않아요. 정부 자료는 몇 시간씩 모였다가 한꺼번에 들어오기도 해요. <b>모두의 점빵</b> 제목을 누르면 최신 자료와 화면으로 바뀌어요.</p></details>
-<details><summary>"확인 중"은 왜 뜨나요?</summary><p>아직 이름을 물어보지 않은 가게예요. 사이트가 잦은 조회를 막아서 <b>30분마다 60곳씩</b>, 대구부터 확인해요. 자료가 한꺼번에 많이 들어온 날엔 다른 지역은 몇 시간 걸릴 수 있어요.</p></details>
+<details><summary>얼마나 자주 새로 바뀌나요?</summary><p>낮에는 <b>30분마다</b>, 저녁 8시부터 새벽 6시까지는 <b>2시간마다</b> 자동으로 새 자료를 받아요. 화면 위 <b>마지막 갱신</b> 맨 위 줄이 마지막으로 확인한 시각이에요. 그 아래 목록에는 <b>새로 들어온 가게가 있었던 시각만</b> 남고, 새 가게가 없던 확인은 목록에 나오지 않아요. 정부 자료는 몇 시간씩 모였다가 한꺼번에 들어오기도 해요. <b>모두의 점빵</b> 제목을 누르면 최신 자료와 화면으로 바뀌어요.</p></details>
+<details><summary>"확인 중"은 왜 뜨나요?</summary><p>아직 이름을 물어보지 않은 가게예요. 사이트가 잦은 조회를 막아서 <b>한 번 갱신할 때 60곳씩</b>, 대구부터 확인해요. 자료가 한꺼번에 많이 들어온 날엔 다른 지역은 몇 시간 걸릴 수 있어요.</p></details>
 <details><summary>"예정" 표시는 무엇인가요?</summary><p>변경일이 아직 오지 않은 대표자 변경이에요(예: 구청이 "1월 5일부터 새 대표자"로 등록). 그날 전엔 이름이 <b>아직 옛 사장님일 수 있어</b> 그날이 지나면 다시 확인해요. 기본으로 숨겨 두었고, 왼쪽 <b>예정 건도 보기</b>를 켜면 보여요.</p></details>
 <details><summary>기존 대표자는 왜 비어 있나요?</summary><p>바뀌기 전 사장님 이름은 어디에도 공개되지 않아서, 이 프로그램이 <b>전에 확인해 둔 가게만</b> 나와요. 대구는 12월 18일에 받아 둔 이름이 있고, 다른 지역은 전국 가게 이름을 조금씩 받아 두는 중이라 점점 채워져요. 다만 <b>자료를 받아 둔 때 기준</b>이라, 그 뒤에 주인이 또 바뀌었으면 실제와 다를 수 있어요.</p></details></div>
 <p class="warn">※ 기존 대표자는 자료를 받아 둔 때 기준이라 틀릴 때가 꽤 있어요. 웬만하면 조건의 '대표자'에서 <u>기존 대표자 함께 보기</u>, <u>기존 대표자 확인된 가게만</u> 체크를 끄고 보세요.</p>
 </section>
 <!-- 업데이트 소식: 고칠 때마다 새 <details data-id="YYYYMMDD-번호">를 맨 위에 따로 추가(같은 날도 따로) -->
 <section class="faq news open" id="news"><h2><span>업데이트 소식 <span class="nnew" hidden>NEW</span></span><button type="button" id="newsClose">접기</button></h2>
-<div class="nl"><details data-id="20261222-28"><summary><span class="nd">12.22</span><span class="nt">엑셀에 '변경 이력' 칸이 생겼어요</span><span class="nnew" hidden>NEW</span></summary>
+<div class="nl"><details data-id="20261222-29"><summary><span class="nd">12.22</span><span class="nt">밤에는 2시간마다 새 자료를 받아요</span><span class="nnew" hidden>NEW</span></summary>
+<ul><li><b>저녁 8시부터 새벽 6시까지</b>는 2시간마다 갱신해요. 낮에는 그대로 30분마다예요.</li></ul>
+<div class="ncaut"><b>⚠ 주의</b><ul><li>밤에 들어온 가게는 <b>최대 2시간쯤 늦게</b> 보일 수 있어요. 빠지는 가게는 없어요.</li><li>밤에는 <b>"확인 중"</b>인 대표자 이름도 더 천천히 채워져요.</li></ul></div></details>
+<details data-id="20261222-28"><summary><span class="nd">12.22</span><span class="nt">엑셀에 '변경 이력' 칸이 생겼어요</span><span class="nnew" hidden>NEW</span></summary>
 <ul><li>두 번 이상 바뀐 가게는 엑셀 맨 끝 <b>변경 이력</b> 칸에 날짜와 이름이 적혀요.</li></ul>
 <div class="ncaut"><b>⚠ 주의</b><ul><li>짧은 사이에 두 번 바뀐 가게는 <b>같은 이름</b>이 두 번 나올 수 있어요.</li></ul></div></details>
 <details data-id="20261222-27"><summary><span class="nd">12.22</span><span class="nt">폐업한 가게는 빠지고, 따로 볼 수 있어요</span><span class="nnew" hidden>NEW</span></summary>
@@ -518,7 +521,7 @@ function draw(keep){
    if(up){nb.innerHTML='지금은 <b>'+esc(up)+'</b> 갱신에 새로 들어온 가게만 보여요(변경일 조건은 적용 안 됨).<button type="button" id="updAll">전체 보기</button>';
     $('updAll').onclick=()=>{$('upd').value='';draw()}}}
   $('sCount').textContent=rows.length.toLocaleString();$('tot').textContent=rows.length.toLocaleString();
-  $('sCyc').textContent='30분마다 자동';
+  $('sCyc').textContent='낮 30분·밤 2시간마다 자동';
   {const ds=src().map(r=>r.chng_dt).filter(Boolean).sort();
    const t0=today().replace(/-/g,''),past=ds.filter(d=>d<=t0),fut=ds.filter(d=>d>t0);
    $('info').innerHTML='자료 범위: <b>'+(past.length?fmt(past[0])+' ~ '+fmt(past[past.length-1]):'-')+'</b> '+(CL?'폐업':'변경분')+(fut.length?' (+ 미리 등록된 <b>예정 '+fut.length.toLocaleString()+'건</b>)':'')}
