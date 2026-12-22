@@ -9,6 +9,7 @@
 // - /admin/reqs, /admin/req : 관리자가 의견을 보고 답변을 달거나 지움
 // - GET  /news        : 관리자가 삭제한 업데이트 소식 번호 목록 (사이트가 이 글들을 안 보여 줌)
 // - POST /admin/news  : 업데이트 소식 글 삭제·되살리기 (글 자체는 site/index.html에 있음)
+// - POST /admin/didname : 기기 번호에 이름 메모 달기 (IP가 바뀌어도 같은 기기를 알아보는 용도)
 // - 매일 새벽: 보관 기간(RETENTION_DAYS, 기본 180일) 지난 기록 자동 삭제
 
 const EVENTS = new Set(["visit", "login_ok", "login_fail", "auto_login", "logout", "refresh", "click",
@@ -111,6 +112,8 @@ async function init(db) {
     db.prepare("CREATE INDEX IF NOT EXISTS logs_ip ON logs(ip, ts)"),
     // 관리자가 IP에 붙여 둔 이름 메모 (예: 218.158.34.200 → 홍길동). 보관 기간과 상관없이 남아 있음
     db.prepare("CREATE TABLE IF NOT EXISTS ip_names (ip TEXT PRIMARY KEY, name TEXT NOT NULL, updated TEXT)"),
+    // 기기 번호(did: 첫 방문 때 브라우저에 저장한 무작위 번호)마다 기기 정보와 이름 메모. 정보는 보관 기간이 지나면 지우고 이름만 남김
+    db.prepare("CREATE TABLE IF NOT EXISTS devices (did TEXT PRIMARY KEY, name TEXT, info TEXT, seen TEXT)"),
     // 의견 게시판. priv=1은 비공개(글 비밀번호가 맞거나 관리자일 때만 내용이 보임. pwh='소금:해시'). status: a=답변 대기, w=검토 중, d=답변 완료
     db.prepare(`CREATE TABLE IF NOT EXISTS reqs (id INTEGER PRIMARY KEY AUTOINCREMENT, ts TEXT NOT NULL, ip TEXT, did TEXT,
       kind TEXT NOT NULL, body TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'a', reply TEXT, reply_ts TEXT,
@@ -122,6 +125,9 @@ async function init(db) {
     // 관리자가 삭제한 업데이트 소식 (id는 index.html의 data-id)
     db.prepare("CREATE TABLE IF NOT EXISTS news_hidden (id TEXT PRIMARY KEY, ts TEXT NOT NULL)"),
   ]);
+  // 12/22에 늘어난 칸: 통신사와 대략 지역 (둘 다 Cloudflare가 IP로 어림잡아 알려 주는 값)
+  const has = new Set((await db.prepare("PRAGMA table_info(logs)").all()).results.map(c => c.name));
+  for (const c of ["isp", "area"]) if (!has.has(c)) await db.prepare(`ALTER TABLE logs ADD COLUMN ${c} TEXT`).run().catch(e => { if (!/duplicate/i.test(String(e))) throw e; });
   ready = true;
 }
 
@@ -133,6 +139,13 @@ const PWK = /^[0-9a-f]{64}$/;
 // 한국 시간 'YYYY-MM-DD HH:MM:SS'
 const kst = (ms = Date.now()) => new Date(ms + 9 * 3600e3).toISOString().slice(0, 19).replace("T", " ");
 const cut = (v, n) => String(v ?? "").slice(0, n);
+const DID = /^[a-z0-9]{6,40}$/;
+// 사이트가 보낸 기기 정보(운영체제) 저장. 브라우저와 버전은 접속 기록의 ua에 이미 있음
+async function saveDevice(db, did, d) {
+  if (!d || typeof d !== "object" || typeof did !== "string" || !DID.test(did)) return;
+  const info = JSON.stringify({ os: cut(d.os, 30) });
+  await db.prepare("INSERT INTO devices (did, info, seen) VALUES (?,?,?) ON CONFLICT(did) DO UPDATE SET info=excluded.info, seen=excluded.seen").bind(did, info, kst()).run();
+}
 
 function allowed(env, origin) {
   const list = (env.ALLOWED_ORIGINS || "").split(",").map(s => s.trim()).filter(Boolean);
@@ -157,10 +170,32 @@ async function same(a, b) {
   return d === 0;
 }
 
+const AREA = { 11: "서울", 26: "부산", 27: "대구", 28: "인천", 29: "광주", 30: "대전", 31: "울산", 41: "경기", 42: "강원", 43: "충북", 44: "충남", 45: "전북", 46: "전남", 47: "경북", 48: "경남", 49: "제주", 50: "세종", 51: "강원", 52: "전북" };
+const ISP = [[/korea telecom|^kt\b/i, "KT"], [/sk ?telecom/i, "SK텔레콤"], [/sk ?broadband|hanaro/i, "SK브로드밴드"], [/^lg ?(u\+|uplus|powercomm|dacom|telecom)/i, "LG유플러스"]];
+const ispOf = cf => { const o = cf?.asOrganization || ""; return cut((ISP.find(([re]) => re.test(o)) || [0, o])[1], 60); };
+const areaOf = cf => cut((cf?.country === "KR" && AREA[cf.regionCode]) || cf?.region || cf?.city, 40);
 async function insert(env, req, ev, detail, extra = {}) {
-  await env.DB.prepare("INSERT INTO logs (ts, ip, country, did, sid, ev, detail, page, ua) VALUES (?,?,?,?,?,?,?,?,?)")
+  await env.DB.prepare("INSERT INTO logs (ts, ip, country, did, sid, ev, detail, page, ua, isp, area) VALUES (?,?,?,?,?,?,?,?,?,?,?)")
     .bind(kst(), req.headers.get("CF-Connecting-IP") || "", req.cf?.country || "", cut(extra.did, 40),
-      cut(extra.sid, 40), ev, cut(detail, 400), cut(extra.page, 60), cut(req.headers.get("User-Agent"), 300)).run();
+      cut(extra.sid, 40), ev, cut(detail, 400), cut(extra.page, 60), cut(req.headers.get("User-Agent"), 300), ispOf(req.cf), areaOf(req.cf)).run();
+}
+
+// 이름을 안 단 기기의 주인을 지난 이력으로 추정: ① 이름 메모가 있는 IP를 쓴 적이 있으면 그 이름(가장 많이 쓴 것)
+// ② 없으면, 이름을 단 기기와 같은 IP를 쓰고 기기 종류도 같으면 그 이름 (방문 기록을 지워 번호가 새로 생긴 경우)
+async function guessNames(db, names, devs) {
+  const { results } = await db.prepare("SELECT did, ip, MAX(ua) ua, COUNT(*) n FROM logs WHERE did<>'' AND ip<>'' GROUP BY did, ip").all();
+  const kind = ua => String(ua || "").replace(/[\d._]+/g, ""), byIp = {}, votes = {};
+  for (const r of results) if (devs[r.did]?.name) (byIp[r.ip] ||= []).push({ name: devs[r.did].name, kind: kind(r.ua) });
+  for (const r of results) {
+    if (devs[r.did]?.name) continue;
+    const v = votes[r.did] ||= { ip: {}, dev: {} };
+    if (names[r.ip]) v.ip[names[r.ip]] = (v.ip[names[r.ip]] || 0) + r.n;
+    else for (const name of new Set((byIp[r.ip] || []).filter(x => x.kind === kind(r.ua)).map(x => x.name))) v.dev[name] = (v.dev[name] || 0) + r.n;
+  }
+  for (const [did, v] of Object.entries(votes)) {
+    const by = Object.keys(v.ip).length ? "ip" : "dev", top = Object.entries(v[by]).sort((a, b) => b[1] - a[1]);
+    if (top.length) devs[did] = { ...devs[did], guess: top[0][0], why: { by, n: top[0][1], other: top.slice(1, 4).map(x => x[0]) } };
+  }
 }
 
 // 새 의견을 텔레그램으로 알림. 실패해도 의견은 게시판에 남아 있음
@@ -193,6 +228,7 @@ export default {
         if (!EVENTS.has(it.ev) || it.ev.startsWith("admin")) continue;
         await insert(env, req, it.ev, it.detail, body);
       }
+      await saveDevice(env.DB, body.did, body.dev);
       return json({ ok: true }, 200, h);
     }
 
@@ -251,7 +287,7 @@ export default {
       const salt = hex(crypto.getRandomValues(new Uint8Array(16)));
       const id = await env.DB.prepare("INSERT INTO reqs (ts, ip, did, kind, body, priv, pwh) VALUES (?,?,?,?,?,?,?) RETURNING id")
         .bind(kst(), ip, cut(b.did, 40), b.kind, body, priv, priv ? salt + ":" + await pwHash(salt, b.pwk) : null).first("id");
-      const name = await env.DB.prepare("SELECT name FROM ip_names WHERE ip=?").bind(ip).first("name");
+      const name = await env.DB.prepare("SELECT COALESCE((SELECT name FROM devices WHERE did=?), (SELECT name FROM ip_names WHERE ip=?)) name").bind(cut(b.did, 40), ip).first("name");
       if (files.length) await env.DB.batch(files.map(f => env.DB.prepare("UPDATE req_files SET req_id=? WHERE id=? AND req_id IS NULL").bind(id, f)));
       ctx.waitUntil(telegram(env, { id, kind: b.kind, body, name, priv, files: files.length }));
       return json({ ok: true, id }, 200, h);
@@ -280,12 +316,16 @@ export default {
         const to = cut(p.get("to") || kst().slice(0, 10), 10);
         const limit = Math.min(Math.max(+p.get("limit") || 5000, 1), 20000);
         const { results } = await env.DB.prepare(
-          "SELECT id, ts, ip, country, did, sid, ev, detail, page, ua FROM logs WHERE ts>=? AND ts<=? ORDER BY ts DESC, id DESC LIMIT ?")
+          "SELECT id, ts, ip, country, did, sid, ev, detail, page, ua, isp, area FROM logs WHERE ts>=? AND ts<=? ORDER BY ts DESC, id DESC LIMIT ?")
           .bind(from + " 00:00:00", to + " 23:59:59", limit).all();
         const names = {};
         (await env.DB.prepare("SELECT ip, name FROM ip_names").all()).results.forEach(r => { names[r.ip] = r.name; });
+        const devs = {};
+        (await env.DB.prepare("SELECT did, name, info FROM devices WHERE name IS NOT NULL OR seen>=?").bind(from + " 00:00:00").all()).results
+          .forEach(r => { devs[r.did] = { name: r.name || "", ...JSON.parse(r.info || "{}") }; });
+        await guessNames(env.DB, names, devs);
         await insert(env, req, "admin_view", `${from} ~ ${to} 조회`, { page: "admin", did: p.get("did") });
-        return json({ ok: true, from, to, retention: +(env.RETENTION_DAYS || 180), rows: results, names }, 200, h);
+        return json({ ok: true, from, to, retention: +(env.RETENTION_DAYS || 180), rows: results, names, devs }, 200, h);
       }
       // IP 이름 메모 저장 (name이 비어 있으면 메모 지움)
       if (url.pathname === "/admin/ipname" && req.method === "POST") {
@@ -298,8 +338,19 @@ export default {
         await insert(env, req, "admin_memo", name ? `${ip} → ${name}` : `${ip} 메모 지움`, { page: "admin", did: b.did });
         return json({ ok: true, ip, name }, 200, h);
       }
+      // 기기 이름 메모 저장 (name이 비어 있으면 메모 지움)
+      if (url.pathname === "/admin/didname" && req.method === "POST") {
+        const b = await req.json().catch(() => ({}));
+        const id = String(b.id ?? ""), name = cut(b.name, 30).trim();
+        if (!DID.test(id)) return json({ ok: false, error: "기기 번호가 맞지 않아요." }, 400, h);
+        if (name) await env.DB.prepare("INSERT INTO devices (did, name) VALUES (?,?) ON CONFLICT(did) DO UPDATE SET name=excluded.name").bind(id, name).run();
+        else await env.DB.prepare("UPDATE devices SET name=NULL WHERE did=?").bind(id).run();
+        const code = "기기 " + id.slice(0, 4).toUpperCase();
+        await insert(env, req, "admin_memo", name ? `${code} → ${name}` : `${code} 메모 지움`, { page: "admin", did: b.did });
+        return json({ ok: true }, 200, h);
+      }
       if (url.pathname === "/admin/reqs") {
-        const { results } = await env.DB.prepare("SELECT r.id, r.ts, r.ip, r.kind, r.body, r.status, r.reply, r.reply_ts, r.priv, n.name FROM reqs r LEFT JOIN ip_names n ON n.ip=r.ip ORDER BY r.id DESC LIMIT 300").all();
+        const { results } = await env.DB.prepare("SELECT r.id, r.ts, r.ip, r.kind, r.body, r.status, r.reply, r.reply_ts, r.priv, COALESCE(d.name, n.name) name FROM reqs r LEFT JOIN ip_names n ON n.ip=r.ip LEFT JOIN devices d ON d.did=r.did ORDER BY r.id DESC LIMIT 300").all();
         const files = (await env.DB.prepare("SELECT id, req_id, name, ext, size FROM req_files WHERE req_id IS NOT NULL ORDER BY rowid").all()).results;
         return json({ ok: true, rows: results.map(r => ({ ...r, files: files.filter(f => f.req_id === r.id) })) }, 200, h);
       }
@@ -356,6 +407,9 @@ export default {
     const days = +(env.RETENTION_DAYS || 180);
     const old = kst(Date.now() - days * 86400e3);
     await env.DB.prepare("DELETE FROM logs WHERE ts < ?").bind(old).run();
+    // 이름을 단 기기는 이름만 남기고, 나머지는 통째로 지움
+    await env.DB.prepare("DELETE FROM devices WHERE name IS NULL AND (seen IS NULL OR seen < ?)").bind(old).run();
+    await env.DB.prepare("UPDATE devices SET info=NULL, seen=NULL WHERE seen < ?").bind(old).run();
     // 첨부 파일은 보관 기간이 지나거나 올리다 만 채 하루가 지나면 지움
     await dropFiles(env.DB, "ts < ? OR (req_id IS NULL AND ts < ?)", old, kst(Date.now() - 86400e3));
     // 의견 글은 이력으로 남기고, 보관 기간이 지난 IP·기기 번호만 지움
