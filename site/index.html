@@ -220,7 +220,7 @@ header{padding:10px 14px 0;row-gap:4px}header .brand{flex:1 1 0;min-width:0;flex
 .ask .ks{grid-template-columns:auto auto auto}.ask .ks button{white-space:nowrap;font-size:13px}.bf button{padding:6px 9px;font-size:12.5px}
 .bl summary{grid-template-columns:auto 1fr auto;gap:7px 10px;padding:13px 14px}.bl .no{display:none}.bl .ti{grid-column:1/-1;grid-row:2;font-size:14.5px}.bl .dt{grid-row:1;grid-column:2;text-align:left}.bl .sc{grid-row:1;grid-column:3}.bl .bb{padding:0 14px 16px}}
 .cbtn em{font-style:normal}
-.nmore{display:block;width:100%;border:0;border-top:1px solid var(--line);border-radius:0 0 6px 6px;padding:11px;color:var(--acc2);font-size:13.5px;font-weight:600}.nmore:hover{background:var(--soft)}.faq:not(.open) .nmore,.nmore[hidden]{display:none}.news .nl details:last-child{border-bottom:0}
+.nmore{display:block;width:100%;border:0;border-top:1px solid var(--line);border-radius:0 0 6px 6px;padding:11px;color:var(--acc2);font-size:13.5px;font-weight:600}.nmore:hover{background:var(--soft)}.faq:not(.open) .nmore,.nmore[hidden]{display:none}.news .nl details:last-child{border-bottom:0}.news[hidden]{display:none}
 .nb summary{grid-template-columns:40px minmax(0,1fr) 84px}.nb .ti{display:flex;align-items:center;gap:8px}.nb details[open] .ti{color:var(--ink);font-weight:600}
 @media(max-width:640px){.nb summary{grid-template-columns:minmax(0,1fr) auto}.nb .ti{grid-column:1;grid-row:1}.nb .dt{grid-column:2;grid-row:1}.nav button{padding-left:2px;padding-right:2px}}
 </style></head><body>
@@ -513,21 +513,26 @@ try{if(localStorage.getItem('ow_faq')==='0')faqT(false)}catch(e){}
 $('faqClose').onclick=()=>faqT();
 // 업데이트 소식: 첫 화면엔 최근 3개만(맨 위 새 글만 펼침), 전체는 위쪽 '업데이트 소식' 게시판에. 글은 위 <details>에만 추가하면 됨
 // 최근 글 중 이 기기에서 안 본 글엔 NEW(펼쳐 본 글만, '접기'를 누르면 모두 사라짐. 저절로 펼친 새 글은 접으면 본 것으로 침)
-{const n=$('news'),all=[...n.querySelectorAll('details[data-id]')],items=all.slice(0,3);let seen='',read=[];try{seen=localStorage.getItem('ow_news_seen')||'';read=JSON.parse(localStorage.getItem('ow_news_read')||'[]')}catch(e){}
- const brd=all.map((d,i)=>{const c=document.createElement('details'),x=d.dataset.id;c.dataset.id=x;
-  c.innerHTML='<summary><span class="no">'+(all.length-i)+'</span><span class="ti"><span class="nt">'+d.querySelector('.nt').innerHTML+'</span><span class="nnew" hidden>NEW</span></span><span class="dt">'+x.slice(0,4)+'.'+x.slice(4,6)+'.'+x.slice(6,8)+'</span></summary><div class="bb"></div>';
-  [...d.children].slice(1).forEach(e=>c.lastChild.append(e.cloneNode(true)));return c});
- $('nbl').append(...brd);all.slice(3).forEach(d=>d.remove());$('newsMore').hidden=all.length<=3;
- const latest=items.reduce((m,d)=>d.dataset.id>m?d.dataset.id:m,''),newIds=new Set(items.map(d=>d.dataset.id));
- const isNew=d=>newIds.has(d.dataset.id)&&d.dataset.id>seen&&!read.includes(d.dataset.id);
+// 관리자 페이지에서 삭제한 글은 기록 서버(/news)가 알려 주면 뺌. 지난번 목록을 기억해 두었다가 먼저 적용
+{const n=$('news'),nl=n.querySelector('.nl'),src=[...nl.querySelectorAll('details[data-id]')];let seen='',read=[],hid=[],items=[],brd=[],top=null,latest='';
+ try{seen=localStorage.getItem('ow_news_seen')||'';read=JSON.parse(localStorage.getItem('ow_news_read')||'[]');hid=JSON.parse(localStorage.getItem('ow_news_hid')||'[]')}catch(e){}
+ const isNew=d=>items.some(x=>x.dataset.id===d.dataset.id)&&d.dataset.id>seen&&!read.includes(d.dataset.id);
  const paint=()=>{[...items,...brd].forEach(d=>{d.querySelector('.nnew').hidden=!isNew(d)});n.querySelector('h2 .nnew').hidden=!items.some(isNew)};
  const markSeen=()=>{if(latest>seen){seen=latest;read=[];try{localStorage.setItem('ow_news_seen',seen);localStorage.removeItem('ow_news_read')}catch(e){}paint()}};
- const top=items[0]&&isNew(items[0])?items[0]:null;if(top)top.open=true;
- [...items,...brd].forEach(d=>d.addEventListener('toggle',()=>{if(d.open===(d===top)||!isNew(d))return;read.push(d.dataset.id);
-  if(items.some(isNew)){try{localStorage.setItem('ow_news_read',JSON.stringify(read))}catch(e){}paint()}else markSeen()}));
+ const build=()=>{const all=src.filter(d=>!hid.includes(d.dataset.id)).map(d=>d.cloneNode(true));items=all.slice(0,3);
+  brd=all.map((d,i)=>{const c=document.createElement('details'),x=d.dataset.id;c.dataset.id=x;
+   c.innerHTML='<summary><span class="no">'+(all.length-i)+'</span><span class="ti"><span class="nt">'+d.querySelector('.nt').innerHTML+'</span><span class="nnew" hidden>NEW</span></span><span class="dt">'+x.slice(0,4)+'.'+x.slice(4,6)+'.'+x.slice(6,8)+'</span></summary><div class="bb"></div>';
+   [...d.children].slice(1).forEach(e=>c.lastChild.append(e.cloneNode(true)));return c});
+  nl.replaceChildren(...items);$('nbl').replaceChildren(...brd);if(!all.length)$('nbl').innerHTML='<div class="emp">아직 소식이 없어요.</div>';
+  $('newsMore').hidden=all.length<=3;n.hidden=!all.length;
+  latest=items.reduce((m,d)=>d.dataset.id>m?d.dataset.id:m,'');top=items[0]&&isNew(items[0])?items[0]:null;if(top)top.open=true;
+  [...items,...brd].forEach(d=>d.addEventListener('toggle',()=>{if(d.open===(d===top)||!isNew(d))return;read.push(d.dataset.id);
+   if(items.some(isNew)){try{localStorage.setItem('ow_news_read',JSON.stringify(read))}catch(e){}paint()}else markSeen()}));paint()};
  const nT=o=>{const v=o===undefined?!n.classList.contains('open'):o;n.classList.toggle('open',v);$('newsClose').textContent=v?'접기':'펼치기';if(!v)markSeen();try{localStorage.setItem('ow_news',v?'1':'0')}catch(e){}};
- try{if(localStorage.getItem('ow_news')==='0'&&!items.some(isNew))nT(false)}catch(e){}
- $('newsClose').onclick=()=>nT();paint();}
+ build();try{if(localStorage.getItem('ow_news')==='0'&&!items.some(isNew))nT(false)}catch(e){}
+ $('newsClose').onclick=()=>nT();
+ if(window.LOG_URL)fetch(window.LOG_URL+'/news').then(r=>r.json()).then(j=>{if(!j.ok||!Array.isArray(j.hidden)||j.hidden.join()===hid.join())return;
+  hid=j.hidden;try{localStorage.setItem('ow_news_hid',JSON.stringify(hid))}catch(e){}build()}).catch(()=>{})}
 $('pgSize').addEventListener('change',()=>draw());$('pager').addEventListener('click',e=>{const b=e.target.closest('button[data-p]');if(!b||b.disabled)return;PG=+b.dataset.p;draw(true);document.querySelector('.bar').scrollIntoView({behavior:'smooth'})});
 $('btnOut').onclick=()=>{LOG('logout','나가기');LOG.flush&&LOG.flush();try{localStorage.removeItem('ow_pw')}catch(e){};location.reload()};
 $('btnCsv').onclick=()=>{
