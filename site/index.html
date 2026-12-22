@@ -273,7 +273,7 @@ body.closed .clhd{display:block}body.closed :is(.hb .fbar,.stat.sm,.full-only,.q
  <div class="row"><label class="t">검색</label><input type="text" id="kw" autocomplete="off" placeholder="업체명·주소·인허가번호 (쉼표로 여러 개)" style="flex:1;min-width:220px"></div>
  <div class="row"><label class="t">업종</label><select id="ind" autocomplete="off"><option value="">전체 업종</option></select></div>
  <div class="row"><div class="qh"><label class="t" id="dtT">변경일</label><button type="button" class="q" aria-label="변경일 도움말" aria-expanded="false" data-h="정부에 대표자 변경이 등록된 날이에요. 달력에서 연두색 날은 지금 고른 조건에 맞는 가게가 있는 날이고, 오늘은 자료가 없어도 누를 수 있어요. 고른 날 이후 변경분이 나와요. 오늘 이후 날짜는 미리 등록된 변경 예정 건이에요.">?</button></div><input type="hidden" id="since"><div class="dp"><button type="button" id="dpBtn">-</button><div class="cal" id="cal"></div></div>
-  <label class="ck"><input type="checkbox" id="fut" autocomplete="off" checked> 예정 건도 보기</label></div>
+  <label class="ck"><input type="checkbox" id="fut" autocomplete="off"> 예정 건도 보기</label></div>
  <div class="row full-only"><div class="qh"><label class="t">대표자</label><button type="button" class="q" aria-label="대표자 도움말" aria-expanded="false" data-h="기존 대표자 이름은 이 사이트가 전에 확인해 둔 가게만 보여요. 처음엔 대부분 비어 있고 점점 채워져요.">?</button></div>
   <label class="ck"><input type="checkbox" id="showPrev" autocomplete="off"> 기존 대표자 함께 보기</label>
   <label class="ck"><input type="checkbox" id="onlyPrev" autocomplete="off"> 기존 대표자 확인된 가게만</label></div>
@@ -289,7 +289,7 @@ body.closed .clhd{display:block}body.closed :is(.hb .fbar,.stat.sm,.full-only,.q
 <details><summary>어떻게 찾나요?</summary><p>1) 정부 공개 자료(식품안전나라 인허가 변경 목록)에서 <b>대표자가 바뀐 가게</b>를 전국에서 골라요.<br>2) 정부 자료에는 이름이 없어서 식품안전나라 사이트에 <b>지금 대표자 이름</b>을 물어봐요. 새 이름이 늦게 반영될 때가 있어 <b>다음 날 한 번 더</b> 확인해 고쳐요.</p></details>
 <details><summary>얼마나 자주 새로 바뀌나요?</summary><p>낮에는 <b>30분마다</b>, 저녁 8시부터 새벽 6시까지는 <b>2시간마다</b> 자동으로 새 자료를 받아요. 화면 위 <b>마지막 갱신</b> 맨 위 줄이 마지막으로 확인한 시각이에요. 그 아래 목록에는 <b>새로 들어온 가게가 있었던 시각만</b> 남고, 새 가게가 없던 확인은 목록에 나오지 않아요. 정부 자료는 몇 시간씩 모였다가 한꺼번에 들어오기도 해요. <b>모두의 점빵</b> 제목을 누르면 최신 자료와 화면으로 바뀌어요.</p></details>
 <details><summary>"확인 중"은 왜 뜨나요?</summary><p>아직 이름을 물어보지 않은 가게예요. 사이트가 잦은 조회를 막아서 <b>한 번 갱신할 때 60곳씩</b>, 대구부터 확인해요. 자료가 한꺼번에 많이 들어온 날엔 다른 지역은 몇 시간 걸릴 수 있어요.</p></details>
-<details><summary>"예정" 표시는 무엇인가요?</summary><p>변경일이 아직 오지 않은 대표자 변경이에요(예: 구청이 "1월 5일부터 새 대표자"로 등록). 그날 전엔 이름이 <b>아직 옛 사장님일 수 있어</b> 그날이 지나면 다시 확인해요. 처음부터 함께 보이고, 왼쪽 <b>예정 건도 보기</b>를 끄면 빠져요.</p></details>
+<details><summary>"예정" 표시는 무엇인가요?</summary><p>변경일이 아직 오지 않은 대표자 변경이에요(예: 구청이 "1월 5일부터 새 대표자"로 등록). 그날 전엔 이름이 <b>아직 옛 사장님일 수 있어</b> 그날이 지나면 다시 확인해요. 기본으로 숨겨 두었고, 왼쪽 <b>예정 건도 보기</b>를 켜면 보여요.</p></details>
 <details><summary>기존 대표자는 왜 비어 있나요?</summary><p>바뀌기 전 사장님 이름은 어디에도 공개되지 않아서, 이 프로그램이 <b>전에 확인해 둔 가게만</b> 나와요. 대구는 12월 18일에 받아 둔 이름이 있고, 다른 지역은 전국 가게 이름을 조금씩 받아 두는 중이라 점점 채워져요. 다만 <b>자료를 받아 둔 때 기준</b>이라, 그 뒤에 주인이 또 바뀌었으면 실제와 다를 수 있어요.</p></details>
 <p class="warn">※ 기존 대표자는 자료를 받아 둔 때 기준이라 틀릴 때가 꽤 있어요. 웬만하면 조건의 '대표자'에서 <u>기존 대표자 함께 보기</u>, <u>기존 대표자 확인된 가게만</u> 체크를 끄고 보세요.</p></div>
 </section>
@@ -635,15 +635,15 @@ function chips(){
   if($('kw').value.trim())c("검색 '"+$('kw').value.trim()+"'",put('kw',''));
   if($('ind').value)c($('ind').value,put('ind',''));
   if($('since').value&&!$('upd').value)c($('dtT').textContent+' '+$('dpBtn').textContent,()=>setSince(''));
-  if(!CL&&!$('fut').checked)c('예정 건 빼고 보기',put('fut',true));
+  if(!CL&&$('fut').checked)c('예정 건도 보기',put('fut',false));
   if(!CL&&MODE==='full'&&$('onlyPrev').checked)c('기존 대표자 확인된 가게만',put('onlyPrev',false));
-  const same=!$('kw').value.trim()&&!$('ind').value&&!$('upd').value&&$('since').value===firstDay()&&(CL||$('fut').checked&&!$('onlyPrev').checked);
+  const same=!$('kw').value.trim()&&!$('ind').value&&!$('upd').value&&$('since').value===firstDay()&&(CL||!$('fut').checked&&!$('onlyPrev').checked);
   // 그대로면 다시 안 그림: 검색 칸에서 바로 칩을 누를 때 칩이 새로 그려져 누른 게 사라지는 일을 막음
   const h=FC.map((x,i)=>'<button type="button" data-i="'+i+'" title="눌러서 이 조건 풀기"><span>'+esc(x[0])+'</span><i aria-hidden="true">×</i></button>').join('')+(same?'':'<button type="button" class="rs" title="지역은 그대로 두고 나머지 조건을 처음 상태로">조건 초기화</button>');
   if(h!==FCH){FCH=h;$('fc').innerHTML=h}
 }
 $('fc').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.i)return FC[b.dataset.i][1]();
-  $('kw').value='';$('ind').value='';$('upd').value='';if(!CL){$('fut').checked=true;$('onlyPrev').checked=false}setSince(firstDay())};
+  $('kw').value='';$('ind').value='';$('upd').value='';if(!CL)$('fut').checked=$('onlyPrev').checked=false;setSince(firstDay())};
 let MARK=()=>{},PG=0;
 function draw(keep){
   if(keep!==true)PG=0;
@@ -677,7 +677,7 @@ function draw(keep){
     if(a>0)h+=btn(0,'1')+(a>1?'<span class="muted">…</span>':'');for(let p=a;p<z;p++)h+=btn(p,p+1,false,p===PG);
     if(z<pages)h+=(z<pages-1?'<span class="muted">…</span>':'')+btn(pages-1,pages);h+=btn(PG+1,'다음 ›',PG>=pages-1)}
    $('pager').innerHTML=h}
-  try{localStorage.setItem('ow_f',JSON.stringify({v:2,r:[...on],kw:$('kw').value,ind:$('ind').value,fut:$('fut').checked,sp:$('showPrev').checked,opv:$('onlyPrev').checked,m:$('multi').checked,n:$('pgSize').value}))}catch(e){}
+  try{localStorage.setItem('ow_f',JSON.stringify({v:3,r:[...on],kw:$('kw').value,ind:$('ind').value,fut:$('fut').checked,sp:$('showPrev').checked,opv:$('onlyPrev').checked,m:$('multi').checked,n:$('pgSize').value}))}catch(e){}
 }
 
 let CM=null;
@@ -702,7 +702,7 @@ function initCal(){
 function start(){
   $('login').style.display='none';$('app').style.display='block';
   let f={};try{f=JSON.parse(localStorage.getItem('ow_f')||'{}')}catch(e){}
-  if(f.v!==2)delete f.r,delete f.fut;// 12/23 기본값 변경(전국·예정 건도 보기): 예전에 저장된 값은 한 번만 버림
+  if(!f.v)delete f.r;if(f.v!==3)delete f.fut;// 기본값이 바뀌면(v2 전국, v3 예정 건 빼기) 예전에 저장된 값은 한 번만 버림
   on=new Set(f.r||[]);
   fillMenus();$('upd').addEventListener('change',draw);
   $('kw').value=f.kw||'';$('ind').value=f.ind||'';if($('ind').selectedIndex<0)$('ind').value='';{const t=today().replace(/-/g,'');const ds=DATA.rows.map(r=>r.chng_dt).filter(d=>d&&d<=t).sort();$('since').value=ds.length?fmt(ds[ds.length-1]):today()}
