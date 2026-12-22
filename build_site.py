@@ -32,7 +32,7 @@ def encrypt(obj, password, gz=False):
 
 
 GB = 1024 ** 3
-GONE_RUNS = 4  # 정부 목록에서 이만큼 연속(낮 약 2시간, 밤 약 8시간) 안 보이면 '취소 의심'
+GONE_RUNS = 4  # 정부 전체 목록(약 1시간마다, 밤 2시간마다)에서 이만큼 연속 안 보이면 '취소 의심'
 REPEAT_HOURS = 1  # 같은 내용이 계속되면 1시간마다 다시 알림
 
 
@@ -156,6 +156,30 @@ def plain(msg):
     return msg
 
 
+def take_unsent(rows, last, quick):
+    """아직 알리지 않은 새 가게. '화면만 반영'(quick) 회차가 먼저 받은 건은 이름을 확인하는 다음 회차에 알림."""
+    if not last:
+        return []
+    con = ow.db()
+    r = con.execute("SELECT v FROM meta WHERE k='notified_upto'").fetchone()
+    seen = [x.get("detected_at") or "" for x in rows]
+    upto = r["v"] if r else max([d for d in seen if d < last] or [""])
+    con.execute("INSERT OR REPLACE INTO meta VALUES('notified_upto', ?)", (upto if quick else last,))
+    con.commit()
+    con.close()
+    return [] if quick else [x for x in rows if x.get("is_new") and upto < (x.get("detected_at") or "") <= last]
+
+
+def next_mode():
+    """다음 회차를 언제 부를지(wait_next.py): names=바로 이어서 이름 확인, slow=천천히 이어서, retry=잠시 뒤, ''=평소."""
+    st = ow.STATE
+    if not st.get("names_left") or ow.blocked_until():
+        return ""
+    if not st.get("names_done"):
+        return "retry"  # 사이트가 답을 안 해 한 곳도 못 확인함
+    return "slow" if ow.slow_mode() else "names"
+
+
 def main():
     password = os.environ.get("APP_PASSWORD", "")
     if not password or not os.environ.get("FSK_API_KEY"):
@@ -179,7 +203,7 @@ def main():
     if not no_gov:
         log.append(ow.run_poll_safe())
         log.append(ow.closures_once(ow.load_config()))
-        if not quick:
+        if not quick and not ow.busy_now():
             log.extend(m for m in ow.extra_once(ow.load_config()) if "실패" in m)  # 평소 진행은 실행 기록에만 남음
     # 간편판: 기존 대표자 이름 확보용 전국 명부를 뒤에서 조금씩 채움(화면 목록엔 안 나옴)
     if os.environ.get("QUICK") != "1" and os.environ.get("SKIP_ROSTER") != "1" and ow.load_config().get("edition") == "simple":
@@ -243,12 +267,15 @@ def main():
     print("폐업한 가게 목록: %d곳 (%.0f KB)" % (len(closed), os.path.getsize(OUT_CLOSED) / 1024))
     # 이번 갱신에서 새로 들어온 건수 → 알림 단계(notify.py)로 넘김
     last = ow.STATE.get("last_poll") or ""
-    fresh = [r for r in rows if last and r.get("is_new") and (r.get("detected_at") or "") == last]
+    fresh = take_unsent(rows, last, quick)
     mine = [r for r in fresh if ow.region_of(r.get("addr")) in cfg["regions"]]
+    named = [r for r in fresh if r.get("owner_now")]
     gh_out = os.environ.get("GITHUB_OUTPUT")
     if gh_out:
         with open(gh_out, "a", encoding="utf-8") as f:
-            f.write("new_total=%d\nnew_mine=%d\nrun_at=%s\n" % (len(fresh), len(mine), last[:16]))
+            f.write("new_total=%d\nnew_mine=%d\nnew_named=%d\nrun_at=%s\n" % (len(fresh), len(mine), len(named), last[:16]))
+            f.write("burst=%s\nmode=%s\ntoday_seen=%s\n" % ("1" if ow.STATE.get("burst") else "", next_mode(),
+                                                            "" if ow.STATE.get("today_seen") is None else ow.STATE["today_seen"]))
     alerts = collect_alerts(log)
     if gh_out and alerts:
         with open(gh_out, "a", encoding="utf-8") as f:

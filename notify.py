@@ -35,6 +35,8 @@ def message():
     lines = ["새로 들어온 가게 %d건" % total]
     if mine != total:
         lines.append("그중 %s %d건" % (env("REGIONS") or "대구", mine))
+    if env("NEW_NAMED") and int(env("NEW_NAMED")) < total:
+        lines.append("사장 이름은 %d건 확인했고, 나머지는 이어서 채워요" % int(env("NEW_NAMED")))
     if env("RUN_AT"):
         lines.append("%s 갱신" % env("RUN_AT")[11:16])
     return "\n".join(lines)
