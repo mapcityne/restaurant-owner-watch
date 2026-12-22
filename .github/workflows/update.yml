@@ -2,7 +2,7 @@ name: 대표자 변경 조회 (간편판)
 
 on:
   schedule:
-    - cron: "7,37 * * * *"   # 예비용. 실제 주기는 맨 아래 next가 정함(낮 30분, 밤 2시간)
+    - cron: "7,37 * * * *"   # 예비용. 실제 주기는 맨 아래 next(wait_next.py)가 정함
   workflow_dispatch:
     inputs:
       quick:
@@ -40,6 +40,8 @@ jobs:
     timeout-minutes: 45
     outputs:
       retry: ${{ steps.net.outputs.retry }}
+      mode: ${{ steps.build.outputs.mode }}
+      today_seen: ${{ steps.build.outputs.today_seen }}
     environment:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url || steps.deploy1.outputs.page_url }}
@@ -89,7 +91,7 @@ jobs:
       # 하루치 원본과 주 1회 전체 백업을 암호화해 Releases에 올림. 어디까지 올렸는지 기록(state)에 적으므로 '기록 저장' 앞에 둠
       - name: 원본 보관과 백업
         id: archive
-        if: ${{ !cancelled() && steps.build.outcome == 'success' && !inputs.quick }}
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && !inputs.quick && steps.build.outputs.burst != '1' }}
         continue-on-error: true
         timeout-minutes: 10
         env:
@@ -139,6 +141,7 @@ jobs:
         env:
           NEW_TOTAL: ${{ steps.build.outputs.new_total }}
           NEW_MINE: ${{ steps.build.outputs.new_mine }}
+          NEW_NAMED: ${{ steps.build.outputs.new_named }}
           RUN_AT: ${{ steps.build.outputs.run_at }}
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
@@ -191,8 +194,13 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 150
     steps:
+      - uses: actions/checkout@v4
       - name: 쉬었다가 다음 실행 부르기
         env:
+          TZ: Asia/Seoul
+          FSK_API_KEY: ${{ secrets.FSK_API_KEY }}
+          MODE: ${{ needs.update.outputs.mode }}
+          TODAY_SEEN: ${{ needs.update.outputs.today_seen }}
           GH_TOKEN: ${{ github.token }}
           RETRY: ${{ needs.update.outputs.retry }}
           TRY: ${{ inputs.try || '0' }}
@@ -204,14 +212,6 @@ jobs:
             gh workflow run update.yml --repo "$GITHUB_REPOSITORY" --ref main -f try="$((TRY + 1))" -f fresh="$FRESH"
             exit 0
           fi
-          # 낮에는 18분 쉬고(조회 시간까지 더해 30분 남짓), 저녁 8시~새벽 6시(한국 시간)에는 다음 짝수 시 정각까지 쉼
-          # → 밤에는 저녁 8시·10시·12시, 새벽 2시·4시·6시에 돎
-          read -r H M < <(TZ=Asia/Seoul date '+%-H %-M')
-          WAIT=1080
-          if [ "$H" -ge 20 ] || [ "$H" -lt 6 ]; then
-            N=$(( ((2 - H % 2) * 60 - M) * 60 ))
-            if [ "$N" -gt "$WAIT" ]; then WAIT=$N; fi
-          fi
-          echo "지금 ${H}시 ${M}분, $((WAIT / 60))분 쉬었다가 다음 실행"
-          sleep "$WAIT"
+          # 얼마나 쉴지, 새 건이 몰리는 시간에 3분마다 보는 일은 wait_next.py가 함. 거기서 오류가 나도 체인은 이어 감
+          python3 wait_next.py || sleep 1080
           gh workflow run update.yml --repo "$GITHUB_REPOSITORY" --ref main

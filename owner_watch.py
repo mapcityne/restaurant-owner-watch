@@ -539,6 +539,15 @@ RECHECK_MAX = 3           # 의심 건 다시 확인 최대 횟수(20시간 뒤,
 MAX_LOOKUPS = 60          # 한 번 돌 때 가게 이름 확인 최대 개수
 MIN_ROSTER_HOURS = 24     # 명부 통째 받기는 하루 1번까지
 ROSTER_PAGE_DELAY = 8.0   # 명부 쪽(1000곳) 사이 간격(초)
+# 새 가게(이름을 아직 한 번도 안 물어본 건) 이름만 먼저 확인하는 '이름 먼저' 회차
+FIRST_LOOKUPS = 20        # 새 건이 들어온 첫 회차는 대구부터 20곳만 확인하고 바로 올림
+LOOKUP_DELAY = 4.0        # 이름 확인 사이 간격(초). 시·도만 찾게 해 답이 빨라진 만큼 더 쉼
+SLOW_LOOKUP_DELAY = 10.0  # 한 번이라도 제한당한 뒤의 간격
+SLOW_DAYS = 30            # 제한당한 뒤 이만큼은 천천히(회차당 20곳, 약 13분마다)
+FULL_LIST_MIN = 55        # 7일치 전체 목록은 이 간격(분)으로만. 사이에는 오늘치만 1번 보고 새 건이 있으면 전체를 받음
+# 정부가 새 건을 몰아 올리는 시간(12/18~22 기록: 낮 12:17~12:50, 저녁 18:40쯤). 이때는 3분마다 새 건을 봄(wait_next.py)
+WATCH_WINDOWS = (("12:10", "13:10"), ("18:20", "19:20"))
+QUIET_LEAD_MIN = 20       # 그 시간 직전부터는 오래 걸리는 일(명부·다시 확인)을 시작하지 않음
 BLOCK_WORDS = ("서비스 이용이 제한", "이용 제한은", "반복적인 동일기능 호출")
 
 
@@ -571,11 +580,39 @@ def mark_blocked(text):
         until = (dt.datetime.now() + dt.timedelta(hours=24)).strftime("%Y-%m-%d %H:%M:%S")
     con = db()
     con.execute("INSERT OR REPLACE INTO meta VALUES('blocked_until', ?)", (until,))
+    slow = (dt.datetime.now() + dt.timedelta(days=SLOW_DAYS)).strftime("%Y-%m-%d %H:%M:%S")
+    con.execute("INSERT OR REPLACE INTO meta VALUES('slow_until', ?)", (slow,))
     con.commit()
     con.close()
     STATE["last_error"] = "식품안전나라가 접속을 막았습니다(%s까지). 그때까지 사이트 조회를 쉽니다." % until
     log(STATE["last_error"])
     return until
+
+
+def slow_mode():
+    """제한당한 적이 있으면 SLOW_DAYS 동안 True (이름 확인을 천천히)."""
+    con = db()
+    r = con.execute("SELECT v FROM meta WHERE k='slow_until'").fetchone()
+    con.close()
+    return bool(r and r["v"] > dt.datetime.now().strftime("%Y-%m-%d %H:%M:%S"))
+
+
+def watch_window(now, lead_min=0):
+    """지금이 새 건이 몰리는 시간이면 (시작, 끝), 아니면 None. lead_min이면 그만큼 앞부터."""
+    for a, b in WATCH_WINDOWS:
+        t0, t1 = (now.replace(hour=int(x[:2]), minute=int(x[3:]), second=0, microsecond=0) for x in (a, b))
+        if t0 - dt.timedelta(minutes=lead_min) <= now < t1:
+            return t0, t1
+    return None
+
+
+def busy_now():
+    """명부·다시 확인처럼 오래 걸리는 일을 미뤄야 하는가."""
+    return bool(STATE.get("burst") or watch_window(dt.datetime.now(), QUIET_LEAD_MIN))
+
+
+def owner_keys(rows):
+    return {(r.get("LCNS_NO"), r.get("CHNG_DT")) for r in rows if is_owner_change(r)}
 
 
 # ---------------------------------------------------------------- 사이트(대표자 이름·영업상태)
@@ -638,10 +675,15 @@ class SiteClient:
             return int(data.get("totCnt") or 0) if cnt else (data.get("bsnList") or [])
         raise RuntimeError("사이트 조회 응답이 비어 있습니다(세션 문제 또는 차단).")
 
-    def lookup(self, lcns_no):
-        """인허가번호로 현재 대표자(마스킹)·영업상태 조회. 운영 → 휴/폐업 순서로 찾음. 없으면 None."""
-        for op in ("1", "2"):
-            for b in self.search(lcns_no=lcns_no, operating=op):
+    def lookup(self, lcns_no, addr=""):
+        """인허가번호로 현재 대표자(마스킹)·영업상태 조회. 운영 → 휴/폐업 순서로 찾음. 없으면 None.
+        주소의 시·도에서만 찾음(전국 조건은 9~14초, 시·도 하나는 2초 남짓: 12/22 시험). 거기 없으면 전국에서 한 번 더."""
+        sido = SIDO_CODE.get(region_of(addr))
+        plan = ([(sido, "1"), (sido, "2")] if sido else []) + [(SITE_SIDO, "1"), (SITE_SIDO, "2")]
+        for i, (sd, op) in enumerate(plan):
+            if i:
+                time.sleep(MIN_SITE_DELAY)
+            for b in self.search(sido=sd, lcns_no=lcns_no, operating=op):
                 if b.get("LCNS_NO") == lcns_no:
                     return {"owner": norm_owner(b.get("PRSDNT_NM")), "status": b.get("CLSBIZ_DVS_CD_NM") or "",
                             "bssh_nm": b.get("BSSH_NM") or "", "addr": b.get("SITE_ADDR") or "",
@@ -908,6 +950,9 @@ def addr_fill_once(cfg, max_pages=ADDR_PAGES_PER_RUN):
 
 
 def run_fill_safe():
+    if busy_now():
+        log("새 가게 이름이 먼저라 전국 명부는 다음에 받음")
+        return ""
     try:
         msg = roster_fill_once(load_config())
         return msg or newcomers_once(load_config()) or addr_fill_once(load_config())
@@ -918,6 +963,28 @@ def run_fill_safe():
 
 
 # ---------------------------------------------------------------- 감시 1회
+def nothing_new_today(key, today_s):
+    """전체 목록을 받은 지 얼마 안 됐으면 오늘치만 1번 물어보고, 새 대표자 변경이 없으면 True(전체를 안 받음).
+    정부 API는 06~19시에 300번까지라, 자주 돌아도 한도를 넘지 않게 하려는 것."""
+    con = db()
+    try:
+        r = con.execute("SELECT v FROM meta WHERE k='full_at'").fetchone()
+        ago = (dt.datetime.now() - dt.timedelta(minutes=FULL_LIST_MIN)).strftime("%Y-%m-%d %H:%M:%S")
+        if not r or r["v"] < ago or r["v"][:10] != dt.date.today().isoformat():
+            return False
+        keys = owner_keys(fetch_changes(key, today_s))
+        # 전에 본 건 = 표에 있는 건 + 명부 비교로 먼저 잡혀 변경일만 다른 건은 전체를 받을 때 정리됨
+        new = [k for k in keys if not con.execute("SELECT 1 FROM events WHERE lcns_no=? AND chng_dt=?", k).fetchone()]
+        if new:
+            log("오늘 새 대표자 변경 %d건 보임 → 전체 목록을 받음" % len(new))
+            return False
+        STATE["complete_from"], STATE["cap_warn"] = None, ""
+        STATE["today_seen"] = len(keys)
+        return True
+    finally:
+        con.close()
+
+
 def poll_once(cfg, verbose=False):
     key = (cfg.get("api_key") or "").strip()
     if not key:
@@ -930,8 +997,9 @@ def poll_once(cfg, verbose=False):
     today_s = dt.date.today().strftime("%Y%m%d")
     back = days - 1 if (r and r["v"] == today_s) else days
     since = (dt.date.today() - dt.timedelta(days=back)).strftime("%Y%m%d")
+    STATE.update(burst=False, names_left=0, names_done=0, today_seen=None)
     try:
-        rows = fetch_changes_all(key, since)
+        rows = [] if nothing_new_today(key, today_s) else fetch_changes_all(key, since)
     except TooFarBack:
         con = db()
         con.execute("INSERT OR REPLACE INTO meta VALUES('lookback_303', ?)", (today_s,))
@@ -940,6 +1008,9 @@ def poll_once(cfg, verbose=False):
         since = (dt.date.today() - dt.timedelta(days=days - 1)).strftime("%Y%m%d")
         rows = fetch_changes_all(key, since)
     hits = [r for r in rows if is_owner_change(r)]
+    full = STATE["today_seen"] is None
+    if full:
+        STATE["today_seen"] = len({k for k in owner_keys(rows) if (k[1] or "") >= today_s})
     # 대표자 변경 앞뒤 3일 안에 상호 변경도 있으면 상호 변경 전/후를 붙여 준다
     renames = {}
     for r in rows:
@@ -974,6 +1045,8 @@ def poll_once(cfg, verbose=False):
              rn.get("CHNG_BF_CN") or "", rn.get("CHNG_AF_CN") or "",
              prev["owner"] if prev else "", now, 0 if first_run else 1))
         new_count += 1
+    if full:
+        con.execute("INSERT OR REPLACE INTO meta VALUES('full_at', ?)", (now,))
     if first_run:
         con.execute("INSERT OR REPLACE INTO meta VALUES('baseline_done', ?)", (now,))
     # 상호 변경이 대표자 변경보다 늦게 들어온 경우: 이미 저장된 건에도 종전 상호를 채움(추가 요청 없음)
@@ -1007,19 +1080,33 @@ def poll_once(cfg, verbose=False):
     # 사이트에서 현재 대표자·영업상태 채우기 (아직 못 채운 건, 최대 5번 시도)
     checked = 0
     if cfg.get("site_lookup", True) and not blocked_until():
-        todo = con.execute("SELECT lcns_no, chng_dt, owner_prev, addr, check_tries FROM events "
+        todo = con.execute("SELECT lcns_no, chng_dt, owner_prev, owner_now, addr, check_tries FROM events "
                            "WHERE checked_at IS NULL AND check_tries < 5 AND (chng_dt <= ? OR owner_now IS NULL) "
                            "ORDER BY chng_dt DESC", (dt.date.today().strftime("%Y%m%d"),)).fetchall()
         # 내가 고른 지역부터 먼저, 한 번에 너무 오래 걸리지 않게 개수 제한
         mine = set(cfg.get("regions") or [])
         todo = sorted(todo, key=lambda e: 0 if (not mine or region_of(e["addr"]) in mine) else 1)
         cap = min(MAX_LOOKUPS, int(cfg.get("lookups_per_poll", MAX_LOOKUPS)))
-        todo = todo[:cap]
+        slow = slow_mode()
+        # 이름을 한 번도 안 물어본 새 가게가 있으면 이번 회차는 그것만 확인하고 바로 올림(예정일이 남은 건은 맨 뒤)
+        fresh = [e for e in todo if e["owner_now"] is None and not e["check_tries"]]
+        fresh.sort(key=lambda e: e["chng_dt"] > today_s)
+        if fresh:
+            STATE["burst"] = True
+            if slow or new_count:
+                n_mine = sum(1 for e in fresh if region_of(e["addr"]) in mine)
+                cap = min(cap, max(FIRST_LOOKUPS, 0 if slow else n_mine))
+            todo = fresh[:cap]
+        elif busy_now():  # 새 건이 몰리는 시간에는 새 건을 바로 받을 수 있게 다시 확인을 미룸
+            todo = []
+        else:
+            todo = todo[:cap]
+        STATE["names_left"] = len(fresh)
         # 다시 확인: 처음 확인한 이름이 아직 옛 사장일 수 있어서 남는 칸만 써서(60곳 한도 그대로) 다시 조회.
         # 의심 건(기존 이름을 모르거나 기존=지금 이름)은 처음 확인 20시간 뒤, 그 1일 뒤, 그 2일 뒤까지 3번,
         # 나머지는 20시간 뒤 1번. 이름이 바뀌면 그걸로 끝. 변경일이 7일 넘게 지나면 더 안 봄.
         again = []
-        if len(todo) < cap:
+        if len(todo) < cap and not busy_now():
             ago = lambda h: (dt.datetime.now() - dt.timedelta(hours=h)).strftime("%Y-%m-%d %H:%M:%S")
             again = con.execute(
                 "SELECT lcns_no, chng_dt, owner_prev, owner_now, addr, recheck_n FROM events "
@@ -1036,9 +1123,10 @@ def poll_once(cfg, verbose=False):
                                                  0 if (not mine or region_of(e["addr"]) in mine) else 1))
             again = again[:cap - len(todo)]
         site = SiteClient()
+        pause = SLOW_LOOKUP_DELAY if slow else max(LOOKUP_DELAY, site_delay(cfg))
         for e in again:
             try:
-                info = site.lookup(e["lcns_no"])
+                info = site.lookup(e["lcns_no"], e["addr"])
             except Exception as ex:
                 STATE["last_error"] = "사이트 조회 실패: %s" % ex
                 log(STATE["last_error"])
@@ -1069,10 +1157,10 @@ def poll_once(cfg, verbose=False):
                             (now, n_next, info["status"] if info else "", e["lcns_no"], e["chng_dt"]))
             con.commit()
             checked += 1
-            time.sleep(site_delay(cfg))
+            time.sleep(pause)
         for e in todo:
             try:
-                info = site.lookup(e["lcns_no"])
+                info = site.lookup(e["lcns_no"], e["addr"])
             except Exception as ex:  # 사이트 문제는 다음 회차에 다시
                 STATE["last_error"] = "사이트 조회 실패: %s" % ex
                 log(STATE["last_error"])
@@ -1103,7 +1191,10 @@ def poll_once(cfg, verbose=False):
                             (e["lcns_no"], e["chng_dt"]))
             con.commit()
             checked += 1
-            time.sleep(site_delay(cfg))
+            if STATE["burst"]:
+                STATE["names_left"] -= 1
+                STATE["names_done"] += 1
+            time.sleep(pause)
     con.close()
     append_csv_log()
     STATE["last_poll"] = now
