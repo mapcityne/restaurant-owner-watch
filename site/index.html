@@ -135,6 +135,7 @@ input[type=text]{min-width:0!important;width:100%}
 .cal .g{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;text-align:center}
 .cal .g span{font-size:11px;color:var(--sub);padding:3px 0}
 .cal .g button{padding:6px 0;font-size:13px;border:1px solid transparent;background:#fff;border-radius:4px}
+.cal .g small{display:block;height:12px;font-size:10px;line-height:12px;font-weight:600;color:var(--acc2)}.cal .g button.sel small{color:#fff}.cal .cn{margin:8px 0 0;font-size:11.5px;line-height:1.5;color:var(--sub);word-break:keep-all}
 .cal .g button:disabled{color:#cfcac2;cursor:default;background:#fff}
 .cal .g button.has{font-weight:700;color:var(--ink);background:var(--soft)}
 .cal .g button.has:hover{border-color:var(--acc)}
@@ -290,7 +291,7 @@ body.closed .clhd{display:block}body.closed :is(#faq,#news,#prog,.stat.sm,.full-
  <div class="row"><div class="rgh"><label class="t">지역</label><label class="mr" title="켜면 누르는 지역이 더해지고, 다시 누르면 빠져요. PC에서는 Ctrl을 누른 채 지역을 눌러도 더해져요."><input type="checkbox" id="multi" autocomplete="off"> 여러 지역 고르기</label></div><div id="regions" class="row" style="margin:0"></div></div>
  <div class="row"><label class="t">검색</label><input type="text" id="kw" autocomplete="off" placeholder="업체명·주소·인허가번호 (쉼표로 여러 개)" style="flex:1;min-width:220px"></div>
  <div class="row"><label class="t">업종</label><select id="ind" autocomplete="off"><option value="">전체 업종</option></select></div>
- <div class="row"><div class="qh"><label class="t" id="dtT">변경일</label><button type="button" class="q" aria-label="변경일 도움말" aria-expanded="false" data-h="정부에 대표자 변경이 등록된 날이에요. 달력에서 연두색 날은 자료가 있는 날이고, 오늘은 자료가 없어도 누를 수 있어요. 고른 날 이후 변경분이 나와요. 오늘 이후 날짜는 미리 등록된 변경 예정 건이에요.">?</button></div><input type="hidden" id="since"><div class="dp"><button type="button" id="dpBtn">-</button><div class="cal" id="cal"></div></div>
+ <div class="row"><div class="qh"><label class="t" id="dtT">변경일</label><button type="button" class="q" aria-label="변경일 도움말" aria-expanded="false" data-h="정부에 대표자 변경이 등록된 날이에요. 달력에서 연두색 날은 지금 고른 조건에 맞는 가게가 있는 날이고, 오늘은 자료가 없어도 누를 수 있어요. 고른 날 이후 변경분이 나와요. 오늘 이후 날짜는 미리 등록된 변경 예정 건이에요.">?</button></div><input type="hidden" id="since"><div class="dp"><button type="button" id="dpBtn">-</button><div class="cal" id="cal"></div></div>
   <label class="ck"><input type="checkbox" id="op" autocomplete="off" checked> 영업 중인 가게만</label>
   <label class="ck"><input type="checkbox" id="fut" autocomplete="off"> 예정 건도 보기</label></div>
  <div class="row full-only"><div class="qh"><label class="t">대표자</label><button type="button" class="q" aria-label="대표자 도움말" aria-expanded="false" data-h="기존 대표자 이름은 이 사이트가 전에 확인해 둔 가게만 보여요. 처음엔 대부분 비어 있고 점점 채워져요.">?</button></div>
@@ -626,14 +627,15 @@ async function refresh(){
   try{await open_(PW);if(CL)await loadClosed().catch(()=>{});fillMenus();draw()}catch(e){location.reload()}
   setTimeout(()=>h.classList.remove('busy'),300);
 }
-// anyInd: 업종 조건 빼고, addFut: '예정 건도 보기'를 켠 것처럼
-function filtered(anyInd,addFut){
+// anyInd: 업종 조건 빼고, addFut: '예정 건도 보기'를 켠 것처럼, anyDate: 날짜·갱신 시각 조건 빼고(달력 숫자)
+function filtered(anyInd,addFut,anyDate){
   const kws=$('kw').value.split(',').map(s=>s.trim()).filter(Boolean);
   const inds=anyInd?[]:$('ind').value.split(',').map(s=>s.trim()).filter(Boolean);
   const since=$('since').value.replace(/-/g,'');
   // 날짜 조건을 먼저 보고 한 가게 한 줄로 합친 뒤 나머지 조건을 봄(합치기 전에 상태를 보면 예전 줄이 되살아남)
   const inTime=src().filter(r=>{
     if(!addFut&&!$('fut').checked&&(r.chng_dt||'')>today().replace(/-/g,''))return false;
+    if(anyDate)return true;
     const up=$('upd').value;if(up&&(r.detected_at||'').slice(0,16)!==up)return false;
     if(!up&&since&&(r.chng_dt||'')<since&&!((r.source||'').includes('명부')&&(r.detected_at||'').slice(0,10).replace(/-/g,'')>=since))return false;
     return true});
@@ -705,12 +707,12 @@ function setSince(v){$('since').value=v;$('dpBtn').textContent=v?v.replace(/-/g,
 function initCal(){
   const v=$('since').value||today();CM=[+v.slice(0,4),+v.slice(5,7)-1];
   $('dpBtn').textContent=$('since').value?$('since').value.replace(/-/g,'.')+'. 이후':'전체 기간';
-  const render=()=>{const has={};src().forEach(r=>{if(r.chng_dt)has[r.chng_dt]=(has[r.chng_dt]||0)+1});const [y,m]=CM;const first=new Date(y,m,1).getDay(),n=new Date(y,m+1,0).getDate();const t=today().replace(/-/g,'');const sel=$('since').value.replace(/-/g,'');
+  const render=()=>{const has={};src().forEach(r=>{if(r.chng_dt)has[r.chng_dt]=(has[r.chng_dt]||0)+1});const cnt={};filtered(false,false,true).forEach(r=>{cnt[r.chng_dt]=(cnt[r.chng_dt]||0)+1});const [y,m]=CM;const first=new Date(y,m,1).getDay(),n=new Date(y,m+1,0).getDate();const t=today().replace(/-/g,'');const sel=$('since').value.replace(/-/g,'');
     let h='<div class="hd"><button type="button" data-n="-1">‹</button>'+y+'년 '+(m+1)+'월<button type="button" data-n="1">›</button></div><div class="g">'+'일월화수목금토'.split('').map(d=>'<span>'+d+'</span>').join('');
     for(let i=0;i<first;i++)h+='<span></span>';
-    for(let d=1;d<=n;d++){const k=y+String(m+1).padStart(2,'0')+String(d).padStart(2,'0');const c=has[k];
-      h+='<button type="button" '+(c||k===t?'class="'+(c?'has':'')+(k===t?' tod':'')+(k>t?' fut':'')+(k===sel?' sel':'')+'" data-d="'+k+'" title="'+(k===t?'오늘 · ':'')+(c?c+'건':'아직 들어온 자료 없음')+'"':'disabled')+'>'+d+'</button>'}
-    h+='</div><div class="ft"><button type="button" data-all="1">전체 기간</button><button type="button" data-close="1">닫기</button></div>';
+    for(let d=1;d<=n;d++){const k=y+String(m+1).padStart(2,'0')+String(d).padStart(2,'0');const c=has[k],n=cnt[k]||0;
+      h+='<button type="button" '+(c||k===t?'class="'+(n?'has':'')+(k===t?' tod':'')+(k>t?' fut':'')+(k===sel?' sel':'')+'" data-d="'+k+'" title="'+(k===t?'오늘 · ':'')+(n?n.toLocaleString()+'건':c?'조건에 맞는 가게 없음':'아직 들어온 자료 없음')+'"':'disabled')+'>'+d+'<small>'+(n?n.toLocaleString():'')+'</small></button>'}
+    h+='</div><p class="cn">숫자는 지금 고른 조건에 맞는 그날의 건수예요. 날짜를 누르면 그날부터 모두 나와요.</p><div class="ft"><button type="button" data-all="1">전체 기간</button><button type="button" data-close="1">닫기</button></div>';
     $('cal').innerHTML=h};
   $('dpBtn').onclick=e=>{e.stopPropagation();render();$('cal').classList.toggle('open')};
   $('cal').onclick=e=>{e.stopPropagation();const b=e.target.closest('button');if(!b)return;
