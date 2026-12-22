@@ -228,6 +228,16 @@ header{padding:10px 14px 0;row-gap:4px}header .brand{flex:1 1 0;min-width:0;flex
 .nb summary{grid-template-columns:40px minmax(0,1fr) 84px}.nb .ti{display:flex;align-items:center;gap:8px}.nb details[open] .ti{color:var(--ink);font-weight:600}
 @media(max-width:640px){.nb summary{grid-template-columns:minmax(0,1fr) auto}.nb .ti{grid-column:1;grid-row:1}.nb .dt{grid-column:2;grid-row:1}.nav button{padding-left:2px;padding-right:2px}}
 .pop{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);z-index:70;width:400px;max-height:calc(100vh - 24px);overflow:auto;max-width:calc(100vw - 24px);background:#fff;border:1px solid var(--acc);border-top:4px solid var(--acc);border-radius:10px;box-shadow:0 14px 40px rgba(0,0,0,.18);padding:14px 16px}.pop[hidden]{display:none}.pop h3{margin:0 0 4px;font-size:16.5px;color:var(--acc2)}.pop ul{margin:8px 0 0;padding:0;list-style:none}.pop li{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-top:1px solid var(--line);font-size:13.5px}.pop li b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pop li small{color:var(--sub);font-size:12px;font-weight:400;margin-left:6px}.pop li span{flex:none;color:#1d4ed8;font-weight:700}.pop li span.w{color:var(--sub);font-weight:400}.pop .pm{margin:4px 0 0;font-size:12.5px;color:var(--sub)}.pop .pf{display:flex;gap:8px;margin-top:12px}.pop .pf button{flex:1}
+.nwp{position:fixed;inset:0;z-index:60;display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr);place-items:center;padding:24px;background:rgba(31,29,26,.5);animation:nwf .16s ease-out}.nwp[hidden]{display:none}body.nwo{overflow:hidden}
+.nwc{display:flex;flex-direction:column;width:700px;max-width:100%;max-height:min(760px,100%);background:#f3f4f1;border-radius:16px;box-shadow:0 24px 64px rgba(0,0,0,.28);overflow:hidden;animation:nwu .2s ease-out}.nwc:focus{outline:0}
+.nwh{flex:none;display:flex;align-items:center;gap:14px;padding:24px 22px 12px 28px}.nwh>div{flex:1;min-width:0}.nwh h2{margin:0;font-size:23px;font-weight:800;letter-spacing:-.6px}.nwh p{margin:4px 0 0;font-size:13px;color:#57534e}
+.nwh button{flex:none;display:grid;place-items:center;width:38px;height:38px;padding:0;border:0;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.12);color:#57534e}.nwh button:hover{background:#dcfce7;color:var(--ink)}.nwh svg{width:20px;height:20px}
+.nws{overflow-y:auto;overscroll-behavior:contain;padding:8px 24px 24px}
+.nws .bl{border:0;background:none}.nws .bl .no{display:none}.nws .bl details{border:0;border-radius:14px;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.08)}.nws .bl details+details{margin-top:9px}.nws .bl details[open]{box-shadow:0 8px 24px rgba(21,128,61,.14),inset 0 0 0 2px var(--acc)}.nws .bl details[open]>summary:hover{background:none}
+.nws .bl summary{grid-template-columns:auto minmax(0,1fr) 14px;gap:12px;padding:15px 18px;border-radius:14px}.nws .bl summary:after{content:"";width:8px;height:8px;border:solid #a8a29e;border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg);transition:transform .15s}.nws .bl details[open]>summary:after{transform:translateY(2px) rotate(225deg)}
+.nws .bl .dt{grid-column:1;grid-row:1;font-size:12px;font-weight:700;color:var(--acc2);background:var(--soft);border-radius:999px;padding:3px 10px;font-variant-numeric:tabular-nums}.nws .bl .ti{grid-column:2;grid-row:1;font-size:15px}.nws .bl .bb{padding:2px 20px 18px}.nws .bl .bb .ncaut{margin-bottom:0}
+@keyframes nwf{from{opacity:0}}@keyframes nwu{from{opacity:0;transform:translateY(14px)}}@media(prefers-reduced-motion:reduce){.nwp,.nwc{animation:none}}
+@media(max-width:640px){.nwp{padding:12px}.nwh{padding:18px 14px 8px 20px}.nws{padding:6px 12px 14px}.nws .bl summary{grid-template-columns:minmax(0,1fr) 14px;gap:4px 10px;padding:12px 16px}.nws .bl .dt{justify-self:start}.nws .bl .ti{grid-column:1;grid-row:2}.nws .bl .nt{white-space:normal;word-break:keep-all}.nws .bl summary:after{grid-column:2;grid-row:1/3}.nws .bl .bb{padding:0 16px 14px}}
 .clsd{color:#b91c1c}
 th.cl,td.cl{display:none}body.closed :is(th,td).cl{display:table-cell}
 .clhd{display:none;margin-bottom:14px}.clhd h2{margin:0 0 4px;font-size:20px}.clhd p{margin:0;color:var(--sub);font-size:14px}
@@ -282,6 +292,7 @@ body.closed .ctc,body.noct .ctc{display:none!important}
 <label class="al" for="ctM">메모 (안 적어도 돼요)</label><textarea id="ctM" maxlength="300" placeholder="예: 오후 3시 이후에 통화 가능"></textarea>
 <label class="al" for="ctW">기록하는 사람 (이 기기에서 기억해요)</label><input type="text" id="ctW" maxlength="20" autocomplete="off" placeholder="이름이나 별명">
 <div class="err" id="ctE" role="alert"></div><button class="pri" id="ctS">기록 저장</button></form></dialog>
+<div class="nwp" id="nwP" hidden><div class="nwc" id="nwC" role="dialog" aria-modal="true" aria-labelledby="nwT" tabindex="-1"><div class="nwh"><div><h2 id="nwT">업데이트 소식</h2><p>모두 <b id="nwN"></b>개예요. 제목을 누르면 내용이 보여요.</p></div><button type="button" id="nwX" aria-label="소식 창 닫기" title="닫기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div class="nws" id="nwS"></div></div></div>
 <div id="app">
 <header><a class="brand" id="brand" title="눌러서 새로 고침"><b>모두의 <i>점빵</i></b><small>음식점 대표자 변경 조회</small><span class="ed" id="ed" hidden></span><span class="spin">새로 고치는 중…</span></a>
 <nav class="nav"><button type="button" id="btnList" class="on">대표자 변경</button><button type="button" id="btnClosed">폐업 가게</button><button type="button" id="btnBoard" hidden>의견 게시판<span class="nnew" id="rqNew" hidden>NEW</span></button><button type="button" id="btnNews">업데이트 소식</button></nav><button id="btnOut">나가기</button></header>
@@ -792,7 +803,7 @@ foldT('faq','faqClose');foldT('prog','progT');
   nl.replaceChildren(...items);$('nbl').replaceChildren(...brd);if(!all.length)$('nbl').innerHTML='<div class="emp">아직 소식이 없어요.</div>';
   $('newsMore').hidden=all.length<=3;n.hidden=!all.length;
   latest=items.reduce((m,d)=>d.dataset.id>m?d.dataset.id:m,'');top=items[0]&&isNew(items[0])?items[0]:null;if(top)top.open=true;
-  [...items,...brd].forEach(d=>d.addEventListener('toggle',()=>{if(d.open===(d===top)||!isNew(d))return;read.push(d.dataset.id);
+  [...items,...brd].forEach(d=>d.addEventListener('toggle',()=>{if(d.open===(d===top||!!d.dataset.auto)||!isNew(d))return;read.push(d.dataset.id);
    if(items.some(isNew)){try{localStorage.setItem('ow_news_read',JSON.stringify(read))}catch(e){}paint()}else markSeen()}));paint()};
  const nT=o=>{const v=o===undefined?!n.classList.contains('open'):o;n.classList.toggle('open',v);$('newsClose').textContent=v?'접기':'펼치기';if(!v)markSeen();try{localStorage.setItem('ow_news',v?'1':'0')}catch(e){}};
  build();try{if(localStorage.getItem('ow_news')==='0'&&!items.some(isNew))nT(false)}catch(e){}
@@ -861,7 +872,16 @@ function showBoard(v){showView(v?'board':'list');
   if(v){if(!RQ.length)$('bl').innerHTML='<div class="emp">불러오는 중…</div>';rqMark(true);reqLoad()}}
 function showAsk(v){$('ask').hidden=!v;$('btnAsk').hidden=v;if(v){$('af').hidden=false;$('aok').hidden=true;$('aerr').textContent=''}}
 function reqStart(){if(!window.LOG_URL)return;$('btnBoard').hidden=$('btnAsk').hidden=false;try{$('atx').value=sessionStorage.getItem('ow_ask')||''}catch(e){}reqLoad()}
-$('btnBoard').onclick=()=>showBoard(true);$('btnList').onclick=()=>showView('list');$('btnClosed').onclick=()=>showView('closed');$('btnNews').onclick=$('newsMore').onclick=()=>showView('news');
+$('btnBoard').onclick=()=>showBoard(true);$('btnList').onclick=()=>showView('list');$('btnClosed').onclick=()=>showView('closed');$('btnNews').onclick=()=>showView('news');
+// 지난 소식 창: 게시판 목록(#nbl)을 잠시 창 안으로 옮겨 보여 주고, 닫으면 게시판에 돌려놓음. 맨 위 글은 펼친 채로 열림(data-auto: 저절로 펼친 글은 닫을 때 본 것으로 침). 새 가게 알림(.pop)은 이 창 위에 뜸
+function newsPop(v){if(v===!$('nwP').hidden)return;const l=$('nbl'),w=innerWidth-document.documentElement.clientWidth;
+  l.querySelectorAll('details[open]').forEach(d=>d.open=false);(v?$('nwS'):$('nboard')).append(l);
+  $('nwP').hidden=!v;$('app').inert=v;document.body.classList.toggle('nwo',v);document.body.style.paddingRight=v&&w?w+'px':'';
+  if(v){const f=l.querySelector('details');if(f){f.dataset.auto=1;f.open=true}$('nwN').textContent=l.querySelectorAll('details').length;$('nwS').scrollTop=0;$('nwC').focus()}else $('newsMore').focus({preventScroll:true})}
+$('newsMore').onclick=()=>newsPop(true);$('nwX').onclick=()=>newsPop(false);
+// 바깥을 누르면 닫힘(안에서 글자를 끌다가 밖에서 놓은 것은 닫지 않음)
+{let dn=false;$('nwP').onpointerdown=e=>{dn=e.target===$('nwP')};$('nwP').onclick=e=>{if(dn&&e.target===$('nwP'))newsPop(false)}}
+document.addEventListener('keydown',e=>{if(e.key==='Escape')newsPop(false)});
 $('brand').addEventListener('click',()=>{if(document.querySelector('.layout').hidden)showView('list')});
 $('btnAsk').onclick=()=>showAsk(true);$('askX').onclick=()=>showAsk(false);
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('ask').hidden)showAsk(false)});
@@ -945,7 +965,7 @@ function condText(){const r=on.size?[...on].join(','):'전국';const k=$('kw').v
   if(el.closest('.news')&&el.tagName==='SUMMARY')return LOG('click','업데이트 소식 열기: '+txt(el.querySelector('.nt')));
   if(el.tagName==='SUMMARY')return LOG('click','자료 안내 열기: '+txt(el));
   if(el.classList.contains('chip'))return LOG('click','지역: '+txt(el));
-  LOG('click','버튼: '+(txt(el)||el.id))},true);
+  LOG('click','버튼: '+(txt(el)||el.ariaLabel||el.id))},true);
  document.addEventListener('change',e=>{const el=e.target;if(el.id==='pw')return;
   const lab=el.closest('label');
   if(el.type==='checkbox')LOG('click','체크: '+(lab?txt(lab):el.id)+' '+(el.checked?'켬':'끔'));
