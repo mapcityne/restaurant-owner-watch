@@ -1,5 +1,6 @@
 config.json
 watch.db
+*.enc
 .session_secret
 *.csv
 __pycache__/

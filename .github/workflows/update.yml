@@ -19,7 +19,7 @@ on:
         default: "0"
 
 permissions:
-  contents: read
+  contents: write   # 원본 보관·백업 파일을 Releases에 올림(archive.py)
   actions: write
   pages: write
   id-token: write
@@ -86,6 +86,15 @@ jobs:
         env:
           NO_GOV: ${{ steps.net.outputs.no_gov }}
         run: python build_site.py
+      # 하루치 원본과 주 1회 전체 백업을 암호화해 Releases에 올림. 어디까지 올렸는지 기록(state)에 적으므로 '기록 저장' 앞에 둠
+      - name: 원본 보관과 백업
+        id: archive
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && !inputs.quick }}
+        continue-on-error: true
+        timeout-minutes: 10
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python archive.py
       - name: 기록 저장
         # 조회 단계가 돈 경우에만 저장(기록을 못 불러와 멈춘 회차의 빈 기록으로 덮어쓰지 않게)
         if: ${{ always() && steps.build.outcome != 'skipped' }}
@@ -141,6 +150,15 @@ jobs:
         continue-on-error: true
         env:
           ALERT_TEXT: ${{ steps.build.outputs.alert_text }}
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: python notify.py
+      - name: 원본 보관 실패 알림
+        if: ${{ !cancelled() && steps.archive.outputs.alert_text != '' }}
+        continue-on-error: true
+        env:
+          ALERT_TEXT: ${{ steps.archive.outputs.alert_text }}
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
