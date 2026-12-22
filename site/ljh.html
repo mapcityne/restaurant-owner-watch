@@ -177,8 +177,9 @@ const alertBox=m=>{$('tb').innerHTML='<tr><td colspan="7" class="muted">'+esc(m)
 // 항목별 조회: 불러온 기록에 실제로 있는 값만 고를 수 있게 채움
 const FX={os:'',br:'',isp:'',area:''},FN={did:'기기',os:'운영체제',br:'브라우저',isp:'통신사',area:'지역'};
 const fv=(r,k)=>k==='did'?r.did||'':k==='os'?devText(r).split(' · ')[0]:k==='br'?device(r.ua).split(' · ')[1]||'':r[k]||'';
-// 관리자 본인 기기: 이름 메모가 ljh(또는 'ljh 휴대폰'처럼 ljh로 시작)인 기기. 추정 이름은 남의 기기일 수 있어 빼지 않음. 기기 번호가 없는 기록은 IP 메모로 봄
-const isMe=r=>/^ljh(?![a-z0-9])/i.test(((r.did?dName(r.did):NAMES[r.ip])||'').trim());
+// 관리자 본인 기록: 기기 이름 메모가 ljh(또는 'ljh 휴대폰'처럼 ljh로 시작). 메모가 없는 기기는 추정 이름이나 그 기록의 IP 메모가 ljh여도 뺌. 다른 이름으로 저장한 기기는 빼지 않음
+const ME=n=>/^ljh(?![a-z0-9])/i.test((n||'').trim());
+const isMe=r=>r.did&&dName(r.did)?ME(dName(r.did)):ME(r.did&&dGuess(r.did))||ME(NAMES[r.ip]);
 let NOME=false;try{NOME=localStorage.getItem('ow_nome')==='1'}catch(e){}$('noMe').checked=NOME;
 const fxOk=r=>!(NOME&&isMe(r))&&(!IPF||r.ip===IPF)&&(!DF||r.did===DF)&&Object.keys(FX).every(k=>!FX[k]||fv(r,k)===FX[k]);
 function fxFill(){document.querySelectorAll('.fx select').forEach(s=>{const k=s.dataset.f,cur=k==='did'?DF:FX[k],c={};
