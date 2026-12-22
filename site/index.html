@@ -676,7 +676,7 @@ function draw(keep){
   const size=+$('pgSize').value,pages=size?Math.max(1,Math.ceil(n/size)):1;if(PG>=pages)PG=pages-1;const off=size?PG*size:0;
   $('tb').innerHTML=(size?rows.slice(off,off+size):rows).map((e,j)=>{const i=off+j;
     const fut=(e.chng_dt||'')>today().replace(/-/g,'');
-    const cur=CL?esc(oshow(e.owner_now))||'<span class="muted">-</span>':(e.owner_now?esc(oshow(e.owner_now)):'<span class="muted">'+(e.check_tries>=5?'사이트에 없음':'확인 중')+'</span>')+(fut?'<div><button type="button" class="rck yt" aria-expanded="false" data-d="'+fmt(e.chng_dt)+'">'+md(e.chng_dt)+' 새 사장 예정</button></div>':'')+(e.gone?'<div class="muted">정부 목록에서 빠짐(취소 의심)</div>':'')+(e.rck?'<div><button type="button" class="rck" data-why="'+(e.owner_prev?'same':'none')+'" aria-expanded="false">'+rckT(e)+'</button></div>':'');
+    const cur=CL?esc(oshow(e.owner_now))||'<span class="muted">-</span>':(e.owner_now?esc(oshow(e.owner_now)):'<span class="muted">'+(e.check_tries>=5?'사이트에 없음':'확인 중')+'</span>')+(fut?'<div><button type="button" class="rck yt" aria-expanded="false" data-d="'+fmt(e.chng_dt)+'">'+md(e.chng_dt)+' 새 사장 예정</button></div>':'')+(e.gone?'<div class="muted">정부 목록에서 빠짐(취소 의심)</div>':'')+(e.rck?'<div><button type="button" class="rck" aria-expanded="false">'+rckT(e)+'</button></div>':'');
     const old=e.owner_prev&&okey(e.owner_prev)!==okey(e.owner_now)?esc(oshow(e.owner_prev)):e.same?esc(oshow(e.owner_prev))+'<div class="muted">변경 대표자와 가린 이름이 같아요</div>':'<span class="muted">-</span>';
     const nm=esc(e.bssh_nm)+(e.name_before?'<div class="muted">(종전 상호 '+esc(e.name_before)+')</div>':'');
     return `<tr><td>${n-i}</td><td>${esc(e.lcns_no)}</td><td class="nm">${nm}</td><td>${esc(e.induty)}</td>
@@ -760,15 +760,14 @@ $('brand').onclick=async e=>{e.preventDefault();LOG('refresh','제목 눌러 처
   if(!CL&&$('since').value===d&&firstDay()!==d)setSince(firstDay())};// 새 자료에 더 최근 날이 들어왔으면 그날로
 // 표의 '12/26까지 이름 확인'·'12/30 새 사장 예정'을 누르면 바로 아래에 뜻을 보여 줌(다시 누르거나 아무 곳이나 누르면 닫힘)
 {const pop=document.createElement('div');pop.className='rpop';pop.hidden=true;pop.setAttribute('role','status');let cur=null;
- const RCK0='<b>지금 식품안전나라에 나오는 현재 사장 이름이에요.</b>',RCK={ // 가게마다 다시 확인하는 까닭만 보여 줌
-  none:RCK0+'바뀌기 전 사장 이름을 아직 몰라서, 새 사장이 맞는지 비교하지 못했어요. 혹시 이름이 바뀌는지 4일 동안 3번 더 확인하고, 끝나면 이 표시는 사라져요.',
-  same:RCK0+'그런데 바뀌기 전 사장 이름과 똑같아요. 정부 사이트가 아직 새 이름으로 안 고쳤을 수 있어서 4일 동안 3번 더 확인해요. 이름이 바뀌면 저절로 고치고 이 표시는 사라져요.'};
+ // 명부를 받아 둔 때가 변경보다 늦을 수 있어 전 이름과 비교하는 말은 하지 않음
+ const RCK='<b>지금 식품안전나라에 나오는 현재 사장 이름이에요.</b>새 사장 이름으로 이미 바뀐 건지는 아직 확실하지 않아요. 혹시 이름이 바뀌는지 4일 동안 3번 더 확인하고, 끝나면 이 표시는 사라져요.';
  document.body.append(pop);
  const close=()=>{pop.hidden=true;if(cur)cur.setAttribute('aria-expanded','false');cur=null};
  document.addEventListener('click',e=>{const b=e.target.closest('.rck,.q');if(!b){close();return}
   const again=b===cur;close();if(again)return;cur=b;b.setAttribute('aria-expanded','true');
   const qh=b.dataset.h,hs=b.dataset.l&&hist({lcns_no:b.dataset.l});const yd=b.dataset.d;pop.classList.toggle('h',!!hs||!!qh);pop.classList.toggle('y',!!yd);
-  pop.innerHTML=qh?esc(qh):hs?'<b>대표자 변경 이력</b>'+hs.map(r=>'<div class="hl"><span>'+fmt(r.chng_dt)+((r.chng_dt||'')>today().replace(/-/g,'')?' 예정':'')+'</span><span>'+esc(hname(r))+'</span></div>').join('')+'<small>이름은 변경을 확인했을 때 본 이름이에요. 짧은 사이에 두 번 바뀌면 둘 다 최근 이름으로 나올 수 있어요.</small>':yd?'<b>'+(+yd.slice(5,7))+'월 '+(+yd.slice(8))+'일부터 대표자가 바뀔 예정이에요.</b>그날 전엔 이름이 아직 옛 사장님일 수 있어요. 그날이 지나면 다시 확인해요.':RCK[b.dataset.why]||RCK.none;pop.hidden=false;
+  pop.innerHTML=qh?esc(qh):hs?'<b>대표자 변경 이력</b>'+hs.map(r=>'<div class="hl"><span>'+fmt(r.chng_dt)+((r.chng_dt||'')>today().replace(/-/g,'')?' 예정':'')+'</span><span>'+esc(hname(r))+'</span></div>').join('')+'<small>이름은 변경을 확인했을 때 본 이름이에요. 짧은 사이에 두 번 바뀌면 둘 다 최근 이름으로 나올 수 있어요.</small>':yd?'<b>'+(+yd.slice(5,7))+'월 '+(+yd.slice(8))+'일부터 대표자가 바뀔 예정이에요.</b>그날 전엔 이름이 아직 옛 사장님일 수 있어요. 그날이 지나면 다시 확인해요.':RCK;pop.hidden=false;
   const q=b.getBoundingClientRect(),w=document.documentElement.clientWidth,h=pop.offsetHeight,ct=(b.closest('td')||b).getBoundingClientRect().top+4,up=q.bottom+6+h>innerHeight&&ct-h>0; // 위로 뜰 때는 이름을 가리지 않게 칸 위에
   pop.style.left=scrollX+Math.max(12,Math.min(q.left+q.width/2-pop.offsetWidth/2,w-pop.offsetWidth-12))+'px';
   pop.style.top=scrollY+(up?ct-h:q.bottom+6)+'px'});
