@@ -245,9 +245,12 @@ def main():
                 and r.get("checked_at") and ((r.get("recheck_n") or 0) >= ow.RECHECK_MAX or (r.get("chng_dt") or "") < old_d)):
             o["same"] = 1
         # 아직 다시 확인이 남은 의심 건(옛 사장 이름이 남았을 수 있음)
+        # 기존=지금 이름인 건은 처음 몇 회차 동안 checked_at이 비어 있으므로(poll_once가 곧 다시 봄) 그때도 표시함. 예정 건은 '예정' 이름표가 따로 있음
         n = r.get("recheck_n") or 0
-        if (r.get("checked_at") and r.get("owner_now") and n < ow.RECHECK_MAX and (r.get("chng_dt") or "") >= old_d
-                and (not r.get("owner_prev") or ow.norm_owner(r["owner_prev"]) == ow.norm_owner(r["owner_now"]))):
+        no_prev = not r.get("owner_prev")
+        same_now = not no_prev and ow.norm_owner(r["owner_prev"]) == ow.norm_owner(r.get("owner_now"))
+        if (r.get("owner_now") and n < ow.RECHECK_MAX and old_d <= (r.get("chng_dt") or "") <= dt.date.today().strftime("%Y%m%d")
+                and ((r.get("checked_at") and no_prev) or same_now)):
             o["rck"] = 1
             o["rck_end"] = recheck_end(r).strftime("%Y%m%d")  # 이름표에 보일 끝나는 날(예상)
             r["rck"] = 1
