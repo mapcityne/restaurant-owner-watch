@@ -294,7 +294,11 @@ body.closed .clhd{display:block}body.closed :is(#faq,#news,#prog,.stat.sm,.full-
 </section>
 <!-- 업데이트 소식: 고칠 때마다 새 <details data-id="YYYYMMDD-번호">를 맨 위에 따로 추가(같은 날도 따로) -->
 <section class="faq news open" id="news"><h2><span>업데이트 소식 <span class="nnew" hidden>NEW</span></span><button type="button" id="newsClose">접기</button></h2>
-<div class="nl"><details data-id="20261222-25"><summary><span class="nd">12.22</span><span class="nt">폐업한 가게는 빠지고, 따로 볼 수 있어요</span><span class="nnew" hidden>NEW</span></summary>
+<div class="nl"><details data-id="20261222-26"><summary><span class="nd">12.22</span><span class="nt">한 가게는 한 줄로, 업종 숫자는 조건에 맞게 나와요</span><span class="nnew" hidden>NEW</span></summary>
+<ul><li>대표자 변경이 두 번 등록돼 <b>두 줄로 나오던 가게</b>를 한 줄로 합쳤어요. <b>가장 최근 변경</b>만 보이고, 엑셀도 똑같아요.</li>
+<li>업종 옆 <b>숫자</b>가 지역·검색·변경일처럼 고른 조건에 맞춰 바뀌어요.</li></ul>
+<div class="ncaut"><b>⚠ 주의</b><ul><li>두 줄이던 가게가 합쳐져 <b>총 건수가 조금 줄</b> 수 있어요. 빠진 가게는 없어요.</li></ul></div></details>
+<details data-id="20261222-25"><summary><span class="nd">12.22</span><span class="nt">폐업한 가게는 빠지고, 따로 볼 수 있어요</span><span class="nnew" hidden>NEW</span></summary>
 <ul><li>대표자가 바뀐 뒤 폐업한 가게는 <b>대표자 변경</b> 목록에서 빠져요.</li>
 <li>폐업한 음식점은 위쪽 <b>폐업 가게</b> 메뉴에서 따로 볼 수 있어요. 폐업일과 폐업 종류가 나오고 <b>엑셀 받기</b>도 돼요.</li></ul>
 <div class="ncaut"><b>⚠ 주의</b><ul><li>구청에 <b>폐업으로 등록된</b> 가게만 알 수 있고, <b>하루쯤 늦을</b> 수 있어요. 잠시 쉬는 가게는 남아 있을 수 있어요.</li><li><b>폐업 가게</b> 메뉴에는 대표자가 바뀌지 않은 가게도 있어요. 대표자 이름은 전에 받아 둔 거라 비어 있거나 다를 수 있어요.</li></ul></div></details>
@@ -440,10 +444,25 @@ async function setClosed(v){
   fillMenus();setSince(v?lastDay():CSAVE)}
 // 갱신 시각·업종 메뉴를 지금 자료로 다시 채움(고른 값은 그대로)
 function fillMenus(){
-  {const v=$('upd').value,c={};DATA.rows.forEach(r=>{const k=(r.detected_at||'').slice(0,16);if(k)c[k]=(c[k]||0)+1});
+  {const v=$('upd').value,c={};oneRow(DATA.rows,r=>(r.detected_at||'').slice(0,16)).forEach(r=>{const k=(r.detected_at||'').slice(0,16);if(k)c[k]=(c[k]||0)+1});
    $('upd').innerHTML='<option value="">'+esc(DATA.updated)+' (전체 보기)</option>'+Object.keys(c).filter(k=>k>=LIST_FROM).sort().reverse().slice(0,100).map(k=>'<option value="'+esc(k)+'">'+esc(k)+' 새로 들어온 '+(c[k]||0).toLocaleString()+'건</option>').join('');
    $('upd').value=v;if($('upd').selectedIndex<0)$('upd').value=''}
-  {const v=$('ind').value,c={};src().forEach(r=>{if(r.induty)c[r.induty]=(c[r.induty]||0)+1});$('ind').innerHTML='<option value="">전체 업종</option>'+Object.keys(c).sort((x,y)=>c[y]-c[x]).map(k=>'<option value="'+esc(k)+'">'+esc(k)+' ('+c[k].toLocaleString()+')</option>').join('');$('ind').value=c[v]?v:''}
+  fillInd();
+}
+// 업종 옆 숫자: 업종만 빼고 지금 고른 조건을 모두 적용한 건수. 0건인 업종도 목록에는 남김
+function fillInd(){
+  const v=$('ind').value,c={};src().forEach(r=>{if(r.induty)c[r.induty]=0});filtered(true).forEach(r=>{if(r.induty)c[r.induty]++});
+  const h='<option value="">전체 업종</option>'+Object.keys(c).sort((x,y)=>c[y]-c[x]||x.localeCompare(y)).map(k=>'<option value="'+esc(k)+'">'+esc(k)+' ('+c[k].toLocaleString()+')</option>').join('');
+  if(h!==INDH){INDH=h;$('ind').innerHTML=h;$('ind').value=v in c?v:''}
+}
+let INDH='';
+// 한 가게(인허가번호)는 한 줄만: 변경이 여러 번 등록됐으면 가장 최근 변경일 것. 취소 의심 건은 다른 건이 없을 때만
+// grp를 주면 그 묶음 안에서만 합침
+function oneRow(rows,grp){
+  const m=new Map();
+  rows.forEach((r,i)=>{const k=r.lcns_no?r.lcns_no+(grp?'|'+grp(r):''):'#'+i,o=m.get(k);
+    if(!o||(!r.gone&&o.gone)||(!r.gone===!o.gone&&(r.chng_dt||'')>(o.chng_dt||'')))m.set(k,r)});
+  const keep=new Set(m.values());return rows.filter(r=>keep.has(r));
 }
 // 다른 앱에 있다가 돌아왔을 때: 새 화면이면 새로 고침, 아니면 새 자료만 받아 바꿈(그대로면 아무것도 안 함)
 async function comeBack(){
@@ -458,26 +477,29 @@ async function refresh(){
   try{await open_(PW);if(CL)await loadClosed().catch(()=>{});fillMenus();draw()}catch(e){location.reload()}
   setTimeout(()=>h.classList.remove('busy'),300);
 }
-function filtered(){
+function filtered(anyInd){
   const kws=$('kw').value.split(',').map(s=>s.trim()).filter(Boolean);
-  const inds=$('ind').value.split(',').map(s=>s.trim()).filter(Boolean);
+  const inds=anyInd?[]:$('ind').value.split(',').map(s=>s.trim()).filter(Boolean);
   const since=$('since').value.replace(/-/g,'');
-  return src().filter(r=>{
+  // 날짜 조건을 먼저 보고 한 가게 한 줄로 합친 뒤 나머지 조건을 봄(합치기 전에 상태를 보면 예전 줄이 되살아남)
+  const inTime=src().filter(r=>{
+    if(!$('fut').checked&&(r.chng_dt||'')>today().replace(/-/g,''))return false;
+    const up=$('upd').value;if(up&&(r.detected_at||'').slice(0,16)!==up)return false;
+    if(!up&&since&&(r.chng_dt||'')<since&&!((r.source||'').includes('명부')&&(r.detected_at||'').slice(0,10).replace(/-/g,'')>=since))return false;
+    return true});
+  return oneRow(inTime).filter(r=>{
     if(on.size&&!on.has(r.region))return false;
     if(inds.length&&!inds.includes(r.induty||''))return false;
     const hay=[r.bssh_nm,r.addr,r.lcns_no,r.name_before].join(' ');
     if(kws.length&&!kws.some(s=>hay.includes(s)))return false;
     if(!CL&&$('op').checked&&r.status&&r.status!=='정상')return false;
-    if(!$('fut').checked&&(r.chng_dt||'')>today().replace(/-/g,''))return false;
-    const up=$('upd').value;if(up&&(r.detected_at||'').slice(0,16)!==up)return false;
-    if(!up&&since&&(r.chng_dt||'')<since&&!((r.source||'').includes('명부')&&(r.detected_at||'').slice(0,10).replace(/-/g,'')>=since))return false;
     if(!CL&&MODE==='full'&&$('onlyPrev').checked&&!changed(r))return false;
     return true});
 }
 let PG=0;
 function draw(keep){
   if(keep!==true)PG=0;
-  const rows=filtered();
+  fillInd();const rows=filtered();
   {const up=$('upd').value,nb=$('updNote');nb.hidden=!up;
    if(up){nb.innerHTML='지금은 <b>'+esc(up)+'</b> 갱신에 새로 들어온 가게만 보여요(변경일 조건은 적용 안 됨).<button type="button" id="updAll">전체 보기</button>';
     $('updAll').onclick=()=>{$('upd').value='';draw()}}}
