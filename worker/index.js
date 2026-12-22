@@ -5,6 +5,8 @@
 // - POST /req/open    : 비공개 의견을 글 비밀번호로 열기
 // - GET  /req         : 의견 게시판 목록 (REQ_TOKEN 필요, IP는 안 내보냄)
 // - /admin/reqs, /admin/req : 관리자가 의견을 보고 답변을 달거나 지움
+// - GET  /news        : 관리자가 삭제한 업데이트 소식 번호 목록 (사이트가 이 글들을 안 보여 줌)
+// - POST /admin/news  : 업데이트 소식 글 삭제·되살리기 (글 자체는 site/index.html에 있음)
 // - 매일 새벽: 보관 기간(RETENTION_DAYS, 기본 180일) 지난 기록 자동 삭제
 
 const EVENTS = new Set(["visit", "login_ok", "login_fail", "auto_login", "logout", "refresh", "click",
@@ -27,6 +29,8 @@ async function init(db) {
     db.prepare(`CREATE TABLE IF NOT EXISTS reqs (id INTEGER PRIMARY KEY AUTOINCREMENT, ts TEXT NOT NULL, ip TEXT, did TEXT,
       kind TEXT NOT NULL, body TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'a', reply TEXT, reply_ts TEXT,
       priv INTEGER NOT NULL DEFAULT 0, pwh TEXT)`),
+    // 관리자가 삭제한 업데이트 소식 (id는 index.html의 data-id)
+    db.prepare("CREATE TABLE IF NOT EXISTS news_hidden (id TEXT PRIMARY KEY, ts TEXT NOT NULL)"),
   ]);
   ready = true;
 }
@@ -156,6 +160,11 @@ export default {
       return json({ ok: true, id }, 200, h);
     }
 
+    if (url.pathname === "/news" && req.method === "GET") {
+      const { results } = await env.DB.prepare("SELECT id FROM news_hidden ORDER BY id").all();
+      return json({ ok: true, hidden: results.map(r => r.id) }, 200, h);
+    }
+
     if (url.pathname.startsWith("/admin/")) {
       const ip = req.headers.get("CF-Connecting-IP") || "";
       const since = kst(Date.now() - 15 * 60e3);
@@ -212,6 +221,16 @@ export default {
         }
         if (!r.meta.changes) return json({ ok: false, error: "없는 의견이에요. 새로 고쳐 주세요." }, 404, h);
         await insert(env, req, "admin_req", `의견 ${id}번 ${b.del === true ? "지움" : { a: "답변 대기", w: "검토 중", d: "답변 완료" }[b.status]}`, { page: "admin", did: b.did });
+        return json({ ok: true }, 200, h);
+      }
+      // 업데이트 소식 글 삭제·되살리기
+      if (url.pathname === "/admin/news" && req.method === "POST") {
+        const b = await req.json().catch(() => ({}));
+        const id = String(b.id ?? "");
+        if (!/^\d{8}(-\d{1,3})?$/.test(id) || typeof b.del !== "boolean") return json({ ok: false, error: "소식 번호가 맞지 않아요." }, 400, h);
+        if (b.del) await env.DB.prepare("INSERT OR IGNORE INTO news_hidden (id, ts) VALUES (?,?)").bind(id, kst()).run();
+        else await env.DB.prepare("DELETE FROM news_hidden WHERE id=?").bind(id).run();
+        await insert(env, req, "admin_news", `${cut(b.title, 80) || id} ${b.del ? "삭제" : "되살림"}`, { page: "admin", did: b.did });
         return json({ ok: true }, 200, h);
       }
       if (url.pathname === "/admin/note" && req.method === "POST") {
