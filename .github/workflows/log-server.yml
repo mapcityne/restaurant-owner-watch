@@ -2,6 +2,7 @@ name: 접속 기록 서버 설치 (Cloudflare)
 
 # Cloudflare에 접속 기록 서버(worker)와 기록 저장소(D1)를 만들고 올립니다.
 # 필요한 시크릿: CLOUDFLARE_API_TOKEN, ADMIN_PASSWORD
+# 의견 게시판: APP_PASSWORD(바꾸면 이 작업도 다시 실행), 텔레그램 알림: TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID
 on:
   push:
     branches: [main]
@@ -18,6 +19,9 @@ jobs:
     env:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
+      APP_PASSWORD: ${{ secrets.APP_PASSWORD }}
+      TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+      TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
     steps:
       - name: 시크릿 확인
         run: |
@@ -63,4 +67,11 @@ jobs:
           W="npx --yes wrangler@4"
           $W deploy
           printf '%s' "$ADMIN_PASSWORD" | $W secret put ADMIN_PASSWORD
+          # 서버에는 사이트 비밀번호 대신 거기서 만든 확인값만 넣음 (site/index.html의 reqToken과 같은 계산)
+          if [ -n "$APP_PASSWORD" ]; then
+            python3 -c "import hashlib,os;print(hashlib.pbkdf2_hmac('sha256',os.environ['APP_PASSWORD'].encode(),b'jeombbang-req-v1',200000).hex(),end='')" | $W secret put REQ_TOKEN
+          fi
+          for K in TELEGRAM_BOT_TOKEN TELEGRAM_CHAT_ID; do
+            if [ -n "${!K}" ]; then printf '%s' "${!K}" | tr -d '[:space:]' | $W secret put "$K"; fi
+          done
       # 사이트 화면은 다음 정기 갱신(30분 안쪽) 때 기록 주소를 알아서 받아 갑니다.

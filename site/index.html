@@ -194,8 +194,39 @@ select{border:1px solid var(--line);border-radius:4px;padding:8px 10px;font:inhe
 .pager button:disabled{opacity:.4;cursor:default}
 .q{display:inline-grid;place-items:center;width:15px;height:15px;border-radius:50%;border:1px solid var(--line);font-size:10px;color:var(--sub);cursor:help;margin-left:3px;vertical-align:1px;font-weight:600}
 .side .row label.t{font-weight:700}
+.rbtn[hidden],.cbtn[hidden],.ask[hidden],.board[hidden],.layout[hidden]{display:none}
+header .rbtn.on{border-color:var(--acc);color:var(--acc2);background:var(--soft);font-weight:700}
+.cbtn{position:fixed;right:22px;bottom:22px;z-index:40;display:flex;align-items:center;gap:8px;padding:12px 18px;border-radius:999px;background:var(--acc);border-color:var(--acc);color:#fff;font-size:15px;font-weight:700;box-shadow:0 6px 18px rgba(21,128,61,.28)}
+.cbtn:hover{background:var(--acc2)}.cbtn svg{width:20px;height:20px}
+.ask{position:fixed;right:22px;bottom:22px;z-index:50;width:390px;max-height:calc(100vh - 44px);display:flex;flex-direction:column;background:#fff;border:1px solid var(--line);border-top:4px solid var(--acc);border-radius:12px;box-shadow:0 14px 40px rgba(0,0,0,.16);overflow:auto}
+.ask .ah{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:13px 16px;border-bottom:1px solid var(--line)}.ask .ah b{font-size:16px}.ask .ah small{display:block;color:var(--sub);font-size:12.5px;margin-top:2px}.ask .ah button{flex:none}
+.ask form,.ask .ok{padding:16px}.ask form[hidden],.ask .ok[hidden]{display:none}.ask .al{display:block;font-size:13px;font-weight:700;color:var(--sub);margin-bottom:7px}
+.ask .ks{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:16px}.ask .ks button{padding:10px 4px;font-size:13.5px}.ask .ks button.on{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}
+.ask textarea{display:block;width:100%;height:170px;resize:vertical;border:1px solid var(--line);border-radius:4px;padding:10px 12px;font:inherit;font-size:16px;line-height:1.6;color:inherit}.ask textarea:focus{outline:2px solid var(--ink);outline-offset:-1px}
+.ask .an{margin:8px 0 12px;font-size:12px;color:var(--sub);line-height:1.6;word-break:keep-all}.ask .pri{width:100%;padding:12px;font-size:15px;font-weight:700}.ask .pri:disabled{opacity:.6}.ask .err{margin:0 0 10px;font-size:13px}.ask .err:empty{display:none}
+.ask .ok b{display:block;font-size:17px;color:var(--acc2);margin-bottom:6px}.ask .ok p{margin:0 0 16px;line-height:1.7;word-break:keep-all}.ask .ok button+button{width:100%;margin-top:8px;padding:11px}
+.board{max-width:1040px;margin:0 auto}.board h2{margin:4px 0;font-size:21px;letter-spacing:-.6px}.board .lead{margin:0 0 16px;color:var(--sub);font-size:13.5px;line-height:1.6;word-break:keep-all}
+.bf{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}.bf button{padding:6px 12px;font-size:13px}.bf button.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.bl{background:#fff;border:1px solid var(--line);border-top:2px solid var(--acc)}.bl .emp{padding:28px 16px;text-align:center;color:var(--sub);line-height:1.7}
+.bl details{border-bottom:1px solid var(--line)}.bl details:last-child{border-bottom:0}
+.bl summary{display:grid;grid-template-columns:40px 100px minmax(0,1fr) 78px 48px;gap:12px;align-items:center;padding:13px 16px;cursor:pointer;list-style:none}.bl summary::-webkit-details-marker{display:none}.bl summary:hover{background:#f6fbf7}
+.bl .no,.bl .dt{color:var(--sub);font-size:13px}.bl .dt{text-align:right}.bl .ti{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bl details[open] .ti{color:var(--sub);font-weight:400}
+.rtag{white-space:nowrap;border:1px solid var(--line);border-radius:4px;padding:1px 7px;font-size:12px;font-weight:600;color:#57534e}
+.rst{white-space:nowrap;border-radius:4px;padding:2px 8px;font-size:12px;font-weight:700;background:#f5f5f4;color:#57534e}.rst.w{background:#fffbeb;color:#b45309}.rst.d{background:var(--soft);color:var(--acc2)}
+.bl .bb{padding:2px 16px 18px 68px;line-height:1.7;overflow-wrap:anywhere}.bl .bb p{margin:0 0 10px;white-space:pre-wrap}.bl .rep{background:var(--soft);border-radius:6px;padding:11px 14px}.bl .rep b{display:block;font-size:13px;color:var(--acc2)}.bl .rep p{margin:3px 0 0}
+@media(max-width:640px){.ask{left:0;right:0;bottom:0;width:auto;max-height:100dvh;border-radius:14px 14px 0 0;border-left:0;border-right:0;border-bottom:0}.cbtn{right:12px;bottom:12px;padding:10px 14px;font-size:14px}.cbtn em{display:none}main{padding-bottom:80px}
+header{flex-wrap:nowrap}.brand{flex:1 1 0;min-width:0;flex-wrap:nowrap}header .brand b{font-size:20px}.brand .spin{white-space:nowrap;font-size:11px}.brand{overflow:hidden}
+.ask .ks{grid-template-columns:auto auto auto}.ask .ks button{white-space:nowrap;font-size:13px}.bf button{padding:6px 9px;font-size:12.5px}
+.bl summary{grid-template-columns:auto 1fr auto;gap:7px 10px;padding:13px 14px}.bl .no{display:none}.bl .ti{grid-column:1/-1;grid-row:2;font-size:14.5px}.bl .dt{grid-row:1;grid-column:2;text-align:left}.bl .sc{grid-row:1;grid-column:3}.bl .bb{padding:0 14px 16px}}
+.cbtn em{font-style:normal}
 </style></head><body>
 <div class="newpg" id="newPg" hidden>화면이 새로 바뀌었어요. 새로 고치면 비밀번호를 다시 넣어야 해요. <button type="button" id="newPgBtn">새로 고침</button></div>
+<button type="button" class="cbtn" id="btnAsk" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-4.5L16.5 4l3.5 3.5L8.5 19z"/><path d="M14 6.5l3.5 3.5"/></svg><span>의견<em> 보내기</em></span></button>
+<div class="ask" id="ask" role="dialog" aria-label="의견 보내기" hidden><div class="ah"><div><b>의견 보내기</b><small>답변은 의견 게시판에 올라와요</small></div><button type="button" id="askX">닫기</button></div>
+<form id="af"><span class="al">종류</span><div class="ks" id="aks"><button type="button" data-k="오류 수정 요청">오류 수정 요청</button><button type="button" data-k="기능 개선">기능 개선</button><button type="button" data-k="기타">기타</button></div>
+<label class="al" for="atx">내용</label><textarea id="atx" maxlength="1000" placeholder="어떤 점이 불편하거나 궁금한지 적어 주세요"></textarea>
+<p class="an">이 사이트를 쓰는 사람 모두가 게시판에서 볼 수 있어요. 전화번호 같은 개인정보는 적지 마세요.</p><div class="err" id="aerr" role="alert"></div><button class="pri" id="abtn">보내기</button></form>
+<div class="ok" id="aok" hidden><b>의견을 보냈어요</b><p>담당자가 확인하면 의견 게시판에 답변이 올라와요.</p><button type="button" class="pri" id="aGo">의견 게시판 보기</button><button type="button" id="aMore">하나 더 보내기</button></div></div>
 <div id="login">
 <div class="poster">
 <div class="bubble l">우리 동네 가게<br>주인이 바뀌었나<br>늘 궁금했는데</div><div class="bubble r">인허가번호로<br>바로 찾아 주니<br>정말 편하네요!</div>
@@ -215,8 +246,9 @@ select{border:1px solid var(--line);border-radius:4px;padding:8px 10px;font:inhe
 
 <div id="app">
 <header><a class="brand" id="brand" title="눌러서 새로 고침"><b>모두의 <i>점빵</i></b><small>음식점 대표자 변경 조회</small><span class="ed" id="ed" hidden></span><span class="spin">새로 고치는 중…</span></a>
-<button id="btnOut">나가기</button></header>
-<main><div class="layout"><aside class="side"><div class="card"><div class="sh">조건</div>
+<button type="button" id="btnBoard" class="rbtn" hidden><span id="rqT">의견 게시판</span><span class="nnew" id="rqNew" hidden>NEW</span></button><button id="btnOut">나가기</button></header>
+<main><div class="board" id="board" hidden><h2>의견 게시판</h2><p class="lead">보낸 의견과 답변을 모아 둔 곳이에요. 제목을 누르면 내용과 답변이 보여요.</p><div class="bf" id="bf"></div><div class="bl" id="bl"></div></div>
+<div class="layout"><aside class="side"><div class="card"><div class="sh">조건</div>
  <div class="row"><label class="t">지역</label><div id="regions" class="row" style="margin:0"></div></div>
  <div class="row"><label class="t">검색</label><input type="text" id="kw" placeholder="업체명·주소·인허가번호 (쉼표로 여러 개)" style="flex:1;min-width:220px"></div>
  <div class="row"><label class="t">업종</label><select id="ind"><option value="">전체 업종</option></select></div>
@@ -246,7 +278,11 @@ select{border:1px solid var(--line);border-radius:4px;padding:8px 10px;font:inhe
 </section>
 <!-- 업데이트 소식: 고칠 때마다 새 <details data-id="YYYYMMDD-번호">를 맨 위에 따로 추가(같은 날도 따로) -->
 <section class="faq news open" id="news"><h2><span>업데이트 소식 <span class="nnew" hidden>NEW</span></span><button type="button" id="newsClose">접기</button></h2>
-<div class="nl"><details data-id="20261222-14"><summary><span class="nd">12.22</span>갱신이 덜 늦어지고, '접기'가 안 되던 것을 고쳤어요<span class="nnew" hidden>NEW</span></summary>
+<div class="nl"><details data-id="20261222-15"><summary><span class="nd">12.22</span>의견 보내기와 의견 게시판이 생겼어요<span class="nnew" hidden>NEW</span></summary>
+<ul><li>오른쪽 아래 <b>의견</b> 버튼으로 오류 수정, 기능 개선, 궁금한 점을 바로 보낼 수 있어요.</li>
+<li>보낸 의견과 답변은 위쪽 <b>의견 게시판</b>에 남아요. 새 답변이 달리면 <b>NEW</b>가 붙어요.</li></ul>
+<div class="ncaut"><b>⚠ 주의</b><ul><li>의견 게시판은 이 사이트를 쓰는 사람 <b>모두가 봐요</b>. 전화번호 같은 개인정보는 적지 마세요.</li></ul></div></details>
+<details data-id="20261222-14"><summary><span class="nd">12.22</span>갱신이 덜 늦어지고, '접기'가 안 되던 것을 고쳤어요<span class="nnew" hidden>NEW</span></summary>
 <ul><li>업데이트 소식 <b>'접기'</b>가 안 되던 것과, 제목을 눌러도 <b>갱신 시각과 달력</b>이 그대로이던 것을 고쳤어요.</li>
 <li>정부 서버에 접속이 안 되면 <b>바로 다시 시도</b>해서 갱신이 덜 늦어져요.</li>
 <li>자료를 못 받은 때는 <b>'마지막 갱신'</b>에 마지막으로 받은 시각이 보여요.</li></ul>
@@ -442,6 +478,7 @@ function start(){
   ['kw','ind','op','fut','showPrev','onlyPrev'].forEach(id=>$(id).addEventListener('input',draw));$('ind').addEventListener('change',draw);
   if(DATA.edition){MODE='full';document.querySelector('.modes').style.display='none';
     if(DATA.edition==='simple')$('note').textContent='기존 대표자 이름은 이 프로그램이 전에 확인해 둔 가게만 보여요(처음엔 대부분 비어 있고 점점 채워져요).'}
+  reqStart();
   setMode(MODE);$('mSimple').onclick=()=>setMode('simple',draw);$('mFull').onclick=()=>setMode('full',draw);
   draw();
 }
@@ -488,6 +525,49 @@ $('btnCsv').onclick=()=>{
   if(window.LOG_URL)$('lnote').hidden=false;
   LOG('visit',(document.referrer?'들어온 곳 '+document.referrer.slice(0,80)+' · ':'')+'화면 '+screen.width+'×'+screen.height);
   if(pw){try{await open_(pw);LOG('auto_login','기억된 비밀번호로 자동 들어가기');start()}catch(e){}}})();
+// 의견 보내기·의견 게시판: 기록 서버(LOG_URL)에 저장. 비밀번호는 보내지 않고 거기서 만든 확인값만 보냄(log-server.yml의 REQ_TOKEN과 같은 계산)
+let RQ=[],RQF='전체',RK='',rqTok=null,rqTokPw=null,rqBusy=false;
+const RST={a:'답변 대기',w:'검토 중',d:'답변 완료'};
+async function reqToken(){if(rqTok&&rqTokPw===PW)return rqTok;const te=new TextEncoder(),pw=PW;
+  const k=await crypto.subtle.importKey('raw',te.encode(pw),'PBKDF2',false,['deriveBits']);
+  const b=await crypto.subtle.deriveBits({name:'PBKDF2',salt:te.encode('jeombbang-req-v1'),iterations:200000,hash:'SHA-256'},k,256);
+  rqTokPw=pw;return rqTok=[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+async function reqApi(body){
+  const h={Authorization:'Bearer '+await reqToken()};if(body)h['Content-Type']='application/json';
+  let r;try{r=await fetch(window.LOG_URL+'/req',{method:body?'POST':'GET',headers:h,body:body?JSON.stringify(body):undefined})}
+  catch(e){throw new Error('인터넷 연결이나 서버에 문제가 있어요. 잠시 뒤 다시 해 주세요.')}
+  const j=await r.json().catch(()=>({}));if(!r.ok||!j.ok)throw new Error(j.error||'잠시 뒤 다시 해 주세요.');return j}
+// 새 답변 표시: 이 기기에서 게시판을 마지막으로 본 뒤에 달린 답변이 있으면 NEW
+const rqLast=()=>RQ.reduce((m,r)=>r.reply_ts&&r.reply_ts>m?r.reply_ts:m,'');
+function rqMark(seen){let s='';try{if(seen)localStorage.setItem('ow_req_seen',rqLast());s=localStorage.getItem('ow_req_seen')||''}catch(e){}
+  $('rqNew').hidden=!$('board').hidden||!(rqLast()>s)}
+async function reqLoad(){try{RQ=(await reqApi()).rows||[];reqDraw();rqMark(!$('board').hidden)}
+  catch(e){if(!$('board').hidden)$('bl').innerHTML='<div class="emp">'+esc(e.message)+'</div>'}}
+function reqDraw(){
+  $('bf').innerHTML=['전체','오류 수정 요청','기능 개선','기타'].map(k=>'<button type="button" data-k="'+k+'"'+(k===RQF?' class="on"':'')+'>'+k+'</button>').join('');
+  const open=new Set([...$('bl').querySelectorAll('details[open]')].map(d=>d.dataset.id));
+  $('bl').innerHTML=RQ.filter(r=>RQF==='전체'||r.kind===RQF).map(r=>'<details data-id="'+r.id+'"'+(open.has(String(r.id))?' open':'')+'><summary><span class="no">'+r.id+'</span><span><span class="rtag">'+esc(r.kind)+'</span></span><span class="ti">'+esc(r.body.split('\n')[0])+'</span><span class="sc"><span class="rst '+esc(r.status)+'">'+(RST[r.status]||'')+'</span></span><span class="dt">'+esc(r.ts.slice(5,10).replace('-','.'))+'</span></summary><div class="bb"><p>'+esc(r.body)+'</p>'+
+    (r.reply?'<div class="rep"><b>답변 · '+esc((r.reply_ts||'').slice(5,16).replace('-','.'))+'</b><p>'+esc(r.reply)+'</p></div>':'<span class="muted">아직 답변이 없어요. 답변이 달리면 여기에 나와요.</span>')+'</div></details>').join('')||
+    '<div class="emp">아직 의견이 없어요.<br>오른쪽 아래 의견 버튼으로 보내 주세요.</div>'}
+function showBoard(v){$('board').hidden=!v;document.querySelector('.layout').hidden=v;$('btnBoard').classList.toggle('on',v);$('rqT').textContent=v?'목록으로':'의견 게시판';scrollTo(0,0);
+  if(v){if(!RQ.length)$('bl').innerHTML='<div class="emp">불러오는 중…</div>';rqMark(true);reqLoad()}}
+function showAsk(v){$('ask').hidden=!v;$('btnAsk').hidden=v;if(v){$('af').hidden=false;$('aok').hidden=true;$('aerr').textContent=''}}
+function reqStart(){if(!window.LOG_URL)return;$('btnBoard').hidden=$('btnAsk').hidden=false;try{$('atx').value=sessionStorage.getItem('ow_ask')||''}catch(e){}reqLoad()}
+$('btnBoard').onclick=()=>showBoard($('board').hidden);
+$('brand').addEventListener('click',()=>{if(!$('board').hidden)showBoard(false)});
+$('btnAsk').onclick=()=>showAsk(true);$('askX').onclick=()=>showAsk(false);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('ask').hidden)showAsk(false)});
+$('bf').onclick=e=>{const b=e.target.closest('button');if(b){RQF=b.dataset.k;reqDraw()}};
+const askKind=k=>{RK=k;$('aks').querySelectorAll('button').forEach(b=>{const o=b.dataset.k===k;b.classList.toggle('on',o);b.setAttribute('aria-pressed',o)})};
+$('aks').onclick=e=>{const b=e.target.closest('button');if(b){askKind(b.dataset.k);$('aerr').textContent=''}};
+$('atx').addEventListener('input',()=>{try{sessionStorage.setItem('ow_ask',$('atx').value)}catch(e){}});
+$('af').addEventListener('submit',async ev=>{ev.preventDefault();if(rqBusy)return;
+  const body=$('atx').value.trim();$('aerr').textContent=!RK?'종류를 먼저 골라 주세요.':!body?'내용을 적어 주세요.':'';if(!RK||!body)return;
+  rqBusy=$('abtn').disabled=true;let did='';try{did=localStorage.getItem('ow_did')||''}catch(e){}
+  try{await reqApi({kind:RK,body,did});$('atx').value='';try{sessionStorage.removeItem('ow_ask')}catch(e){}askKind('');$('af').hidden=true;$('aok').hidden=false;reqLoad()}
+  catch(e){$('aerr').textContent=e.message}
+  rqBusy=$('abtn').disabled=false});
+$('aGo').onclick=()=>{showAsk(false);RQF='전체';showBoard(true)};$('aMore').onclick=()=>showAsk(true);
 // 지금 조건을 글로 (기록용)
 function condText(){const r=on.size?[...on].join(','):'전국';const k=$('kw').value.trim();
   return ['지역 '+r,k?'검색 "'+k+'"':'',$('ind').value?'업종 '+$('ind').value:'',$('upd').value?'갱신 '+$('upd').value:($('since').value?'변경일 '+$('since').value+' 이후':'전체 기간'),
@@ -498,6 +578,7 @@ function condText(){const r=on.size?[...on].join(','):'전국';const k=$('kw').v
   if(['lbtn','btnCsv','btnOut'].includes(el.id))return;
   if(el.closest('#cal')){if(el.dataset.d)LOG('click','달력: '+el.dataset.d.replace(/(\d{4})(\d\d)(\d\d)/,'$1-$2-$3')+' 이후 고름');else if(el.dataset.all)LOG('click','달력: 전체 기간');return}
   if(el.closest('#pager'))return LOG('click','쪽 넘김: '+txt(el));
+  if(el.closest('#bl'))return LOG('click','의견 게시판 글 열기: '+el.parentNode.dataset.id+'번');
   if(el.tagName==='SUMMARY')return LOG('click','자료 안내 열기: '+txt(el));
   if(el.classList.contains('chip'))return LOG('click','지역: '+txt(el));
   LOG('click','버튼: '+(txt(el)||el.id))},true);

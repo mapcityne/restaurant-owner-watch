@@ -1,10 +1,16 @@
 // 모두의 점빵 접속 기록 서버 (Cloudflare Workers + D1)
 // - POST /log         : 사이트가 보내는 이용 기록 저장 (IP는 Cloudflare가 알려 주는 진짜 접속 IP)
 // - GET  /admin/logs  : 관리자 비밀번호(ADMIN_PASSWORD)로만 조회
+// - POST /req         : 사이트 '의견 보내기'로 보낸 의견 저장 + 텔레그램 알림 (사이트 비밀번호로 만든 REQ_TOKEN 필요)
+// - GET  /req         : 의견 게시판 목록 (REQ_TOKEN 필요, IP는 안 내보냄)
+// - /admin/reqs, /admin/req : 관리자가 의견을 보고 답변을 달거나 지움
 // - 매일 새벽: 보관 기간(RETENTION_DAYS, 기본 180일) 지난 기록 자동 삭제
 
 const EVENTS = new Set(["visit", "login_ok", "login_fail", "auto_login", "logout", "refresh", "click",
   "search", "excel", "admin_view", "admin_excel", "admin_memo", "admin_login_fail"]);
+
+const KINDS = ["오류 수정 요청", "기능 개선", "기타"];
+const REQ_MAX = 1000, REQ_IP_HOUR = 10, REQ_DAY = 100;  // 글자 수, IP마다 1시간, 전체 하루 한도
 
 let ready = false;
 async function init(db) {
@@ -16,6 +22,9 @@ async function init(db) {
     db.prepare("CREATE INDEX IF NOT EXISTS logs_ip ON logs(ip, ts)"),
     // 관리자가 IP에 붙여 둔 이름 메모 (예: 218.158.34.200 → 홍길동). 보관 기간과 상관없이 남아 있음
     db.prepare("CREATE TABLE IF NOT EXISTS ip_names (ip TEXT PRIMARY KEY, name TEXT NOT NULL, updated TEXT)"),
+    // 의견 게시판. status: a=답변 대기, w=검토 중, d=답변 완료
+    db.prepare(`CREATE TABLE IF NOT EXISTS reqs (id INTEGER PRIMARY KEY AUTOINCREMENT, ts TEXT NOT NULL, ip TEXT, did TEXT,
+      kind TEXT NOT NULL, body TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'a', reply TEXT, reply_ts TEXT)`),
   ]);
   ready = true;
 }
@@ -53,8 +62,22 @@ async function insert(env, req, ev, detail, extra = {}) {
       cut(extra.sid, 40), ev, cut(detail, 400), cut(extra.page, 60), cut(req.headers.get("User-Agent"), 300)).run();
 }
 
+// 새 의견을 텔레그램으로 알림. 실패해도 의견은 게시판에 남아 있음
+async function telegram(env, r) {
+  if (!env.TELEGRAM_BOT_TOKEN || !env.TELEGRAM_CHAT_ID) return;
+  const site = (env.ALLOWED_ORIGINS || "").split(",")[0].trim();
+  try {
+    const res = await fetch(`${env.TELEGRAM_API || "https://api.telegram.org"}/bot${env.TELEGRAM_BOT_TOKEN}/sendMessage`, {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ chat_id: env.TELEGRAM_CHAT_ID,
+        text: `[모두의 점빵] 새 의견 ${r.id}번\n종류: ${r.kind}${r.name ? "\n보낸 사람: " + r.name : ""}\n\n${r.body}`,
+        reply_markup: { inline_keyboard: [[{ text: "답변 달러 가기", url: site + "/ljh.html" }]] } }) });
+    if (!res.ok) console.error("텔레그램 실패", res.status, await res.text());
+  } catch (e) { console.error("텔레그램 실패", String(e?.name || "오류")); }
+}
+
 export default {
-  async fetch(req, env) {
+  async fetch(req, env, ctx) {
     const url = new URL(req.url), h = cors(env, req);
     if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: h });
     await init(env.DB);
@@ -70,6 +93,40 @@ export default {
         await insert(env, req, it.ev, it.detail, body);
       }
       return json({ ok: true }, 200, h);
+    }
+
+    if (url.pathname === "/req" && (req.method === "GET" || req.method === "POST")) {
+      if (!allowed(env, req.headers.get("Origin") || "")) return json({ ok: false, error: "허용되지 않은 접속이에요." }, 403, h);
+      if (!env.REQ_TOKEN) return json({ ok: false, error: "의견 게시판이 아직 준비되지 않았어요." }, 503, h);
+      const ip = req.headers.get("CF-Connecting-IP") || "";
+      const fails = await env.DB.prepare("SELECT COUNT(*) n FROM logs WHERE ev='req_fail' AND ip=? AND ts>=?")
+        .bind(ip, kst(Date.now() - 15 * 60e3)).first("n");
+      if (fails >= 20) return json({ ok: false, error: "잠시 막혔어요. 15분 뒤에 다시 해 주세요." }, 429, h);
+      const tok = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
+      if (!tok || !(await same(tok, env.REQ_TOKEN))) {
+        await insert(env, req, "req_fail", "의견 게시판 확인 실패", { page: "main" });
+        return json({ ok: false, error: "비밀번호 확인이 안 됐어요. 나갔다가 다시 들어와 주세요." }, 401, h);
+      }
+      if (req.method === "GET") {
+        const { results } = await env.DB.prepare(
+          "SELECT id, ts, kind, body, status, reply, reply_ts FROM reqs ORDER BY id DESC LIMIT 300").all();
+        return json({ ok: true, rows: results }, 200, h);
+      }
+      const text = await req.text();
+      if (text.length > 6000) return json({ ok: false, error: "내용이 너무 길어요." }, 413, h);
+      let b; try { b = JSON.parse(text) || {}; } catch { return json({ ok: false, error: "내용을 읽지 못했어요." }, 400, h); }
+      const body = String(b.body ?? "").trim();
+      if (!KINDS.includes(b.kind)) return json({ ok: false, error: "종류를 골라 주세요." }, 400, h);
+      if (!body) return json({ ok: false, error: "내용을 적어 주세요." }, 400, h);
+      if (body.length > REQ_MAX) return json({ ok: false, error: `내용은 ${REQ_MAX}자까지 적을 수 있어요.` }, 400, h);
+      const mine = await env.DB.prepare("SELECT COUNT(*) n FROM reqs WHERE ip=? AND ts>=?").bind(ip, kst(Date.now() - 3600e3)).first("n");
+      const all = await env.DB.prepare("SELECT COUNT(*) n FROM reqs WHERE ts>=?").bind(kst(Date.now() - 86400e3)).first("n");
+      if (mine >= REQ_IP_HOUR || all >= REQ_DAY) return json({ ok: false, error: "의견이 너무 많이 들어왔어요. 나중에 다시 보내 주세요." }, 429, h);
+      const id = await env.DB.prepare("INSERT INTO reqs (ts, ip, did, kind, body) VALUES (?,?,?,?,?) RETURNING id")
+        .bind(kst(), ip, cut(b.did, 40), b.kind, body).first("id");
+      const name = await env.DB.prepare("SELECT name FROM ip_names WHERE ip=?").bind(ip).first("name");
+      ctx.waitUntil(telegram(env, { id, kind: b.kind, body, name }));
+      return json({ ok: true, id }, 200, h);
     }
 
     if (url.pathname.startsWith("/admin/")) {
@@ -108,6 +165,28 @@ export default {
         await insert(env, req, "admin_memo", name ? `${ip} → ${name}` : `${ip} 메모 지움`, { page: "admin", did: b.did });
         return json({ ok: true, ip, name }, 200, h);
       }
+      if (url.pathname === "/admin/reqs") {
+        const { results } = await env.DB.prepare("SELECT r.*, n.name FROM reqs r LEFT JOIN ip_names n ON n.ip=r.ip ORDER BY r.id DESC LIMIT 300").all();
+        return json({ ok: true, rows: results }, 200, h);
+      }
+      // 의견에 답변 달기·상태 바꾸기·지우기
+      if (url.pathname === "/admin/req" && req.method === "POST") {
+        const b = await req.json().catch(() => ({}));
+        const id = +b.id, reply = cut(b.reply, 2000).trim();
+        if (!Number.isInteger(id)) return json({ ok: false, error: "의견 번호가 없어요." }, 400, h);
+        let r;
+        if (b.del === true) r = await env.DB.prepare("DELETE FROM reqs WHERE id=?").bind(id).run();
+        else {
+          if (!["a", "w", "d"].includes(b.status)) return json({ ok: false, error: "상태가 맞지 않아요." }, 400, h);
+          if (b.status === "d" && !reply) return json({ ok: false, error: "답변을 적어 주세요." }, 400, h);
+          // 답변 글이 바뀐 때만 답변 시각을 새로 적음
+          r = await env.DB.prepare(`UPDATE reqs SET status=?1, reply_ts=CASE WHEN ?2='' THEN NULL WHEN reply IS ?2 THEN reply_ts ELSE ?3 END,
+            reply=NULLIF(?2,'') WHERE id=?4`).bind(b.status, reply, kst(), id).run();
+        }
+        if (!r.meta.changes) return json({ ok: false, error: "없는 의견이에요. 새로 고쳐 주세요." }, 404, h);
+        await insert(env, req, "admin_req", `의견 ${id}번 ${b.del === true ? "지움" : { a: "답변 대기", w: "검토 중", d: "답변 완료" }[b.status]}`, { page: "admin", did: b.did });
+        return json({ ok: true }, 200, h);
+      }
       if (url.pathname === "/admin/note" && req.method === "POST") {
         const b = await req.json().catch(() => ({}));
         await insert(env, req, "admin_excel", cut(b.detail, 200), { page: "admin", did: b.did });
@@ -120,6 +199,9 @@ export default {
   async scheduled(_ev, env) {
     await init(env.DB);
     const days = +(env.RETENTION_DAYS || 180);
-    await env.DB.prepare("DELETE FROM logs WHERE ts < ?").bind(kst(Date.now() - days * 86400e3)).run();
+    const old = kst(Date.now() - days * 86400e3);
+    await env.DB.prepare("DELETE FROM logs WHERE ts < ?").bind(old).run();
+    // 의견 글은 이력으로 남기고, 보관 기간이 지난 IP·기기 번호만 지움
+    await env.DB.prepare("UPDATE reqs SET ip=NULL, did=NULL WHERE ts < ? AND (ip IS NOT NULL OR did IS NOT NULL)").bind(old).run();
   },
 };
