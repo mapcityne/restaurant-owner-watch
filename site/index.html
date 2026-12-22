@@ -712,7 +712,7 @@ foldT('faq','faqClose');foldT('prog','progT');
   nl.replaceChildren(...items);$('nbl').replaceChildren(...brd);if(!all.length)$('nbl').innerHTML='<div class="emp">아직 소식이 없어요.</div>';
   $('newsMore').hidden=all.length<=3;n.hidden=!all.length;
   latest=items.reduce((m,d)=>d.dataset.id>m?d.dataset.id:m,'');top=items[0]&&isNew(items[0])?items[0]:null;if(top)top.open=true;
-  [...items,...brd].forEach(d=>d.addEventListener('toggle',()=>{if(d.open===(d===top)||!isNew(d))return;read.push(d.dataset.id);
+  [...items,...brd].forEach(d=>d.addEventListener('toggle',()=>{if(d.open===(d===top||!!d.dataset.auto)||!isNew(d))return;read.push(d.dataset.id);
    if(items.some(isNew)){try{localStorage.setItem('ow_news_read',JSON.stringify(read))}catch(e){}paint()}else markSeen()}));paint()};
  const nT=o=>{const v=o===undefined?!n.classList.contains('open'):o;n.classList.toggle('open',v);$('newsClose').textContent=v?'접기':'펼치기';if(!v)markSeen();try{localStorage.setItem('ow_news',v?'1':'0')}catch(e){}};
  build();try{if(localStorage.getItem('ow_news')==='0'&&!items.some(isNew))nT(false)}catch(e){}
@@ -782,11 +782,11 @@ function showBoard(v){showView(v?'board':'list');
 function showAsk(v){$('ask').hidden=!v;$('btnAsk').hidden=v;if(v){$('af').hidden=false;$('aok').hidden=true;$('aerr').textContent=''}}
 function reqStart(){if(!window.LOG_URL)return;$('btnBoard').hidden=$('btnAsk').hidden=false;try{$('atx').value=sessionStorage.getItem('ow_ask')||''}catch(e){}reqLoad()}
 $('btnBoard').onclick=()=>showBoard(true);$('btnList').onclick=()=>showView('list');$('btnClosed').onclick=()=>showView('closed');$('btnNews').onclick=()=>showView('news');
-// 지난 소식 창: 게시판 목록(#nbl)을 잠시 창 안으로 옮겨 보여 주고, 닫으면 게시판에 돌려놓음. 새 가게 알림(.pop)은 이 창 위에 뜸
+// 지난 소식 창: 게시판 목록(#nbl)을 잠시 창 안으로 옮겨 보여 주고, 닫으면 게시판에 돌려놓음. 맨 위 글은 펼친 채로 열림(data-auto: 저절로 펼친 글은 닫을 때 본 것으로 침). 새 가게 알림(.pop)은 이 창 위에 뜸
 function newsPop(v){if(v===!$('nwP').hidden)return;const l=$('nbl'),w=innerWidth-document.documentElement.clientWidth;
   l.querySelectorAll('details[open]').forEach(d=>d.open=false);(v?$('nwS'):$('nboard')).append(l);
   $('nwP').hidden=!v;$('app').inert=v;document.body.classList.toggle('nwo',v);document.body.style.paddingRight=v&&w?w+'px':'';
-  if(v){$('nwN').textContent=l.querySelectorAll('details').length;$('nwS').scrollTop=0;$('nwC').focus()}else $('newsMore').focus({preventScroll:true})}
+  if(v){const f=l.querySelector('details');if(f){f.dataset.auto=1;f.open=true}$('nwN').textContent=l.querySelectorAll('details').length;$('nwS').scrollTop=0;$('nwC').focus()}else $('newsMore').focus({preventScroll:true})}
 $('newsMore').onclick=()=>newsPop(true);$('nwX').onclick=()=>newsPop(false);
 // 바깥을 누르면 닫힘(안에서 글자를 끌다가 밖에서 놓은 것은 닫지 않음)
 {let dn=false;$('nwP').onpointerdown=e=>{dn=e.target===$('nwP')};$('nwP').onclick=e=>{if(dn&&e.target===$('nwP'))newsPop(false)}}
