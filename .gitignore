@@ -5,4 +5,5 @@ watch.db
 __pycache__/
 state/
 site/data.enc.json
+site/closed.enc.json
 site/log-config.js
