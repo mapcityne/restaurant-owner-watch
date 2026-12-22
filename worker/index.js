@@ -2,6 +2,7 @@
 // - POST /log         : 사이트가 보내는 이용 기록 저장 (IP는 Cloudflare가 알려 주는 진짜 접속 IP)
 // - GET  /admin/logs  : 관리자 비밀번호(ADMIN_PASSWORD)로만 조회
 // - POST /req         : 사이트 '의견 보내기'로 보낸 의견 저장 + 텔레그램 알림 (사이트 비밀번호로 만든 REQ_TOKEN 필요)
+// - POST /req/open    : 비공개 의견을 글 비밀번호로 열기
 // - GET  /req         : 의견 게시판 목록 (REQ_TOKEN 필요, IP는 안 내보냄)
 // - /admin/reqs, /admin/req : 관리자가 의견을 보고 답변을 달거나 지움
 // - 매일 새벽: 보관 기간(RETENTION_DAYS, 기본 180일) 지난 기록 자동 삭제
@@ -22,12 +23,18 @@ async function init(db) {
     db.prepare("CREATE INDEX IF NOT EXISTS logs_ip ON logs(ip, ts)"),
     // 관리자가 IP에 붙여 둔 이름 메모 (예: 218.158.34.200 → 홍길동). 보관 기간과 상관없이 남아 있음
     db.prepare("CREATE TABLE IF NOT EXISTS ip_names (ip TEXT PRIMARY KEY, name TEXT NOT NULL, updated TEXT)"),
-    // 의견 게시판. status: a=답변 대기, w=검토 중, d=답변 완료
+    // 의견 게시판. priv=1은 비공개(글 비밀번호가 맞거나 관리자일 때만 내용이 보임. pwh='소금:해시'). status: a=답변 대기, w=검토 중, d=답변 완료
     db.prepare(`CREATE TABLE IF NOT EXISTS reqs (id INTEGER PRIMARY KEY AUTOINCREMENT, ts TEXT NOT NULL, ip TEXT, did TEXT,
-      kind TEXT NOT NULL, body TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'a', reply TEXT, reply_ts TEXT)`),
+      kind TEXT NOT NULL, body TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'a', reply TEXT, reply_ts TEXT,
+      priv INTEGER NOT NULL DEFAULT 0, pwh TEXT)`),
   ]);
   ready = true;
 }
+
+const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join("");
+// 브라우저가 이미 PBKDF2로 바꿔 보낸 값(pwk)을 소금과 함께 한 번 더 해시해 저장
+const pwHash = async (salt, pwk) => hex(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(salt + pwk)));
+const PWK = /^[0-9a-f]{64}$/;
 
 // 한국 시간 'YYYY-MM-DD HH:MM:SS'
 const kst = (ms = Date.now()) => new Date(ms + 9 * 3600e3).toISOString().slice(0, 19).replace("T", " ");
@@ -70,7 +77,7 @@ async function telegram(env, r) {
     const res = await fetch(`${env.TELEGRAM_API || "https://api.telegram.org"}/bot${env.TELEGRAM_BOT_TOKEN}/sendMessage`, {
       method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ chat_id: env.TELEGRAM_CHAT_ID,
-        text: `[모두의 점빵] 새 의견 ${r.id}번\n종류: ${r.kind}${r.name ? "\n보낸 사람: " + r.name : ""}\n\n${r.body}`,
+        text: `[모두의 점빵] 새 의견 ${r.id}번\n종류: ${r.kind}${r.priv ? " (비공개)" : ""}${r.name ? "\n보낸 사람: " + r.name : ""}\n\n${r.body}`,
         reply_markup: { inline_keyboard: [[{ text: "답변 달러 가기", url: site + "/ljh.html" }]] } }) });
     if (!res.ok) console.error("텔레그램 실패", res.status, await res.text());
   } catch (e) { console.error("텔레그램 실패", String(e?.name || "오류")); }
@@ -95,7 +102,7 @@ export default {
       return json({ ok: true }, 200, h);
     }
 
-    if (url.pathname === "/req" && (req.method === "GET" || req.method === "POST")) {
+    if ((url.pathname === "/req" && req.method === "GET") || (["/req", "/req/open"].includes(url.pathname) && req.method === "POST")) {
       if (!allowed(env, req.headers.get("Origin") || "")) return json({ ok: false, error: "허용되지 않은 접속이에요." }, 403, h);
       if (!env.REQ_TOKEN) return json({ ok: false, error: "의견 게시판이 아직 준비되지 않았어요." }, 503, h);
       const ip = req.headers.get("CF-Connecting-IP") || "";
@@ -109,23 +116,43 @@ export default {
       }
       if (req.method === "GET") {
         const { results } = await env.DB.prepare(
-          "SELECT id, ts, kind, body, status, reply, reply_ts FROM reqs ORDER BY id DESC LIMIT 300").all();
-        return json({ ok: true, rows: results }, 200, h);
+          "SELECT id, ts, kind, body, status, reply, reply_ts, priv FROM reqs ORDER BY id DESC LIMIT 300").all();
+        // 비공개 글은 내용·답변을 아예 내보내지 않음
+        const rows = results.map(r => r.priv ? { id: r.id, ts: r.ts, kind: r.kind, status: r.status, reply_ts: r.reply_ts, priv: 1 } : r);
+        return json({ ok: true, rows }, 200, h);
       }
       const text = await req.text();
       if (text.length > 6000) return json({ ok: false, error: "내용이 너무 길어요." }, 413, h);
       let b; try { b = JSON.parse(text) || {}; } catch { return json({ ok: false, error: "내용을 읽지 못했어요." }, 400, h); }
+      if (url.pathname === "/req/open") {
+        const id = +b.id;
+        if (!Number.isInteger(id) || !PWK.test(b.pwk || "")) return json({ ok: false, error: "비밀번호를 넣어 주세요." }, 400, h);
+        const bad = await env.DB.prepare("SELECT COUNT(*) n FROM logs WHERE ev='priv_fail' AND ip=? AND ts>=?").bind(ip, kst(Date.now() - 15 * 60e3)).first("n");
+        const badAll = await env.DB.prepare("SELECT COUNT(*) n FROM logs WHERE ev='priv_fail' AND detail=? AND ts>=?").bind(`비공개 의견 ${id}번`, kst(Date.now() - 86400e3)).first("n");
+        if (bad >= 10 || badAll >= 50) return json({ ok: false, error: "비밀번호를 여러 번 틀려서 잠시 막혔어요. 나중에 다시 해 주세요." }, 429, h);
+        const r = await env.DB.prepare("SELECT body, reply, reply_ts, pwh FROM reqs WHERE id=? AND priv=1").bind(id).first();
+        if (!r) return json({ ok: false, error: "없는 의견이에요. 새로 고쳐 주세요." }, 404, h);
+        const [salt, want] = (r.pwh || ":").split(":");
+        if (!want || !(await same(await pwHash(salt, b.pwk), want))) {
+          await insert(env, req, "priv_fail", `비공개 의견 ${id}번`, { page: "main", did: b.did });
+          return json({ ok: false, error: "비밀번호가 맞지 않아요." }, 403, h);
+        }
+        return json({ ok: true, body: r.body, reply: r.reply, reply_ts: r.reply_ts }, 200, h);
+      }
       const body = String(b.body ?? "").trim();
       if (!KINDS.includes(b.kind)) return json({ ok: false, error: "종류를 골라 주세요." }, 400, h);
       if (!body) return json({ ok: false, error: "내용을 적어 주세요." }, 400, h);
       if (body.length > REQ_MAX) return json({ ok: false, error: `내용은 ${REQ_MAX}자까지 적을 수 있어요.` }, 400, h);
+      const priv = b.priv === true ? 1 : 0;
+      if (priv && !PWK.test(b.pwk || "")) return json({ ok: false, error: "비공개 비밀번호를 정해 주세요." }, 400, h);
       const mine = await env.DB.prepare("SELECT COUNT(*) n FROM reqs WHERE ip=? AND ts>=?").bind(ip, kst(Date.now() - 3600e3)).first("n");
       const all = await env.DB.prepare("SELECT COUNT(*) n FROM reqs WHERE ts>=?").bind(kst(Date.now() - 86400e3)).first("n");
       if (mine >= REQ_IP_HOUR || all >= REQ_DAY) return json({ ok: false, error: "의견이 너무 많이 들어왔어요. 나중에 다시 보내 주세요." }, 429, h);
-      const id = await env.DB.prepare("INSERT INTO reqs (ts, ip, did, kind, body) VALUES (?,?,?,?,?) RETURNING id")
-        .bind(kst(), ip, cut(b.did, 40), b.kind, body).first("id");
+      const salt = hex(crypto.getRandomValues(new Uint8Array(16)));
+      const id = await env.DB.prepare("INSERT INTO reqs (ts, ip, did, kind, body, priv, pwh) VALUES (?,?,?,?,?,?,?) RETURNING id")
+        .bind(kst(), ip, cut(b.did, 40), b.kind, body, priv, priv ? salt + ":" + await pwHash(salt, b.pwk) : null).first("id");
       const name = await env.DB.prepare("SELECT name FROM ip_names WHERE ip=?").bind(ip).first("name");
-      ctx.waitUntil(telegram(env, { id, kind: b.kind, body, name }));
+      ctx.waitUntil(telegram(env, { id, kind: b.kind, body, name, priv }));
       return json({ ok: true, id }, 200, h);
     }
 
@@ -166,7 +193,7 @@ export default {
         return json({ ok: true, ip, name }, 200, h);
       }
       if (url.pathname === "/admin/reqs") {
-        const { results } = await env.DB.prepare("SELECT r.*, n.name FROM reqs r LEFT JOIN ip_names n ON n.ip=r.ip ORDER BY r.id DESC LIMIT 300").all();
+        const { results } = await env.DB.prepare("SELECT r.id, r.ts, r.ip, r.kind, r.body, r.status, r.reply, r.reply_ts, r.priv, n.name FROM reqs r LEFT JOIN ip_names n ON n.ip=r.ip ORDER BY r.id DESC LIMIT 300").all();
         return json({ ok: true, rows: results }, 200, h);
       }
       // 의견에 답변 달기·상태 바꾸기·지우기

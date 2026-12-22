@@ -194,8 +194,9 @@ select{border:1px solid var(--line);border-radius:4px;padding:8px 10px;font:inhe
 .pager button:disabled{opacity:.4;cursor:default}
 .q{display:inline-grid;place-items:center;width:15px;height:15px;border-radius:50%;border:1px solid var(--line);font-size:10px;color:var(--sub);cursor:help;margin-left:3px;vertical-align:1px;font-weight:600}
 .side .row label.t{font-weight:700}
-.rbtn[hidden],.cbtn[hidden],.ask[hidden],.board[hidden],.layout[hidden]{display:none}
-header .rbtn.on{border-color:var(--acc);color:var(--acc2);background:var(--soft);font-weight:700}
+.nav[hidden],.cbtn[hidden],.ask[hidden],.board[hidden],.layout[hidden]{display:none}
+header .brand{flex:none}header .spin{white-space:nowrap}header #btnOut{margin-left:auto;border:0;padding:8px 0 8px 12px;color:var(--sub)}header #btnOut:hover{color:var(--ink)}
+.nav{align-self:stretch;display:flex;gap:6px;margin-left:16px}.nav button{border:0;border-bottom:3px solid transparent;border-radius:0;background:none;padding:3px 14px 0;font-size:15.5px;font-weight:600;color:var(--sub);white-space:nowrap}.nav button:hover{color:var(--ink)}.nav button.on{color:var(--acc);border-bottom-color:var(--acc);font-weight:800}
 .cbtn{position:fixed;right:22px;bottom:22px;z-index:40;display:flex;align-items:center;gap:8px;padding:12px 18px;border-radius:999px;background:var(--acc);border-color:var(--acc);color:#fff;font-size:15px;font-weight:700;box-shadow:0 6px 18px rgba(21,128,61,.28)}
 .cbtn:hover{background:var(--acc2)}.cbtn svg{width:20px;height:20px}
 .ask{position:fixed;right:22px;bottom:22px;z-index:50;width:390px;max-height:calc(100vh - 44px);display:flex;flex-direction:column;background:#fff;border:1px solid var(--line);border-top:4px solid var(--acc);border-radius:12px;box-shadow:0 14px 40px rgba(0,0,0,.16);overflow:auto}
@@ -203,7 +204,7 @@ header .rbtn.on{border-color:var(--acc);color:var(--acc2);background:var(--soft)
 .ask form,.ask .ok{padding:16px}.ask form[hidden],.ask .ok[hidden]{display:none}.ask .al{display:block;font-size:13px;font-weight:700;color:var(--sub);margin-bottom:7px}
 .ask .ks{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:16px}.ask .ks button{padding:10px 4px;font-size:13.5px}.ask .ks button.on{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}
 .ask textarea{display:block;width:100%;height:170px;resize:vertical;border:1px solid var(--line);border-radius:4px;padding:10px 12px;font:inherit;font-size:16px;line-height:1.6;color:inherit}.ask textarea:focus{outline:2px solid var(--ink);outline-offset:-1px}
-.ask .an b{color:var(--ink)}.ask .an{margin:8px 0 12px;font-size:12px;color:var(--sub);line-height:1.6;word-break:keep-all}.ask .pri{width:100%;padding:12px;font-size:15px;font-weight:700}.ask .pri:disabled{opacity:.6}.ask .err{margin:0 0 10px;font-size:13px}.ask .err:empty{display:none}
+.ask label.ck{margin-top:10px}.lock{flex:none;width:14px;height:14px;margin-right:5px;vertical-align:-2px;color:var(--sub)}.ask .apw{margin-top:12px}.ask .apw[hidden]{display:none}.ask .apw input{width:100%}.pvf{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.pvf label{display:flex;flex-wrap:wrap;align-items:center;gap:8px;color:var(--sub);font-size:13.5px}.pvf input{width:170px}.pvf .err{flex-basis:100%;margin:0}.pvf .err:empty{display:none}.ask .an b{color:var(--ink)}.ask .an{margin:8px 0 12px;font-size:12px;color:var(--sub);line-height:1.6;word-break:keep-all}.ask .pri{width:100%;padding:12px;font-size:15px;font-weight:700}.ask .pri:disabled{opacity:.6}.ask .err{margin:0 0 10px;font-size:13px}.ask .err:empty{display:none}
 .ask .ok b{display:block;font-size:17px;color:var(--acc2);margin-bottom:6px}.ask .ok p{margin:0 0 16px;line-height:1.7;word-break:keep-all}.ask .ok button+button{width:100%;margin-top:8px;padding:11px}
 .board{max-width:1040px;margin:0 auto}.board h2{margin:4px 0;font-size:21px;letter-spacing:-.6px}.board .lead{margin:0 0 16px;color:var(--sub);font-size:13.5px;line-height:1.6;word-break:keep-all}
 .bf{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}.bf button{padding:6px 12px;font-size:13px}.bf button.on{background:var(--acc);border-color:var(--acc);color:#fff}
@@ -215,7 +216,7 @@ header .rbtn.on{border-color:var(--acc);color:var(--acc2);background:var(--soft)
 .rst{white-space:nowrap;border-radius:4px;padding:2px 8px;font-size:12px;font-weight:700;background:#f5f5f4;color:#57534e}.rst.w{background:#fffbeb;color:#b45309}.rst.d{background:var(--soft);color:var(--acc2)}
 .bl .bb{padding:2px 16px 18px 68px;line-height:1.7;overflow-wrap:anywhere}.bl .bb p{margin:0 0 10px;white-space:pre-wrap}.bl .rep{background:var(--soft);border-radius:6px;padding:11px 14px}.bl .rep b{display:block;font-size:13px;color:var(--acc2)}.bl .rep p{margin:3px 0 0}
 @media(max-width:640px){.ask{left:0;right:0;bottom:0;width:auto;max-height:100dvh;border-radius:14px 14px 0 0;border-left:0;border-right:0;border-bottom:0}.cbtn{right:12px;bottom:12px;padding:10px 14px;font-size:14px}.cbtn em{display:none}main{padding-bottom:80px}
-header{flex-wrap:nowrap}.brand{flex:1 1 0;min-width:0;flex-wrap:nowrap}header .brand b{font-size:20px}.brand .spin{white-space:nowrap;font-size:11px}.brand{overflow:hidden}
+header{padding:10px 14px 0;row-gap:4px}header .brand{flex:1 1 0;min-width:0;flex-wrap:nowrap;overflow:hidden}header .brand b{font-size:22px}header .spin{font-size:11px}header:has(.nav[hidden]){padding-bottom:10px}.nav{order:3;flex:1 1 100%;margin:0;gap:0}.nav button{flex:1;padding:9px 6px 8px;font-size:14.5px}
 .ask .ks{grid-template-columns:auto auto auto}.ask .ks button{white-space:nowrap;font-size:13px}.bf button{padding:6px 9px;font-size:12.5px}
 .bl summary{grid-template-columns:auto 1fr auto;gap:7px 10px;padding:13px 14px}.bl .no{display:none}.bl .ti{grid-column:1/-1;grid-row:2;font-size:14.5px}.bl .dt{grid-row:1;grid-column:2;text-align:left}.bl .sc{grid-row:1;grid-column:3}.bl .bb{padding:0 14px 16px}}
 .cbtn em{font-style:normal}
@@ -225,8 +226,10 @@ header{flex-wrap:nowrap}.brand{flex:1 1 0;min-width:0;flex-wrap:nowrap}header .b
 <div class="ask" id="ask" role="dialog" aria-label="의견 보내기" hidden><div class="ah"><div><b>의견 보내기</b><small>답변은 의견 게시판에 올라와요</small></div><button type="button" id="askX">닫기</button></div>
 <form id="af"><span class="al">종류</span><div class="ks" id="aks"><button type="button" data-k="오류 수정 요청">오류 수정 요청</button><button type="button" data-k="기능 개선">기능 개선</button><button type="button" data-k="기타">기타</button></div>
 <label class="al" for="atx">내용</label><textarea id="atx" maxlength="1000" placeholder="어떤 점이 불편하거나 궁금한지 적어 주세요"></textarea>
-<p class="an"><b>담당자가 직접 읽고 답변해서 시간이 꽤 걸릴 수 있어요.</b><br>이 사이트를 쓰는 사람 모두가 게시판에서 볼 수 있어요. 전화번호 같은 개인정보는 적지 마세요.</p><div class="err" id="aerr" role="alert"></div><button class="pri" id="abtn">보내기</button></form>
-<div class="ok" id="aok" hidden><b>의견을 보냈어요</b><p>담당자가 직접 읽고 의견 게시판에 답변해요. 시간이 꽤 걸릴 수 있어요.</p><button type="button" class="pri" id="aGo">의견 게시판 보기</button><button type="button" id="aMore">하나 더 보내기</button></div></div>
+<label class="ck"><input type="checkbox" id="apv"> 비공개로 보내기</label>
+<div class="apw" id="apwb" hidden><label class="al" for="apw">비밀번호 (4자 이상)</label><input type="password" id="apw" maxlength="30" autocomplete="new-password"></div>
+<p class="an"><span id="apt"></span><br><b>담당자가 직접 검토한 뒤 진행해요. 시간이 꽤 걸릴 수 있고, 모든 요청이 반영되지는 않아요.</b></p><div class="err" id="aerr" role="alert"></div><button class="pri" id="abtn">보내기</button></form>
+<div class="ok" id="aok" hidden><b>의견을 보냈어요</b><p>담당자가 직접 검토한 뒤 진행 여부를 의견 게시판에 답변해요. 시간이 꽤 걸릴 수 있고, 모든 요청이 반영되지는 않아요.</p><button type="button" class="pri" id="aGo">의견 게시판 보기</button><button type="button" id="aMore">하나 더 보내기</button></div></div>
 <div id="login">
 <div class="poster">
 <div class="bubble l">우리 동네 가게<br>주인이 바뀌었나<br>늘 궁금했는데</div><div class="bubble r">인허가번호로<br>바로 찾아 주니<br>정말 편하네요!</div>
@@ -246,8 +249,8 @@ header{flex-wrap:nowrap}.brand{flex:1 1 0;min-width:0;flex-wrap:nowrap}header .b
 
 <div id="app">
 <header><a class="brand" id="brand" title="눌러서 새로 고침"><b>모두의 <i>점빵</i></b><small>음식점 대표자 변경 조회</small><span class="ed" id="ed" hidden></span><span class="spin">새로 고치는 중…</span></a>
-<button type="button" id="btnBoard" class="rbtn" hidden><span id="rqT">의견 게시판</span><span class="nnew" id="rqNew" hidden>NEW</span></button><button id="btnOut">나가기</button></header>
-<main><div class="board" id="board" hidden><h2>의견 게시판</h2><p class="lead">보낸 의견과 답변을 모아 둔 곳이에요. 제목을 누르면 내용과 답변이 보여요. 담당자가 직접 답변해서 시간이 꽤 걸릴 수 있어요.</p><div class="bf" id="bf"></div><div class="bl" id="bl"></div></div>
+<nav class="nav" id="nav" hidden><button type="button" id="btnList" class="on">대표자 변경</button><button type="button" id="btnBoard">의견 게시판<span class="nnew" id="rqNew" hidden>NEW</span></button></nav><button id="btnOut">나가기</button></header>
+<main><div class="board" id="board" hidden><h2>의견 게시판</h2><p class="lead">보낸 의견과 답변을 모아 둔 곳이에요. 제목을 누르면 내용과 답변이 보여요.<br>담당자가 직접 검토한 뒤 진행해서 시간이 꽤 걸릴 수 있고, 모든 요청이 반영되지는 않아요.</p><div class="bf" id="bf"></div><div class="bl" id="bl"></div></div>
 <div class="layout"><aside class="side"><div class="card"><div class="sh">조건</div>
  <div class="row"><label class="t">지역</label><div id="regions" class="row" style="margin:0"></div></div>
  <div class="row"><label class="t">검색</label><input type="text" id="kw" placeholder="업체명·주소·인허가번호 (쉼표로 여러 개)" style="flex:1;min-width:220px"></div>
@@ -280,9 +283,11 @@ header{flex-wrap:nowrap}.brand{flex:1 1 0;min-width:0;flex-wrap:nowrap}header .b
 <section class="faq news open" id="news"><h2><span>업데이트 소식 <span class="nnew" hidden>NEW</span></span><button type="button" id="newsClose">접기</button></h2>
 <div class="nl"><details data-id="20261222-15"><summary><span class="nd">12.22</span>의견 보내기와 의견 게시판이 생겼어요<span class="nnew" hidden>NEW</span></summary>
 <ul><li>오른쪽 아래 <b>의견</b> 버튼으로 오류 수정, 기능 개선, 궁금한 점을 바로 보낼 수 있어요.</li>
-<li>보낸 의견과 답변은 위쪽 <b>의견 게시판</b>에 남아요. 새 답변이 달리면 <b>NEW</b>가 붙어요.</li></ul>
-<div class="ncaut"><b>⚠ 주의</b><ul><li>담당자가 직접 읽고 답변해서 <b>시간이 꽤 걸릴 수 있어요</b>.</li>
-<li>의견 게시판은 이 사이트를 쓰는 사람 <b>모두가 봐요</b>. 전화번호 같은 개인정보는 적지 마세요.</li></ul></div></details>
+<li>보낸 의견과 답변은 위쪽 <b>의견 게시판</b>에 남아요. 새 답변이 달리면 <b>NEW</b>가 붙어요.</li>
+<li><b>비공개로 보내기</b>를 켜고 비밀번호를 정하면, 비밀번호를 아는 사람과 담당자만 볼 수 있어요.</li></ul>
+<div class="ncaut"><b>⚠ 주의</b><ul><li>담당자가 직접 검토한 뒤 진행해요. <b>시간이 꽤 걸릴 수 있고, 모든 요청이 반영되지는 않아요</b>.</li>
+<li>공개로 보낸 의견은 이 사이트를 쓰는 사람 <b>모두가 봐요</b>. 전화번호 같은 개인정보는 적지 마세요.</li>
+<li>비공개 의견의 <b>비밀번호를 잊으면</b> 답변을 볼 수 없어요.</li></ul></div></details>
 <details data-id="20261222-14"><summary><span class="nd">12.22</span>갱신이 덜 늦어지고, '접기'가 안 되던 것을 고쳤어요<span class="nnew" hidden>NEW</span></summary>
 <ul><li>업데이트 소식 <b>'접기'</b>가 안 되던 것과, 제목을 눌러도 <b>갱신 시각과 달력</b>이 그대로이던 것을 고쳤어요.</li>
 <li>정부 서버에 접속이 안 되면 <b>바로 다시 시도</b>해서 갱신이 덜 늦어져요.</li>
@@ -529,43 +534,59 @@ $('btnCsv').onclick=()=>{
 // 의견 보내기·의견 게시판: 기록 서버(LOG_URL)에 저장. 비밀번호는 보내지 않고 거기서 만든 확인값만 보냄(log-server.yml의 REQ_TOKEN과 같은 계산)
 let RQ=[],RQF='전체',RK='',rqTok=null,rqTokPw=null,rqBusy=false;
 const RST={a:'답변 대기',w:'검토 중',d:'답변 완료'};
-async function reqToken(){if(rqTok&&rqTokPw===PW)return rqTok;const te=new TextEncoder(),pw=PW;
+// 비공개 글 비밀번호도 그대로 보내지 않고 바꾼 값만 보냄. UNL: 지금 열어 본 비공개 글(새로 고치면 다시 잠김)
+const UNL={};
+const pwKey=pw=>derive(pw,'jeombbang-priv-v1');
+const mine=()=>{try{return JSON.parse(localStorage.getItem('ow_req_mine')||'[]')}catch(e){return []}};
+async function reqToken(){if(rqTok&&rqTokPw===PW)return rqTok;const pw=PW,t=await derive(pw,'jeombbang-req-v1');rqTokPw=pw;return rqTok=t}
+async function derive(pw,salt){const te=new TextEncoder();
   const k=await crypto.subtle.importKey('raw',te.encode(pw),'PBKDF2',false,['deriveBits']);
-  const b=await crypto.subtle.deriveBits({name:'PBKDF2',salt:te.encode('jeombbang-req-v1'),iterations:200000,hash:'SHA-256'},k,256);
-  rqTokPw=pw;return rqTok=[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
-async function reqApi(body){
+  const b=await crypto.subtle.deriveBits({name:'PBKDF2',salt:te.encode(salt),iterations:200000,hash:'SHA-256'},k,256);
+  return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+const LOCK='<svg class="lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" role="img" aria-label="비공개"><rect x="5" y="11" width="14" height="9" rx="1.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
+async function reqApi(body,path='/req'){
   const h={Authorization:'Bearer '+await reqToken()};if(body)h['Content-Type']='application/json';
-  let r;try{r=await fetch(window.LOG_URL+'/req',{method:body?'POST':'GET',headers:h,body:body?JSON.stringify(body):undefined})}
+  let r;try{r=await fetch(window.LOG_URL+path,{method:body?'POST':'GET',headers:h,body:body?JSON.stringify(body):undefined})}
   catch(e){throw new Error('인터넷 연결이나 서버에 문제가 있어요. 잠시 뒤 다시 해 주세요.')}
   const j=await r.json().catch(()=>({}));if(!r.ok||!j.ok)throw new Error(j.error||'잠시 뒤 다시 해 주세요.');return j}
 // 새 답변 표시: 이 기기에서 게시판을 마지막으로 본 뒤에 달린 답변이 있으면 NEW
-const rqLast=()=>RQ.reduce((m,r)=>r.reply_ts&&r.reply_ts>m?r.reply_ts:m,'');
+const rqLast=()=>{const my=mine();return RQ.reduce((m,r)=>r.reply_ts&&r.reply_ts>m&&(!r.priv||my.includes(r.id))?r.reply_ts:m,'')};
 function rqMark(seen){let s='';try{if(seen)localStorage.setItem('ow_req_seen',rqLast());s=localStorage.getItem('ow_req_seen')||''}catch(e){}
   $('rqNew').hidden=!$('board').hidden||!(rqLast()>s)}
-async function reqLoad(){try{RQ=(await reqApi()).rows||[];reqDraw();rqMark(!$('board').hidden)}
+async function reqLoad(){try{RQ=(await reqApi()).rows||[];RQ.forEach(r=>{if(UNL[r.id]&&UNL[r.id].reply_ts!==r.reply_ts)delete UNL[r.id]});reqDraw();rqMark(!$('board').hidden)}
   catch(e){if(!$('board').hidden)$('bl').innerHTML='<div class="emp">'+esc(e.message)+'</div>'}}
 function reqDraw(){
   $('bf').innerHTML=['전체','오류 수정 요청','기능 개선','기타'].map(k=>'<button type="button" data-k="'+k+'"'+(k===RQF?' class="on"':'')+'>'+k+'</button>').join('');
   const open=new Set([...$('bl').querySelectorAll('details[open]')].map(d=>d.dataset.id));
-  $('bl').innerHTML=RQ.filter(r=>RQF==='전체'||r.kind===RQF).map(r=>'<details data-id="'+r.id+'"'+(open.has(String(r.id))?' open':'')+'><summary><span class="no">'+r.id+'</span><span><span class="rtag">'+esc(r.kind)+'</span></span><span class="ti">'+esc(r.body.split('\n')[0])+'</span><span class="sc"><span class="rst '+esc(r.status)+'">'+(RST[r.status]||'')+'</span></span><span class="dt">'+esc(r.ts.slice(5,10).replace('-','.'))+'</span></summary><div class="bb"><p>'+esc(r.body)+'</p>'+
-    (r.reply?'<div class="rep"><b>답변 · '+esc((r.reply_ts||'').slice(5,16).replace('-','.'))+'</b><p>'+esc(r.reply)+'</p></div>':'<span class="muted">아직 답변이 없어요. 담당자가 직접 답변해서 시간이 꽤 걸릴 수 있어요.</span>')+'</div></details>').join('')||
+  $('bl').innerHTML=RQ.filter(r=>RQF==='전체'||r.kind===RQF).map(x=>{const u=x.priv?UNL[x.id]:x,r=u||x;
+    return '<details data-id="'+x.id+'"'+(open.has(String(x.id))?' open':'')+'><summary><span class="no">'+x.id+'</span><span><span class="rtag">'+esc(x.kind)+'</span></span><span class="ti">'+(x.priv?LOCK:'')+(u?esc(u.body.split('\n')[0]):'비공개 의견이에요')+'</span><span class="sc"><span class="rst '+esc(x.status)+'">'+(RST[x.status]||'')+'</span></span><span class="dt">'+esc(x.ts.slice(5,10).replace('-','.'))+'</span></summary><div class="bb">'+
+    (u?'<p>'+esc(u.body)+'</p>'+(r.reply?'<div class="rep"><b>답변 · '+esc((r.reply_ts||'').slice(5,16).replace('-','.'))+'</b><p>'+esc(r.reply)+'</p></div>':'<span class="muted">아직 답변이 없어요. 담당자가 직접 검토한 뒤 답변해서 시간이 꽤 걸릴 수 있어요.</span>')
+      :'<form class="pvf"><label>보낼 때 정한 비밀번호 <input type="password" maxlength="30" autocomplete="off"></label><button class="pri">열기</button><div class="err" role="alert"></div></form>')+'</div></details>'}).join('')||
     '<div class="emp">아직 의견이 없어요.<br>오른쪽 아래 의견 버튼으로 보내 주세요.</div>'}
-function showBoard(v){$('board').hidden=!v;document.querySelector('.layout').hidden=v;$('btnBoard').classList.toggle('on',v);$('rqT').textContent=v?'목록으로':'의견 게시판';scrollTo(0,0);
+function showBoard(v){$('board').hidden=!v;document.querySelector('.layout').hidden=v;$('btnBoard').classList.toggle('on',v);$('btnList').classList.toggle('on',!v);scrollTo(0,0);
   if(v){if(!RQ.length)$('bl').innerHTML='<div class="emp">불러오는 중…</div>';rqMark(true);reqLoad()}}
 function showAsk(v){$('ask').hidden=!v;$('btnAsk').hidden=v;if(v){$('af').hidden=false;$('aok').hidden=true;$('aerr').textContent=''}}
-function reqStart(){if(!window.LOG_URL)return;$('btnBoard').hidden=$('btnAsk').hidden=false;try{$('atx').value=sessionStorage.getItem('ow_ask')||''}catch(e){}reqLoad()}
-$('btnBoard').onclick=()=>showBoard($('board').hidden);
+function reqStart(){if(!window.LOG_URL)return;$('nav').hidden=$('btnAsk').hidden=false;try{$('atx').value=sessionStorage.getItem('ow_ask')||''}catch(e){}reqLoad()}
+$('btnBoard').onclick=()=>showBoard(true);$('btnList').onclick=()=>showBoard(false);
 $('brand').addEventListener('click',()=>{if(!$('board').hidden)showBoard(false)});
 $('btnAsk').onclick=()=>showAsk(true);$('askX').onclick=()=>showAsk(false);
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('ask').hidden)showAsk(false)});
 $('bf').onclick=e=>{const b=e.target.closest('button');if(b){RQF=b.dataset.k;reqDraw()}};
+$('bl').addEventListener('submit',async e=>{e.preventDefault();const f=e.target,i=f.querySelector('input'),er=f.querySelector('.err'),b=f.querySelector('button'),id=+f.closest('details').dataset.id;
+  if(!i.value){er.textContent='비밀번호를 넣어 주세요.';return}
+  b.disabled=true;er.textContent='';
+  try{const j=await reqApi({id,pwk:await pwKey(i.value)},'/req/open');UNL[id]={body:j.body,reply:j.reply,reply_ts:j.reply_ts};reqDraw()}
+  catch(x){er.textContent=x.message;b.disabled=false;i.select()}});
+const askPv=()=>{$('apwb').hidden=!$('apv').checked;$('apt').textContent=$('apv').checked?'비밀번호를 아는 사람과 담당자만 볼 수 있어요. 비밀번호를 잊으면 답변을 볼 수 없으니 꼭 기억해 주세요.':'이 사이트를 쓰는 사람 모두가 게시판에서 볼 수 있어요. 전화번호 같은 개인정보는 적지 마세요.'};askPv();$('apv').addEventListener('change',()=>{askPv();$('aerr').textContent='';if($('apv').checked)$('apw').focus()});
+['atx','apw'].forEach(i=>$(i).addEventListener('input',()=>{$('aerr').textContent=''}));
 const askKind=k=>{RK=k;$('aks').querySelectorAll('button').forEach(b=>{const o=b.dataset.k===k;b.classList.toggle('on',o);b.setAttribute('aria-pressed',o)})};
 $('aks').onclick=e=>{const b=e.target.closest('button');if(b){askKind(b.dataset.k);$('aerr').textContent=''}};
 $('atx').addEventListener('input',()=>{try{sessionStorage.setItem('ow_ask',$('atx').value)}catch(e){}});
 $('af').addEventListener('submit',async ev=>{ev.preventDefault();if(rqBusy)return;
-  const body=$('atx').value.trim();$('aerr').textContent=!RK?'종류를 먼저 골라 주세요.':!body?'내용을 적어 주세요.':'';if(!RK||!body)return;
+  const body=$('atx').value.trim();$('aerr').textContent=!RK?'종류를 먼저 골라 주세요.':!body?'내용을 적어 주세요.':$('apv').checked&&$('apw').value.length<4?'비공개 비밀번호를 4자 이상 정해 주세요.':'';if($('aerr').textContent)return;
   rqBusy=$('abtn').disabled=true;let did='';try{did=localStorage.getItem('ow_did')||''}catch(e){}
-  try{await reqApi({kind:RK,body,did});$('atx').value='';try{sessionStorage.removeItem('ow_ask')}catch(e){}askKind('');$('af').hidden=true;$('aok').hidden=false;reqLoad()}
+  try{{const pv=$('apv').checked,j=await reqApi({kind:RK,body,did,priv:pv,pwk:pv?await pwKey($('apw').value):undefined});
+    if(pv)try{localStorage.setItem('ow_req_mine',JSON.stringify([...mine(),j.id].slice(-50)))}catch(e){}$('apw').value=''}$('atx').value='';$('apv').checked=false;askPv();try{sessionStorage.removeItem('ow_ask')}catch(e){}askKind('');$('af').hidden=true;$('aok').hidden=false;reqLoad()}
   catch(e){$('aerr').textContent=e.message}
   rqBusy=$('abtn').disabled=false});
 $('aGo').onclick=()=>{showAsk(false);RQF='전체';showBoard(true)};$('aMore').onclick=()=>showAsk(true);
