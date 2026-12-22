@@ -50,6 +50,12 @@ td.ip a b{font-weight:700}td.ip .ipsm{color:var(--sub);font-size:11.5px;margin-l
 #memo input{width:100%;padding:10px 11px;font-size:15px}#memo .mrow{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
 #memo .mrow button{flex:1}#memo .mrow .wide{flex-basis:100%}#memo .err{margin-top:6px}
 .note{margin-top:14px;font-size:12px;color:var(--sub);line-height:1.6}
+.reqs{background:#fff;border:1px solid var(--line);border-top:3px solid var(--acc);border-radius:8px;margin-bottom:16px}
+.reqs h2{display:flex;align-items:center;gap:8px;margin:0;padding:12px 16px;font-size:16px}.reqs h2 span{font-size:13px;font-weight:600;color:var(--sub)}.reqs h2 span.on{color:#b45309}.reqs h2{white-space:nowrap}.reqs h2 button{flex:none;margin-left:auto;padding:6px 10px;font-size:13px;font-weight:400}
+.reqs details{border-top:1px solid var(--line)}.reqs summary{display:flex;align-items:center;gap:10px;padding:12px 16px;cursor:pointer;list-style:none}.reqs summary::-webkit-details-marker{display:none}
+.reqs .ti{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}.rst{white-space:nowrap;border-radius:4px;padding:2px 8px;font-size:12px;font-weight:700;background:#f5f5f4;color:#57534e}.rst.w{background:#fffbeb;color:#b45309}.rst.d{background:var(--soft);color:var(--acc2)}
+.reqs .rb{padding:0 16px 16px}.reqs .rb p{margin:6px 0 12px;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.7;font-size:15px}.reqs textarea{display:block;width:100%;height:110px;border:1px solid var(--line);border-radius:4px;padding:10px 12px;font:inherit;font-size:16px;line-height:1.6;resize:vertical}
+.reqs .rr{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}.reqs .rr .del{margin-left:auto;color:var(--bad)}.reqs .rmsg{padding:14px 16px;border-top:1px solid var(--line);color:var(--sub)}
 .tile .s{display:none}.mo{display:none}@media(max-width:800px){.mo{display:inline}}
 @media(max-width:800px){
 main{padding:12px}header{padding:0 12px}
@@ -81,6 +87,7 @@ td.c-ipdev{color:var(--sub);font-size:12px}
 <div id="app">
 <header><div class="brand">모두의 <i>점빵</i><small>관리자</small></div><button id="btnOut">나가기</button></header>
 <main>
+<section class="reqs"><h2>의견 게시판 <span id="rqN"></span><button type="button" id="rqRe">새로 고침</button></h2><div id="rqL"></div></section>
 <div class="filters">
  <label>기간 <input type="date" id="from"> ~ <input type="date" id="to"></label>
  <span class="quick"><button type="button" data-d="0">오늘</button> <button type="button" data-d="6">7일</button> <button type="button" data-d="29">30일</button> <button type="button" data-d="179">6개월</button></span>
@@ -126,7 +133,7 @@ let did='';try{did=localStorage.getItem('ow_did')||''}catch(e){}
 
 const EV={visit:['사이트 열림','in'],login_ok:['들어가기','in'],auto_login:['자동 들어가기','in'],login_fail:['비밀번호 틀림','bad'],
  logout:['나가기',''],refresh:['새로 고침','click'],click:['버튼·메뉴','click'],search:['검색','search'],excel:['엑셀 받기','xl'],
- admin_view:['관리자 조회','ad'],admin_excel:['관리자 엑셀','ad'],admin_memo:['IP 메모','ad'],admin_login_fail:['관리자 비밀번호 틀림','bad']};
+ admin_view:['관리자 조회','ad'],admin_excel:['관리자 엑셀','ad'],admin_memo:['IP 메모','ad'],admin_req:['의견 답변','ad'],req_fail:['의견 확인 실패','bad'],priv_fail:['비공개 비밀번호 틀림','bad'],admin_login_fail:['관리자 비밀번호 틀림','bad']};
 const kindOf=e=>{const k=(EV[e]||['',''])[1];return k==='click'?'click':k};
 const evName=e=>(EV[e]||[e])[0];
 function device(ua){ua=ua||'';
@@ -226,10 +233,35 @@ $('btnCsv').onclick=async()=>{
  const csv='\ufeff'+[head].concat(body).map(r=>r.map(q).join(',')).join('\r\n');
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='접속기록_'+name+'_'+day(0).replace(/-/g,'')+'.csv';a.click()};
 
+// 의견 게시판: 답변을 올리면 사이트의 의견 게시판에 바로 보임
+const RST={a:'답변 대기',w:'검토 중',d:'답변 완료'};let RQ=[],RALL=false;
+async function reqLoad(){$('rqRe').disabled=true;
+ try{RQ=(await api('/admin/reqs')).rows||[];reqDraw()}
+ catch(e){$('rqL').innerHTML='<div class="rmsg">'+esc(e.message==='없는 주소'?'서버가 아직 새 기능으로 바뀌지 않았어요. 몇 분 뒤 새로 고침을 눌러 주세요.':e.message)+'</div>'}
+ $('rqRe').disabled=false}
+function reqDraw(){
+ // 다시 그려도 열어 둔 글과 쓰던 답변은 그대로
+ const op=new Set(),dr={};$('rqL').querySelectorAll('details').forEach(d=>{if(d.open)op.add(d.dataset.id);const t=d.querySelector('textarea');if(t.value!==t.defaultValue)dr[d.dataset.id]=t.value});
+ const wait=RQ.filter(r=>r.status!=='d').length;$('rqN').textContent=wait?'답변할 의견 '+wait+'건':'답변할 의견 없음';$('rqN').classList.toggle('on',!!wait);
+ const list=[...RQ.filter(r=>r.status!=='d'),...RQ.filter(r=>r.status==='d')],n=RALL?list.length:Math.max(wait,5);
+ $('rqL').innerHTML=list.slice(0,n).map(r=>'<details data-id="'+r.id+'"'+(op.has(String(r.id))?' open':'')+'><summary><span class="rst '+esc(r.status)+'">'+(RST[r.status]||'')+'</span><span class="ti">'+esc(r.body.split('\n')[0])+'</span><span class="muted">'+esc(r.ts.slice(5,10).replace('-','.'))+'</span></summary><div class="rb"><span class="muted">'+r.id+'번 · '+esc(r.kind)+(r.priv?' · <b>비공개</b>':'')+' · '+esc(r.ts.slice(0,16))+' · '+esc(r.name||r.ip||'-')+'</span><p>'+esc(r.body)+'</p><textarea maxlength="2000" placeholder="'+(r.priv?'답변을 적어 주세요 (비밀번호를 아는 사람만 보여요)':'답변을 적어 주세요')+'">\n'+esc(r.reply||'')+'</textarea><div class="rr"><button type="button" class="pri" data-s="d">답변 올리기</button><button type="button" data-s="w">검토 중으로</button><button type="button" class="del" data-s="del">지우기</button></div><div class="err"></div></div></details>').join('')||'<div class="rmsg">아직 들어온 의견이 없어요.</div>';
+ if(list.length>n)$('rqL').innerHTML+='<div class="rmsg"><button type="button" id="rqAll">지난 의견 '+(list.length-n)+'건 더 보기</button></div>';
+ Object.keys(dr).forEach(k=>{const t=$('rqL').querySelector('details[data-id="'+k+'"] textarea');if(t)t.value=dr[k]})}
+$('rqRe').onclick=reqLoad;$('rqL').addEventListener('input',e=>{const x=e.target.closest('.rb');if(x)x.querySelector('.err').textContent=''});
+$('rqL').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='rqAll'){RALL=true;reqDraw();return}
+ const d=b.closest('details'),id=+d.dataset.id,s=b.dataset.s,t=d.querySelector('textarea'),er=d.querySelector('.err');
+ if(s==='del'&&!confirm(id+'번 의견을 지울까요? 되돌릴 수 없어요.'))return;
+ if(s==='d'&&!t.value.trim()){er.textContent='답변을 적어 주세요.';return}
+ const bs=d.querySelectorAll('button');bs.forEach(x=>x.disabled=true);er.textContent='';
+ try{await api('/admin/req',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(s==='del'?{did,id,del:true}:{did,id,status:s,reply:t.value})});
+  t.value=t.defaultValue;d.open=false;await reqLoad()}
+ catch(x){er.textContent=x.message}
+ bs.forEach(x=>x.disabled=false)});
+
 async function enter(pw){PW=pw;$('from').value=day(6);$('to').value=day(0);
  const j=await api('/admin/logs?from='+$('from').value+'&to='+$('to').value+'&limit=20000&did='+encodeURIComponent(did));
  try{sessionStorage.setItem('ow_admin',pw)}catch(e){}
- $('login').style.display='none';$('app').style.display='block';ROWS=j.rows||[];RET=j.retention||180;NAMES=j.names||{};draw()}
+ $('login').style.display='none';$('app').style.display='block';ROWS=j.rows||[];RET=j.retention||180;NAMES=j.names||{};draw();reqLoad()}
 $('lf').addEventListener('submit',async ev=>{ev.preventDefault();$('lerr').textContent='';$('lbtn').disabled=true;
  try{await enter($('pw').value)}catch(e){$('lerr').textContent=e.message}$('lbtn').disabled=false});
 $('btnOut').onclick=()=>{try{sessionStorage.removeItem('ow_admin')}catch(e){}location.reload()};
