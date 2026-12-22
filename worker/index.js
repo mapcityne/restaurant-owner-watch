@@ -3,6 +3,8 @@
 // - GET  /admin/logs  : 관리자 비밀번호(ADMIN_PASSWORD)로만 조회
 // - POST /req         : 사이트 '의견 보내기'로 보낸 의견 저장 + 텔레그램 알림 (사이트 비밀번호로 만든 REQ_TOKEN 필요)
 // - POST /req/open    : 비공개 의견을 글 비밀번호로 열기
+// - POST /req/file    : 의견에 붙일 사진·문서 올리기 (확장자·실제 내용·크기 검사, 조각으로 나눠 D1에 저장)
+// - GET  /admin/file  : 첨부 파일 받기 (관리자만. 파일 그대로가 아니라 글자(base64)로만 내보냄)
 // - GET  /req         : 의견 게시판 목록 (REQ_TOKEN 필요, IP는 안 내보냄)
 // - /admin/reqs, /admin/req : 관리자가 의견을 보고 답변을 달거나 지움
 // - GET  /news        : 관리자가 삭제한 업데이트 소식 번호 목록 (사이트가 이 글들을 안 보여 줌)
@@ -14,6 +16,90 @@ const EVENTS = new Set(["visit", "login_ok", "login_fail", "auto_login", "logout
 
 const KINDS = ["오류 수정 요청", "기능 개선", "기타"];
 const REQ_MAX = 1000, REQ_IP_HOUR = 10, REQ_DAY = 100;  // 글자 수, IP마다 1시간, 전체 하루 한도
+
+// 첨부 파일: 여기 있는 확장자만 받음. 매크로가 들어갈 수 있는 옛 문서(doc, xls, ppt)와 docm·xlsm, 스크립트가 들어가는 svg·html은 받지 않음
+const ZIP = "504b0304", OLE = "d0cf11e0a1b11ae1";
+const FILES = { png: "89504e470d0a1a0a", jpg: "ffd8ff", jpeg: "ffd8ff", pdf: "255044462d", hwp: OLE, docx: ZIP, xlsx: ZIP, pptx: ZIP, hwpx: ZIP };
+const ZIP_MAIN = { docx: /^word\/document\.xml$/, xlsx: /^xl\/workbook\.xml$/, pptx: /^ppt\/presentation\.xml$/, hwpx: /^Contents\// };
+const RUNNABLE = "exe|dll|com|scr|pif|msi|msix|bat|cmd|ps1|vbs|vbe|js|jse|mjs|wsf|wsh|hta|jar|apk|lnk|url|reg|cpl|chm|iso|img|sh|php|jsp|asp|aspx|html?|xhtml|svg|docm|xlsm|pptm|xlsb";
+const BAD_NAME = new RegExp(`\\.(${RUNNABLE})(\\.|$)`, "i");               // 보고서.exe.pdf 같은 위장
+const BAD_ENTRY = new RegExp(`vbaProject|macrosheets\\/|activeX|oleObject|\\.(${RUNNABLE})$`, "i");  // 문서 안의 매크로·실행 파일
+const FILE_MAX = 5 * 1024 * 1024, FILE_N = 3, FILE_IP_HOUR = 20, FILE_DAY = 100, FILE_TOTAL = 300 * 1024 * 1024;
+const PART = 1048575, FID = /^[0-9a-f]{32}$/;  // 조각 크기(3의 배수라 base64가 딱 떨어짐)
+const b64len = n => 4 * Math.ceil(n / 3);
+
+const badFile = m => Object.assign(new Error(m), { user: true });
+// 이름에서 경로·제어 문자·글자 방향을 뒤집는 문자(위장용)를 빼고 확장자를 확인
+function fileName(v) {
+  const name = String(v ?? "").normalize("NFC").split(/[\\/]/).pop()
+    .replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2060-\u2069\ufeff<>:"|?*]/g, "").replace(/[. ]+$/, "").trim();
+  const m = name.match(/^(.+)\.([a-z0-9]+)$/i), ext = m ? m[2].toLowerCase() : "";
+  if (!m || !Object.hasOwn(FILES, ext) || BAD_NAME.test(name)) throw badFile("이 종류의 파일은 올릴 수 없어요. png, jpg, pdf, docx, xlsx, pptx, hwp, hwpx만 돼요.");
+  return { name: cut(m[1], 80) + "." + ext, ext };
+}
+// docx·xlsx·pptx·hwpx: 압축 목록을 읽어 진짜 그 문서인지, 매크로나 실행 파일이 들어 있지 않은지 확인
+function checkZip(ext, tail) {
+  const s = atob(tail), u16 = i => s.charCodeAt(i) | s.charCodeAt(i + 1) << 8, names = [];
+  const end = s.lastIndexOf("PK\x05\x06");
+  if (end < 0 || end + 22 > s.length) throw badFile("파일이 깨졌거나 문서가 아니에요.");
+  const count = u16(end + 10), size = u16(end + 12) + u16(end + 14) * 65536;
+  let i = end - size;
+  if (i < 0) throw badFile("문서 안이 너무 복잡해서 확인하지 못했어요. PDF로 바꿔서 올려 주세요.");
+  while (i < end && s.startsWith("PK\x01\x02", i)) { const n = u16(i + 28); names.push(s.slice(i + 46, i + 46 + n)); i += 46 + n + u16(i + 30) + u16(i + 32); }
+  if (i !== end || names.length !== count || !names.some(n => ZIP_MAIN[ext].test(n))) throw badFile("파일 내용이 확장자와 달라요.");
+  if (names.some(n => BAD_ENTRY.test(n))) throw badFile("매크로나 실행되는 내용이 든 문서는 올릴 수 없어요. PDF로 바꿔서 올려 주세요.");
+}
+const dropFiles = (db, where, ...v) => db.batch([
+  db.prepare(`DELETE FROM req_parts WHERE fid IN (SELECT id FROM req_files WHERE ${where})`).bind(...v),
+  db.prepare(`DELETE FROM req_files WHERE ${where}`).bind(...v)]);
+
+// 올리기 시작({name,size}) → 번호를 받아 조각(?id=&n=)을 차례로 보냄
+async function upload(env, req, url, ip) {
+  const db = env.DB, fid = url.searchParams.get("id");
+  const long = +(req.headers.get("Content-Length") || 0);
+  if (long > b64len(PART) + 10) throw badFile("파일이 너무 커요.");
+  const text = await req.text();
+  if (!fid) {
+    if (text.length > 2000) throw badFile("파일 이름이 너무 길어요.");
+    let b; try { b = JSON.parse(text) || {}; } catch { throw badFile("파일 정보를 읽지 못했어요."); }
+    const { name, ext } = fileName(b.name), size = b.size;
+    if (!Number.isInteger(size) || size < 8) throw badFile("빈 파일은 올릴 수 없어요.");
+    if (size > FILE_MAX) throw badFile("파일은 하나에 5MB까지 올릴 수 있어요.");
+    await dropFiles(db, "req_id IS NULL AND ts<?", kst(Date.now() - 86400e3));  // 올리다 만 파일
+    const c = await db.prepare("SELECT COUNT(CASE WHEN ip=?1 AND ts>=?2 THEN 1 END) mine, COUNT(CASE WHEN ts>=?3 THEN 1 END) day, COALESCE(SUM(size),0) total FROM req_files")
+      .bind(ip, kst(Date.now() - 3600e3), kst(Date.now() - 86400e3)).first();
+    if (c.mine >= FILE_IP_HOUR || c.day >= FILE_DAY || c.total + size > FILE_TOTAL) throw badFile("파일이 너무 많이 올라왔어요. 나중에 다시 하거나 글만 보내 주세요.");
+    const id = hex(crypto.getRandomValues(new Uint8Array(16)));
+    await db.prepare("INSERT INTO req_files (id, ts, ip, name, ext, size) VALUES (?,?,?,?,?,?)").bind(id, kst(), ip, name, ext, size).run();
+    return { ok: true, id };
+  }
+  const n = +url.searchParams.get("n");
+  const f = FID.test(fid) ? await db.prepare("SELECT ext, size FROM req_files WHERE id=? AND req_id IS NULL").bind(fid).first() : null;
+  if (!f) throw badFile("파일을 다시 골라 주세요.");
+  const parts = Math.ceil(f.size / PART);
+  if (!Number.isInteger(n) || n < 0 || n >= parts || text.length !== b64len(n < parts - 1 ? PART : f.size - PART * (parts - 1))
+    || !/^[A-Za-z0-9+/]+={0,2}$/.test(text)) throw badFile("파일을 올리다 끊겼어요. 다시 해 주세요.");
+  if (n === 0) {
+    const head = hex(Uint8Array.from(atob(text.slice(0, 16)), c => c.charCodeAt(0)));
+    if (!head.startsWith(FILES[f.ext])) { await dropFiles(db, "id=? AND req_id IS NULL", fid); throw badFile("파일 내용이 확장자와 달라요."); }
+  }
+  await db.prepare("INSERT OR REPLACE INTO req_parts (fid, n, data) VALUES (?,?,?)").bind(fid, n, text).run();
+  return { ok: true };
+}
+// 의견을 저장하기 전에: 조각이 다 왔는지, 문서 안에 위험한 내용이 없는지 확인
+async function checkFiles(env, ids) {
+  if (ids === undefined) return [];
+  if (!Array.isArray(ids) || ids.length > FILE_N || new Set(ids).size !== ids.length || !ids.every(i => typeof i === "string" && FID.test(i))) throw badFile("파일은 3개까지 올릴 수 있어요.");
+  for (const id of ids) {
+    const f = await env.DB.prepare("SELECT ext, size, (SELECT COUNT(*) FROM req_parts WHERE fid=id) got FROM req_files WHERE id=? AND req_id IS NULL").bind(id).first();
+    if (!f || f.got !== Math.ceil(f.size / PART)) throw badFile("파일이 다 올라오지 않았어요. 파일을 빼고 다시 골라 주세요.");
+    if (ZIP_MAIN[f.ext]) {
+      const { results } = await env.DB.prepare("SELECT substr(data, -200000) t FROM req_parts WHERE fid=? ORDER BY n DESC LIMIT 2").bind(id).all();
+      checkZip(f.ext, results.reverse().map(r => r.t).join(""));
+    }
+  }
+  return ids;
+}
 
 let ready = false;
 async function init(db) {
@@ -29,6 +115,10 @@ async function init(db) {
     db.prepare(`CREATE TABLE IF NOT EXISTS reqs (id INTEGER PRIMARY KEY AUTOINCREMENT, ts TEXT NOT NULL, ip TEXT, did TEXT,
       kind TEXT NOT NULL, body TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'a', reply TEXT, reply_ts TEXT,
       priv INTEGER NOT NULL DEFAULT 0, pwh TEXT)`),
+    // 의견 첨부 파일. req_id가 비어 있으면 아직 의견과 함께 보내지 않은 것(하루 뒤 지움). 내용은 base64 조각으로
+    db.prepare(`CREATE TABLE IF NOT EXISTS req_files (id TEXT PRIMARY KEY, req_id INTEGER, ts TEXT NOT NULL, ip TEXT, name TEXT NOT NULL, ext TEXT NOT NULL, size INTEGER NOT NULL)`),
+    db.prepare("CREATE INDEX IF NOT EXISTS req_files_req ON req_files(req_id)"),
+    db.prepare("CREATE TABLE IF NOT EXISTS req_parts (fid TEXT NOT NULL, n INTEGER NOT NULL, data TEXT NOT NULL, PRIMARY KEY (fid, n))"),
     // 관리자가 삭제한 업데이트 소식 (id는 index.html의 data-id)
     db.prepare("CREATE TABLE IF NOT EXISTS news_hidden (id TEXT PRIMARY KEY, ts TEXT NOT NULL)"),
   ]);
@@ -57,7 +147,7 @@ function cors(env, req) {
   } : {};
 }
 const json = (obj, status, h) => new Response(JSON.stringify(obj), {
-  status, headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", ...h } });
+  status, headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff", ...h } });
 
 async function same(a, b) {
   const enc = new TextEncoder();
@@ -81,7 +171,7 @@ async function telegram(env, r) {
     const res = await fetch(`${env.TELEGRAM_API || "https://api.telegram.org"}/bot${env.TELEGRAM_BOT_TOKEN}/sendMessage`, {
       method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ chat_id: env.TELEGRAM_CHAT_ID,
-        text: `[모두의 점빵] 새 의견 ${r.id}번\n종류: ${r.kind}${r.priv ? " (비공개)" : ""}${r.name ? "\n보낸 사람: " + r.name : ""}\n\n${r.body}`,
+        text: `[모두의 점빵] 새 의견 ${r.id}번\n종류: ${r.kind}${r.priv ? " (비공개)" : ""}${r.name ? "\n보낸 사람: " + r.name : ""}${r.files ? `\n첨부 파일: ${r.files}개` : ""}\n\n${r.body}`,
         reply_markup: { inline_keyboard: [[{ text: "답변 달러 가기", url: site + "/ljh.html" }]] } }) });
     if (!res.ok) console.error("텔레그램 실패", res.status, await res.text());
   } catch (e) { console.error("텔레그램 실패", String(e?.name || "오류")); }
@@ -106,7 +196,7 @@ export default {
       return json({ ok: true }, 200, h);
     }
 
-    if ((url.pathname === "/req" && req.method === "GET") || (["/req", "/req/open"].includes(url.pathname) && req.method === "POST")) {
+    if ((url.pathname === "/req" && req.method === "GET") || (["/req", "/req/open", "/req/file"].includes(url.pathname) && req.method === "POST")) {
       if (!allowed(env, req.headers.get("Origin") || "")) return json({ ok: false, error: "허용되지 않은 접속이에요." }, 403, h);
       if (!env.REQ_TOKEN) return json({ ok: false, error: "의견 게시판이 아직 준비되지 않았어요." }, 503, h);
       const ip = req.headers.get("CF-Connecting-IP") || "";
@@ -120,10 +210,14 @@ export default {
       }
       if (req.method === "GET") {
         const { results } = await env.DB.prepare(
-          "SELECT id, ts, kind, body, status, reply, reply_ts, priv FROM reqs ORDER BY id DESC LIMIT 300").all();
+          "SELECT id, ts, kind, body, status, reply, reply_ts, priv, (SELECT COUNT(*) FROM req_files f WHERE f.req_id=reqs.id) files FROM reqs ORDER BY id DESC LIMIT 300").all();
         // 비공개 글은 내용·답변을 아예 내보내지 않음
-        const rows = results.map(r => r.priv ? { id: r.id, ts: r.ts, kind: r.kind, status: r.status, reply_ts: r.reply_ts, priv: 1 } : r);
+        const rows = results.map(r => r.priv ? { id: r.id, ts: r.ts, kind: r.kind, status: r.status, reply_ts: r.reply_ts, priv: 1, files: r.files } : r);
         return json({ ok: true, rows }, 200, h);
+      }
+      if (url.pathname === "/req/file") {
+        try { return json(await upload(env, req, url, ip), 200, h); }
+        catch (e) { if (!e.user) throw e; return json({ ok: false, error: e.message }, 400, h); }
       }
       const text = await req.text();
       if (text.length > 6000) return json({ ok: false, error: "내용이 너무 길어요." }, 413, h);
@@ -152,11 +246,14 @@ export default {
       const mine = await env.DB.prepare("SELECT COUNT(*) n FROM reqs WHERE ip=? AND ts>=?").bind(ip, kst(Date.now() - 3600e3)).first("n");
       const all = await env.DB.prepare("SELECT COUNT(*) n FROM reqs WHERE ts>=?").bind(kst(Date.now() - 86400e3)).first("n");
       if (mine >= REQ_IP_HOUR || all >= REQ_DAY) return json({ ok: false, error: "의견이 너무 많이 들어왔어요. 나중에 다시 보내 주세요." }, 429, h);
+      let files; try { files = await checkFiles(env, b.files); }
+      catch (e) { if (!e.user) throw e; return json({ ok: false, error: e.message }, 400, h); }
       const salt = hex(crypto.getRandomValues(new Uint8Array(16)));
       const id = await env.DB.prepare("INSERT INTO reqs (ts, ip, did, kind, body, priv, pwh) VALUES (?,?,?,?,?,?,?) RETURNING id")
         .bind(kst(), ip, cut(b.did, 40), b.kind, body, priv, priv ? salt + ":" + await pwHash(salt, b.pwk) : null).first("id");
       const name = await env.DB.prepare("SELECT name FROM ip_names WHERE ip=?").bind(ip).first("name");
-      ctx.waitUntil(telegram(env, { id, kind: b.kind, body, name, priv }));
+      if (files.length) await env.DB.batch(files.map(f => env.DB.prepare("UPDATE req_files SET req_id=? WHERE id=? AND req_id IS NULL").bind(id, f)));
+      ctx.waitUntil(telegram(env, { id, kind: b.kind, body, name, priv, files: files.length }));
       return json({ ok: true, id }, 200, h);
     }
 
@@ -203,7 +300,16 @@ export default {
       }
       if (url.pathname === "/admin/reqs") {
         const { results } = await env.DB.prepare("SELECT r.id, r.ts, r.ip, r.kind, r.body, r.status, r.reply, r.reply_ts, r.priv, n.name FROM reqs r LEFT JOIN ip_names n ON n.ip=r.ip ORDER BY r.id DESC LIMIT 300").all();
-        return json({ ok: true, rows: results }, 200, h);
+        const files = (await env.DB.prepare("SELECT id, req_id, name, ext, size FROM req_files WHERE req_id IS NOT NULL ORDER BY rowid").all()).results;
+        return json({ ok: true, rows: results.map(r => ({ ...r, files: files.filter(f => f.req_id === r.id) })) }, 200, h);
+      }
+      // 첨부 파일 조각 받기
+      if (url.pathname === "/admin/file" && req.method === "GET") {
+        const id = url.searchParams.get("id") || "", n = +(url.searchParams.get("n") || 0);
+        const r = FID.test(id) && Number.isInteger(n) ? await env.DB.prepare(
+          "SELECT p.data, f.size FROM req_parts p JOIN req_files f ON f.id=p.fid WHERE p.fid=? AND p.n=? AND f.req_id IS NOT NULL").bind(id, n).first() : null;
+        if (!r) return json({ ok: false, error: "없는 파일이에요. 새로 고쳐 주세요." }, 404, h);
+        return json({ ok: true, data: r.data, parts: Math.ceil(r.size / PART) }, 200, h);
       }
       // 의견에 답변 달기·상태 바꾸기·지우기
       if (url.pathname === "/admin/req" && req.method === "POST") {
@@ -211,7 +317,10 @@ export default {
         const id = +b.id, reply = cut(b.reply, 2000).trim();
         if (!Number.isInteger(id)) return json({ ok: false, error: "의견 번호가 없어요." }, 400, h);
         let r;
-        if (b.del === true) r = await env.DB.prepare("DELETE FROM reqs WHERE id=?").bind(id).run();
+        if (b.del === true) {
+          r = await env.DB.prepare("DELETE FROM reqs WHERE id=?").bind(id).run();
+          await dropFiles(env.DB, "req_id=?", id);
+        }
         else {
           if (!["a", "w", "d"].includes(b.status)) return json({ ok: false, error: "상태가 맞지 않아요." }, 400, h);
           if (b.status === "d" && !reply) return json({ ok: false, error: "답변을 적어 주세요." }, 400, h);
@@ -247,6 +356,8 @@ export default {
     const days = +(env.RETENTION_DAYS || 180);
     const old = kst(Date.now() - days * 86400e3);
     await env.DB.prepare("DELETE FROM logs WHERE ts < ?").bind(old).run();
+    // 첨부 파일은 보관 기간이 지나거나 올리다 만 채 하루가 지나면 지움
+    await dropFiles(env.DB, "ts < ? OR (req_id IS NULL AND ts < ?)", old, kst(Date.now() - 86400e3));
     // 의견 글은 이력으로 남기고, 보관 기간이 지난 IP·기기 번호만 지움
     await env.DB.prepare("UPDATE reqs SET ip=NULL, did=NULL WHERE ts < ? AND (ip IS NOT NULL OR did IS NOT NULL)").bind(old).run();
   },

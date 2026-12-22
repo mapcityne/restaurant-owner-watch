@@ -205,6 +205,8 @@ header .brand{flex:none}header .spin{white-space:nowrap}header #btnOut{margin-le
 .ask form,.ask .ok{padding:16px}.ask form[hidden],.ask .ok[hidden]{display:none}.ask .al{display:block;font-size:13px;font-weight:700;color:var(--sub);margin-bottom:7px}
 .ask .ks{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:16px}.ask .ks button{padding:10px 4px;font-size:13.5px}.ask .ks button.on{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}
 .ask textarea{display:block;width:100%;height:170px;resize:vertical;border:1px solid var(--line);border-radius:4px;padding:10px 12px;font:inherit;font-size:16px;line-height:1.6;color:inherit}.ask textarea:focus{outline:2px solid var(--ink);outline-offset:-1px}
+.ask .af{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin-top:8px}.ask .af small{flex:1;min-width:150px;font-size:12px;color:var(--sub);line-height:1.5}.ask .af ul{flex-basis:100%;margin:0;padding:0;list-style:none}.ask .af ul:empty{display:none}.ask .af li{display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--line);font-size:13px}.ask .af li span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ask .af li i{flex:none;font-style:normal;color:var(--sub);font-size:12px}.ask .af li button{flex:none;padding:3px 9px;font-size:12px}.ask.drag{outline:3px dashed var(--acc);outline-offset:-6px}.fcnt{display:block;margin:0 0 10px;font-size:12.5px;color:var(--sub)}
+@media(max-width:640px){.pco{display:none}}
 .ask label.ck{margin-top:10px}.lock{flex:none;width:14px;height:14px;margin-right:5px;vertical-align:-2px;color:var(--sub)}.ask .apw{margin-top:12px}.ask .apw[hidden]{display:none}.ask .apw input{width:100%}.pvf{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.pvf label{display:flex;flex-wrap:wrap;align-items:center;gap:8px;color:var(--sub);font-size:13.5px}.pvf input{width:170px}.pvf .err{flex-basis:100%;margin:0}.pvf .err:empty{display:none}.ask .an b{color:var(--ink)}.ask .an{margin:8px 0 12px;font-size:12px;color:var(--sub);line-height:1.6;word-break:keep-all}.ask .pri{width:100%;padding:12px;font-size:15px;font-weight:700}.ask .pri:disabled{opacity:.6}.ask .err{margin:0 0 10px;font-size:13px}.ask .err:empty{display:none}
 .ask .ok b{display:block;font-size:17px;color:var(--acc2);margin-bottom:6px}.ask .ok p{margin:0 0 16px;line-height:1.7;word-break:keep-all}.ask .ok button+button{width:100%;margin-top:8px;padding:11px}
 .board{max-width:1040px;margin:0 auto}.board h2{margin:4px 0;font-size:21px;letter-spacing:-.6px}.board .lead{margin:0 0 16px;color:var(--sub);font-size:13.5px;line-height:1.6;word-break:keep-all}
@@ -230,6 +232,7 @@ header{padding:10px 14px 0;row-gap:4px}header .brand{flex:1 1 0;min-width:0;flex
 <div class="ask" id="ask" role="dialog" aria-label="의견 보내기" hidden><div class="ah"><div><b>의견 보내기</b><small>답변은 의견 게시판에 올라와요</small></div><button type="button" id="askX">닫기</button></div>
 <form id="af"><span class="al">종류</span><div class="ks" id="aks"><button type="button" data-k="오류 수정 요청">오류 수정 요청</button><button type="button" data-k="기능 개선">기능 개선</button><button type="button" data-k="기타">기타</button></div>
 <label class="al" for="atx">내용</label><textarea id="atx" maxlength="1000" placeholder="어떤 점이 불편하거나 궁금한지 적어 주세요"></textarea>
+<div class="af"><button type="button" id="afb">사진·문서 첨부</button><input type="file" id="aff" multiple hidden accept=".png,.jpg,.jpeg,.webp,.pdf,.docx,.xlsx,.pptx,.hwp,.hwpx"><small>담당자만 볼 수 있어요. 3개까지, 하나에 5MB까지<span class="pco">. 캡처는 Ctrl+V로 붙여 넣어도 돼요</span></small><ul id="afl"></ul></div>
 <label class="ck"><input type="checkbox" id="apv"> 비공개로 보내기</label>
 <div class="apw" id="apwb" hidden><label class="al" for="apw">비밀번호 (4자 이상)</label><input type="password" id="apw" maxlength="30" autocomplete="new-password"></div>
 <p class="an"><span id="apt"></span><br><b>담당자가 직접 검토한 뒤 진행해요. 시간이 꽤 걸릴 수 있고, 모든 요청이 반영되지는 않아요.</b></p><div class="err" id="aerr" role="alert"></div><button class="pri" id="abtn">보내기</button></form>
@@ -286,7 +289,11 @@ header{padding:10px 14px 0;row-gap:4px}header .brand{flex:1 1 0;min-width:0;flex
 </section>
 <!-- 업데이트 소식: 고칠 때마다 새 <details data-id="YYYYMMDD-번호">를 맨 위에 따로 추가(같은 날도 따로) -->
 <section class="faq news open" id="news"><h2><span>업데이트 소식 <span class="nnew" hidden>NEW</span></span><button type="button" id="newsClose">접기</button></h2>
-<div class="nl"><details data-id="20261222-18"><summary><span class="nd">12.22</span><span class="nt">안내 칸은 접어 두고, '다시 확인 중' 설명을 넣었어요</span><span class="nnew" hidden>NEW</span></summary>
+<div class="nl"><details data-id="20261222-19"><summary><span class="nd">12.22</span><span class="nt">의견에 사진과 문서를 붙일 수 있어요</span><span class="nnew" hidden>NEW</span></summary>
+<ul><li>의견 보내기에서 <b>사진·문서 첨부</b>를 누르면 돼요. PC에서는 캡처를 <b>Ctrl+V</b>로 붙여 넣어도 돼요.</li>
+<li>png, jpg, webp, pdf, docx, xlsx, pptx, hwp, hwpx를 <b>3개까지, 하나에 5MB까지</b> 올릴 수 있어요.</li></ul>
+<div class="ncaut"><b>⚠ 주의</b><ul><li>붙인 파일은 <b>담당자만</b> 볼 수 있고 6개월 뒤 지워져요.</li><li>실행 파일(exe 등)과 매크로가 든 문서는 올릴 수 없어요. 주민등록증 같은 <b>개인정보</b>는 올리지 마세요.</li></ul></div></details>
+<details data-id="20261222-18"><summary><span class="nd">12.22</span><span class="nt">안내 칸은 접어 두고, '다시 확인 중' 설명을 넣었어요</span><span class="nnew" hidden>NEW</span></summary>
 <ul><li>사이트를 열면 <b>자료 안내</b>와 <b>지금 진행 중</b>이 접혀 있어요. <b>펼치기</b>를 누르면 내용이 보여요.</li>
 <li>표에서 <b>다시 확인 중</b>을 누르면 무슨 뜻인지 설명이 나와요.</li></ul>
 <div class="ncaut"><b>⚠ 주의</b><ul><li><b>다시 확인 중</b>인 가게는 아직 옛 대표자 이름일 수 있어요.</li><li><b>기존 대표자</b>도 틀릴 수 있어요. 자세한 설명은 <b>자료 안내</b>를 펼쳐서 확인해 주세요.</li></ul></div></details>
@@ -583,8 +590,8 @@ async function derive(pw,salt){const te=new TextEncoder();
   return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
 const LOCK='<svg class="lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" role="img" aria-label="비공개"><rect x="5" y="11" width="14" height="9" rx="1.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
 async function reqApi(body,path='/req'){
-  const h={Authorization:'Bearer '+await reqToken()};if(body)h['Content-Type']='application/json';
-  let r;try{r=await fetch(window.LOG_URL+path,{method:body?'POST':'GET',headers:h,body:body?JSON.stringify(body):undefined})}
+  const h={Authorization:'Bearer '+await reqToken()};const raw=typeof body==='string';if(body)h['Content-Type']=raw?'text/plain':'application/json';
+  let r;try{r=await fetch(window.LOG_URL+path,{method:body?'POST':'GET',headers:h,body:raw?body:body?JSON.stringify(body):undefined})}
   catch(e){throw new Error('인터넷 연결이나 서버에 문제가 있어요. 잠시 뒤 다시 해 주세요.')}
   const j=await r.json().catch(()=>({}));if(!r.ok||!j.ok)throw new Error(j.error||'잠시 뒤 다시 해 주세요.');return j}
 // 새 답변 표시: 이 기기에서 게시판을 마지막으로 본 뒤에 달린 답변이 있으면 NEW
@@ -598,7 +605,7 @@ function reqDraw(){
   const open=new Set([...$('bl').querySelectorAll('details[open]')].map(d=>d.dataset.id));
   $('bl').innerHTML=RQ.filter(r=>RQF==='전체'||r.kind===RQF).map(x=>{const u=x.priv?UNL[x.id]:x,r=u||x;
     return '<details data-id="'+x.id+'"'+(open.has(String(x.id))?' open':'')+'><summary><span class="no">'+x.id+'</span><span><span class="rtag">'+esc(x.kind)+'</span></span><span class="ti">'+(x.priv?LOCK:'')+(u?esc(u.body.split('\n')[0]):'비공개 의견이에요')+'</span><span class="sc"><span class="rst '+esc(x.status)+'">'+(RST[x.status]||'')+'</span></span><span class="dt">'+esc(x.ts.slice(5,10).replace('-','.'))+'</span></summary><div class="bb">'+
-    (u?'<p>'+esc(u.body)+'</p>'+(r.reply?'<div class="rep"><b>답변 · '+esc((r.reply_ts||'').slice(5,16).replace('-','.'))+'</b><p>'+esc(r.reply)+'</p></div>':'<span class="muted">아직 답변이 없어요. 담당자가 직접 검토한 뒤 답변해서 시간이 꽤 걸릴 수 있어요.</span>')
+    (u?'<p>'+esc(u.body)+'</p>'+(x.files?'<span class="fcnt">첨부 파일 '+(+x.files)+'개 (담당자만 볼 수 있어요)</span>':'')+(r.reply?'<div class="rep"><b>답변 · '+esc((r.reply_ts||'').slice(5,16).replace('-','.'))+'</b><p>'+esc(r.reply)+'</p></div>':'<span class="muted">아직 답변이 없어요. 담당자가 직접 검토한 뒤 답변해서 시간이 꽤 걸릴 수 있어요.</span>')
       :'<form class="pvf"><label>보낼 때 정한 비밀번호 <input type="password" maxlength="30" autocomplete="off"></label><button class="pri">열기</button><div class="err" role="alert"></div></form>')+'</div></details>'}).join('')||
     '<div class="emp">아직 의견이 없어요.<br>오른쪽 아래 의견 버튼으로 보내 주세요.</div>'}
 function showView(k){$('board').hidden=k!=='board';$('nboard').hidden=k!=='news';document.querySelector('.layout').hidden=k!=='list';
@@ -622,13 +629,39 @@ const askPv=()=>{$('apwb').hidden=!$('apv').checked;$('apt').textContent=$('apv'
 const askKind=k=>{RK=k;$('aks').querySelectorAll('button').forEach(b=>{const o=b.dataset.k===k;b.classList.toggle('on',o);b.setAttribute('aria-pressed',o)})};
 $('aks').onclick=e=>{const b=e.target.closest('button');if(b){askKind(b.dataset.k);$('aerr').textContent=''}};
 $('atx').addEventListener('input',()=>{try{sessionStorage.setItem('ow_ask',$('atx').value)}catch(e){}});
+// 첨부 파일: 여기서 먼저 거르고, 서버가 확장자와 실제 내용을 다시 검사함. 사진은 새로 그려서 보냄(찍은 위치 같은 숨은 정보가 빠짐)
+let AF=[];const AEXT=['png','jpg','jpeg','webp','pdf','docx','xlsx','pptx','hwp','hwpx'],AMAX=5*1024*1024,APART=1048575;
+const kb=n=>n<1048576?Math.max(1,Math.round(n/1024))+'KB':(n/1048576).toFixed(1)+'MB';
+const askFiles=()=>{$('afl').innerHTML=AF.map((f,i)=>'<li><span>'+esc(f.name)+'</span><i>'+kb(f.blob.size)+'</i><button type="button" data-i="'+i+'" aria-label="'+esc(f.name)+' 빼기">빼기</button></li>').join('')};
+async function redraw(file,ext){let bm;try{bm=await createImageBitmap(file)}catch(e){throw new Error("'"+file.name+"' 사진을 읽지 못했어요.")}
+  const k=Math.min(1,2600/Math.max(bm.width,bm.height)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(bm.width*k));c.height=Math.max(1,Math.round(bm.height*k));
+  const g=c.getContext('2d'),out=t=>new Promise(r=>c.toBlob(r,t,.9));let b=null,x='png';
+  if(ext==='png'){g.drawImage(bm,0,0,c.width,c.height);b=await out('image/png')}
+  if(!b||b.size>AMAX){g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(bm,0,0,c.width,c.height);b=await out('image/jpeg');x='jpg'}
+  if(!b)throw new Error('사진을 준비하지 못했어요. 다른 사진으로 해 주세요.');return{name:file.name.replace(/\.[^.]+$/,'')+'.'+x,blob:b}}
+async function addFiles(list){if(rqBusy)return;$('aerr').textContent='';
+  for(const f of list){try{const ext=(f.name.match(/\.([a-z0-9]+)$/i)||['',''])[1].toLowerCase();
+    if(AF.length>=3)throw new Error('파일은 3개까지 올릴 수 있어요.');
+    if(!AEXT.includes(ext))throw new Error("'"+f.name+"'은 올릴 수 없는 파일이에요. png, jpg, webp, pdf, docx, xlsx, pptx, hwp, hwpx만 돼요.");
+    const pic=['png','jpg','jpeg','webp'].includes(ext);if(!f.size)throw new Error('빈 파일은 올릴 수 없어요.');
+    if(f.size>(pic?30*1024*1024:AMAX))throw new Error("'"+f.name+"' 파일이 너무 커요. 하나에 5MB까지 올릴 수 있어요.");
+    const v=pic?await redraw(f,ext):{name:f.name,blob:f};if(AF.length<3)AF.push(v)}catch(e){$('aerr').textContent=e.message;break}}askFiles()}
+const partText=b=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result.slice(r.result.indexOf(',')+1));r.onerror=()=>no(new Error('파일을 읽지 못했어요. 다시 골라 주세요.'));r.readAsDataURL(b)});
+async function sendFile(f){if(f.id)return f.id;const id=(await reqApi({name:f.name,size:f.blob.size},'/req/file')).id;
+  for(let n=0;n*APART<f.blob.size;n++)await reqApi(await partText(f.blob.slice(n*APART,(n+1)*APART)),'/req/file?id='+id+'&n='+n);
+  return f.id=id}
+$('afb').onclick=()=>$('aff').click();$('aff').onchange=()=>{const l=[...$('aff').files];$('aff').value='';addFiles(l)};
+$('afl').onclick=e=>{const b=e.target.closest('button');if(b&&!rqBusy){AF.splice(+b.dataset.i,1);$('aerr').textContent='';askFiles()}};
+$('ask').addEventListener('paste',e=>{const l=[...(e.clipboardData?.files||[])];if(l.length&&!e.clipboardData.types.includes('text/plain')&&!$('af').hidden){e.preventDefault();addFiles(l)}});
+['dragover','dragleave','drop'].forEach(t=>$('ask').addEventListener(t,e=>{e.preventDefault();$('ask').classList.toggle('drag',t==='dragover');if(t==='drop'&&!$('af').hidden)addFiles([...e.dataTransfer.files])}));
 $('af').addEventListener('submit',async ev=>{ev.preventDefault();if(rqBusy)return;
   const body=$('atx').value.trim();$('aerr').textContent=!RK?'종류를 먼저 골라 주세요.':!body?'내용을 적어 주세요.':$('apv').checked&&$('apw').value.length<4?'비공개 비밀번호를 4자 이상 정해 주세요.':'';if($('aerr').textContent)return;
   rqBusy=$('abtn').disabled=true;let did='';try{did=localStorage.getItem('ow_did')||''}catch(e){}
-  try{{const pv=$('apv').checked,j=await reqApi({kind:RK,body,did,priv:pv,pwk:pv?await pwKey($('apw').value):undefined});
-    if(pv)try{localStorage.setItem('ow_req_mine',JSON.stringify([...mine(),j.id].slice(-50)))}catch(e){}$('apw').value=''}$('atx').value='';$('apv').checked=false;askPv();try{sessionStorage.removeItem('ow_ask')}catch(e){}askKind('');$('af').hidden=true;$('aok').hidden=false;reqLoad()}
-  catch(e){$('aerr').textContent=e.message}
-  rqBusy=$('abtn').disabled=false});
+  try{{const pv=$('apv').checked,ids=[];for(const f of AF){$('abtn').textContent='파일 올리는 중 '+(ids.length+1)+'/'+AF.length;ids.push(await sendFile(f))}
+    $('abtn').textContent='보내는 중';const j=await reqApi({kind:RK,body,did,files:ids.length?ids:undefined,priv:pv,pwk:pv?await pwKey($('apw').value):undefined});
+    if(pv)try{localStorage.setItem('ow_req_mine',JSON.stringify([...mine(),j.id].slice(-50)))}catch(e){}$('apw').value=''}AF=[];askFiles();$('atx').value='';$('apv').checked=false;askPv();try{sessionStorage.removeItem('ow_ask')}catch(e){}askKind('');$('af').hidden=true;$('aok').hidden=false;reqLoad()}
+  catch(e){$('aerr').textContent=e.message;AF.forEach(f=>delete f.id)}
+  $('abtn').textContent='보내기';rqBusy=$('abtn').disabled=false});
 $('aGo').onclick=()=>{showAsk(false);RQF='전체';showBoard(true)};$('aMore').onclick=()=>showAsk(true);
 // 지금 조건을 글로 (기록용)
 function condText(){const r=on.size?[...on].join(','):'전국';const k=$('kw').value.trim();
