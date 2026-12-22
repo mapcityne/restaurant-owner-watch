@@ -171,7 +171,7 @@ main{max-width:1500px}
 .side #note{margin-top:12px;font-size:11.5px}
 .content{min-width:0}
 .faq{margin-bottom:14px}
-.news summary:before{content:none}
+.news summary:before{content:none}.news summary{align-items:center}.news .nt{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.news details[open] .nt{white-space:normal}.news summary .nnew{flex:none;margin-left:0}.news summary:hover .nt{color:var(--acc2)}
 .news .nd{flex:none;font-size:12px;font-weight:700;color:var(--acc);background:var(--soft);border:1px solid #bbf7d0;border-radius:999px;padding:1px 8px}
 .nnew{display:inline-block;margin-left:6px;font-size:10px;font-weight:800;color:#fff;background:#dc2626;border-radius:4px;padding:1px 5px;vertical-align:2px}.nnew[hidden]{display:none}
 .news ul{margin:0 0 10px 0;padding-left:18px;color:#44403c;line-height:1.75;font-size:13.5px}.news ul b{color:var(--ink)}
@@ -281,19 +281,22 @@ header{padding:10px 14px 0;row-gap:4px}header .brand{flex:1 1 0;min-width:0;flex
 </section>
 <!-- 업데이트 소식: 고칠 때마다 새 <details data-id="YYYYMMDD-번호">를 맨 위에 따로 추가(같은 날도 따로) -->
 <section class="faq news open" id="news"><h2><span>업데이트 소식 <span class="nnew" hidden>NEW</span></span><button type="button" id="newsClose">접기</button></h2>
-<div class="nl"><details data-id="20261222-15"><summary><span class="nd">12.22</span>의견 보내기와 의견 게시판이 생겼어요<span class="nnew" hidden>NEW</span></summary>
+<div class="nl"><details data-id="20261222-16"><summary><span class="nd">12.22</span><span class="nt">업데이트 소식이 제목만 한 줄씩 보여요</span><span class="nnew" hidden>NEW</span></summary>
+<ul><li>제목을 누르면 내용이 펼쳐지고, 다시 누르면 접혀요.</li></ul>
+<div class="ncaut"><b>⚠ 주의</b><ul><li><b>NEW</b>는 아직 안 본 글이에요. 글마다 <b>주의할 점</b>이 있으니 눌러서 확인해 주세요.</li></ul></div></details>
+<details data-id="20261222-15"><summary><span class="nd">12.22</span><span class="nt">의견 보내기와 의견 게시판이 생겼어요</span><span class="nnew" hidden>NEW</span></summary>
 <ul><li>오른쪽 아래 <b>의견</b> 버튼으로 오류 수정, 기능 개선, 궁금한 점을 바로 보낼 수 있어요.</li>
 <li>보낸 의견과 답변은 위쪽 <b>의견 게시판</b>에 남아요. 새 답변이 달리면 <b>NEW</b>가 붙어요.</li>
 <li><b>비공개로 보내기</b>를 켜고 비밀번호를 정하면, 비밀번호를 아는 사람과 담당자만 볼 수 있어요.</li></ul>
 <div class="ncaut"><b>⚠ 주의</b><ul><li>담당자가 직접 검토한 뒤 진행해요. <b>시간이 꽤 걸릴 수 있고, 모든 요청이 반영되지는 않아요</b>.</li>
 <li>공개로 보낸 의견은 이 사이트를 쓰는 사람 <b>모두가 봐요</b>. 전화번호 같은 개인정보는 적지 마세요.</li>
 <li>비공개 의견의 <b>비밀번호를 잊으면</b> 답변을 볼 수 없어요.</li></ul></div></details>
-<details data-id="20261222-14"><summary><span class="nd">12.22</span>갱신이 덜 늦어지고, '접기'가 안 되던 것을 고쳤어요<span class="nnew" hidden>NEW</span></summary>
+<details data-id="20261222-14"><summary><span class="nd">12.22</span><span class="nt">갱신이 덜 늦어지고, '접기'가 안 되던 것을 고쳤어요</span><span class="nnew" hidden>NEW</span></summary>
 <ul><li>업데이트 소식 <b>'접기'</b>가 안 되던 것과, 제목을 눌러도 <b>갱신 시각과 달력</b>이 그대로이던 것을 고쳤어요.</li>
 <li>정부 서버에 접속이 안 되면 <b>바로 다시 시도</b>해서 갱신이 덜 늦어져요.</li>
 <li>자료를 못 받은 때는 <b>'마지막 갱신'</b>에 마지막으로 받은 시각이 보여요.</li></ul>
 <div class="ncaut"><b>⚠ 주의</b><ul><li>정부 서버가 오래 멈추면 갱신이 늦어질 수 있어요.</li></ul></div></details>
-<details data-id="20261222-13"><summary><span class="nd">12.22</span>이름 확인이 꼼꼼해지고 '지금 진행 중' 칸이 생겼어요<span class="nnew" hidden>NEW</span></summary>
+<details data-id="20261222-13"><summary><span class="nd">12.22</span><span class="nt">이름 확인이 꼼꼼해지고 '지금 진행 중' 칸이 생겼어요</span><span class="nnew" hidden>NEW</span></summary>
 <ul><li>새 이름이 늦게 반영되는 가게는 <b>4일 동안 3번</b> 다시 확인해요. 확인 중인 가게엔 <b>"다시 확인 중"</b>이 붙어요.</li>
 <li>표 위 <b>지금 진행 중</b> 칸에 진행 상황과 끝날 날짜가 보이고, 끝나면 사라져요.</li>
 <li>종전 상호는 대표자 변경 <b>앞뒤 3일</b> 안의 상호 변경까지 붙어요.</li>
@@ -302,7 +305,7 @@ header{padding:10px 14px 0;row-gap:4px}header .brand{flex:1 1 0;min-width:0;flex
 <div class="ncaut"><b>⚠ 주의</b><ul><li><b>"다시 확인 중"</b>인 가게는 아직 옛 사장 이름일 수 있어요.</li>
 <li><b>"취소 의심"</b>은 정부 목록에서 사라진 건이라 주인이 안 바뀌었을 수 있어요.</li>
 <li><b>"가린 이름이 같아요"</b>는 같은 사람인지 알 수 없다는 뜻이에요.</li></ul></div></details>
-<details data-id="20261221"><summary><span class="nd">12.21</span>빠졌던 건이 더 보이고, 기존 대표자 안내가 생겼어요<span class="nnew" hidden>NEW</span></summary>
+<details data-id="20261221"><summary><span class="nd">12.21</span><span class="nt">빠졌던 건이 더 보이고, 기존 대표자 안내가 생겼어요</span><span class="nnew" hidden>NEW</span></summary>
 <ul><li>정부 자료가 잘려 빠졌던 가게가 보이고, 7일 전까지 받아요(건수가 늘 수 있어요).</li>
 <li>대표자가 여러 명이면 <b>'박*해 외 1명'</b>으로 보여요.</li></ul>
 <div class="ncaut"><b>⚠ 주의</b><ul><li><b>기존 대표자</b>는 자료를 받아 둔 때 기준이라 틀릴 수 있어요. 확실한 건 <b>변경 대표자</b>예요.</li></ul></div></details>
@@ -502,14 +505,16 @@ $('brand').onclick=e=>{e.preventDefault();LOG('refresh','제목 눌러 새로 �
 const faqT=o=>{const f=$('faq');const v=o===undefined?!f.classList.contains('open'):o;f.classList.toggle('open',v);$('faqClose').textContent=v?'접기':'펼치기';try{localStorage.setItem('ow_faq',v?'1':'0')}catch(e){}};
 try{if(localStorage.getItem('ow_faq')==='0')faqT(false)}catch(e){}
 $('faqClose').onclick=()=>faqT();
-// 업데이트 소식: 이 기기에서 아직 안 본 소식은 펼쳐 두고 NEW 표시, 열어 보면 NEW가 사라짐
-{const n=$('news'),items=[...n.querySelectorAll('details[data-id]')];let seen='';try{seen=localStorage.getItem('ow_news_seen')||''}catch(e){}
+// 업데이트 소식: 제목만 한 줄씩 보이고 누르면 펼침. 이 기기에서 안 본 글엔 NEW(글을 펼치면 그 글만, '접기'를 누르면 모두 사라짐)
+{const n=$('news'),items=[...n.querySelectorAll('details[data-id]')];let seen='',read=[];try{seen=localStorage.getItem('ow_news_seen')||'';read=JSON.parse(localStorage.getItem('ow_news_read')||'[]')}catch(e){}
  const latest=items.reduce((m,d)=>d.dataset.id>m?d.dataset.id:m,'');
- const paint=()=>{let any=false;items.forEach(d=>{const nw=d.dataset.id>seen;any=any||nw;d.querySelector('.nnew').hidden=!nw});n.querySelector('h2 .nnew').hidden=!any};
- const markSeen=()=>{if(latest>seen){seen=latest;try{localStorage.setItem('ow_news_seen',seen)}catch(e){}paint()}};
- items.forEach(d=>{if(d.dataset.id>seen)d.open=true;d.addEventListener('toggle',()=>{if(!d.open)markSeen()})});
+ const isNew=d=>d.dataset.id>seen&&!read.includes(d.dataset.id);
+ const paint=()=>{items.forEach(d=>{d.querySelector('.nnew').hidden=!isNew(d)});n.querySelector('h2 .nnew').hidden=!items.some(isNew)};
+ const markSeen=()=>{if(latest>seen){seen=latest;read=[];try{localStorage.setItem('ow_news_seen',seen);localStorage.removeItem('ow_news_read')}catch(e){}paint()}};
+ items.forEach(d=>d.addEventListener('toggle',()=>{if(!d.open||!isNew(d))return;read.push(d.dataset.id);
+  if(items.some(isNew)){try{localStorage.setItem('ow_news_read',JSON.stringify(read))}catch(e){}paint()}else markSeen()}));
  const nT=o=>{const v=o===undefined?!n.classList.contains('open'):o;n.classList.toggle('open',v);$('newsClose').textContent=v?'접기':'펼치기';if(!v)markSeen();try{localStorage.setItem('ow_news',v?'1':'0')}catch(e){}};
- try{if(localStorage.getItem('ow_news')==='0'&&!(latest>seen))nT(false)}catch(e){}
+ try{if(localStorage.getItem('ow_news')==='0'&&!items.some(isNew))nT(false)}catch(e){}
  $('newsClose').onclick=()=>nT();paint();}
 $('pgSize').addEventListener('change',()=>draw());$('pager').addEventListener('click',e=>{const b=e.target.closest('button[data-p]');if(!b||b.disabled)return;PG=+b.dataset.p;draw(true);document.querySelector('.bar').scrollIntoView({behavior:'smooth'})});
 $('btnOut').onclick=()=>{LOG('logout','나가기');LOG.flush&&LOG.flush();try{localStorage.removeItem('ow_pw')}catch(e){};location.reload()};
