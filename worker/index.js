@@ -125,6 +125,9 @@ async function init(db) {
     // 관리자가 삭제한 업데이트 소식 (id는 index.html의 data-id)
     db.prepare("CREATE TABLE IF NOT EXISTS news_hidden (id TEXT PRIMARY KEY, ts TEXT NOT NULL)"),
   ]);
+  // 12/22에 늘어난 칸: 통신사와 대략 지역 (둘 다 Cloudflare가 IP로 어림잡아 알려 주는 값)
+  const has = new Set((await db.prepare("PRAGMA table_info(logs)").all()).results.map(c => c.name));
+  for (const c of ["isp", "area"]) if (!has.has(c)) await db.prepare(`ALTER TABLE logs ADD COLUMN ${c} TEXT`).run().catch(e => { if (!/duplicate/i.test(String(e))) throw e; });
   ready = true;
 }
 
@@ -137,10 +140,10 @@ const PWK = /^[0-9a-f]{64}$/;
 const kst = (ms = Date.now()) => new Date(ms + 9 * 3600e3).toISOString().slice(0, 19).replace("T", " ");
 const cut = (v, n) => String(v ?? "").slice(0, n);
 const DID = /^[a-z0-9]{6,40}$/;
-// 사이트가 보낸 기기 정보(운영체제·기종·화면 크기) 저장
+// 사이트가 보낸 기기 정보(운영체제) 저장. 브라우저와 버전은 접속 기록의 ua에 이미 있음
 async function saveDevice(db, did, d) {
   if (!d || typeof d !== "object" || typeof did !== "string" || !DID.test(did)) return;
-  const info = JSON.stringify({ os: cut(d.os, 30), model: cut(d.model, 40), scr: cut(d.scr, 20) });
+  const info = JSON.stringify({ os: cut(d.os, 30) });
   await db.prepare("INSERT INTO devices (did, info, seen) VALUES (?,?,?) ON CONFLICT(did) DO UPDATE SET info=excluded.info, seen=excluded.seen").bind(did, info, kst()).run();
 }
 
@@ -167,10 +170,32 @@ async function same(a, b) {
   return d === 0;
 }
 
+const AREA = { 11: "서울", 26: "부산", 27: "대구", 28: "인천", 29: "광주", 30: "대전", 31: "울산", 41: "경기", 42: "강원", 43: "충북", 44: "충남", 45: "전북", 46: "전남", 47: "경북", 48: "경남", 49: "제주", 50: "세종", 51: "강원", 52: "전북" };
+const ISP = [[/korea telecom|^kt\b/i, "KT"], [/sk ?telecom/i, "SK텔레콤"], [/sk ?broadband|hanaro/i, "SK브로드밴드"], [/^lg ?(u\+|uplus|powercomm|dacom|telecom)/i, "LG유플러스"]];
+const ispOf = cf => { const o = cf?.asOrganization || ""; return cut((ISP.find(([re]) => re.test(o)) || [0, o])[1], 60); };
+const areaOf = cf => cut((cf?.country === "KR" && AREA[cf.regionCode]) || cf?.region || cf?.city, 40);
 async function insert(env, req, ev, detail, extra = {}) {
-  await env.DB.prepare("INSERT INTO logs (ts, ip, country, did, sid, ev, detail, page, ua) VALUES (?,?,?,?,?,?,?,?,?)")
+  await env.DB.prepare("INSERT INTO logs (ts, ip, country, did, sid, ev, detail, page, ua, isp, area) VALUES (?,?,?,?,?,?,?,?,?,?,?)")
     .bind(kst(), req.headers.get("CF-Connecting-IP") || "", req.cf?.country || "", cut(extra.did, 40),
-      cut(extra.sid, 40), ev, cut(detail, 400), cut(extra.page, 60), cut(req.headers.get("User-Agent"), 300)).run();
+      cut(extra.sid, 40), ev, cut(detail, 400), cut(extra.page, 60), cut(req.headers.get("User-Agent"), 300), ispOf(req.cf), areaOf(req.cf)).run();
+}
+
+// 이름을 안 단 기기의 주인을 지난 이력으로 추정: ① 이름 메모가 있는 IP를 쓴 적이 있으면 그 이름(가장 많이 쓴 것)
+// ② 없으면, 이름을 단 기기와 같은 IP를 쓰고 기기 종류도 같으면 그 이름 (방문 기록을 지워 번호가 새로 생긴 경우)
+async function guessNames(db, names, devs) {
+  const { results } = await db.prepare("SELECT did, ip, MAX(ua) ua, COUNT(*) n FROM logs WHERE did<>'' AND ip<>'' GROUP BY did, ip").all();
+  const kind = ua => String(ua || "").replace(/[\d._]+/g, ""), byIp = {}, votes = {};
+  for (const r of results) if (devs[r.did]?.name) (byIp[r.ip] ||= []).push({ name: devs[r.did].name, kind: kind(r.ua) });
+  for (const r of results) {
+    if (devs[r.did]?.name) continue;
+    const v = votes[r.did] ||= { ip: {}, dev: {} };
+    if (names[r.ip]) v.ip[names[r.ip]] = (v.ip[names[r.ip]] || 0) + r.n;
+    else for (const name of new Set((byIp[r.ip] || []).filter(x => x.kind === kind(r.ua)).map(x => x.name))) v.dev[name] = (v.dev[name] || 0) + r.n;
+  }
+  for (const [did, v] of Object.entries(votes)) {
+    const by = Object.keys(v.ip).length ? "ip" : "dev", top = Object.entries(v[by]).sort((a, b) => b[1] - a[1]);
+    if (top.length) devs[did] = { ...devs[did], guess: top[0][0], why: { by, n: top[0][1], other: top.slice(1, 4).map(x => x[0]) } };
+  }
 }
 
 // 새 의견을 텔레그램으로 알림. 실패해도 의견은 게시판에 남아 있음
@@ -291,13 +316,14 @@ export default {
         const to = cut(p.get("to") || kst().slice(0, 10), 10);
         const limit = Math.min(Math.max(+p.get("limit") || 5000, 1), 20000);
         const { results } = await env.DB.prepare(
-          "SELECT id, ts, ip, country, did, sid, ev, detail, page, ua FROM logs WHERE ts>=? AND ts<=? ORDER BY ts DESC, id DESC LIMIT ?")
+          "SELECT id, ts, ip, country, did, sid, ev, detail, page, ua, isp, area FROM logs WHERE ts>=? AND ts<=? ORDER BY ts DESC, id DESC LIMIT ?")
           .bind(from + " 00:00:00", to + " 23:59:59", limit).all();
         const names = {};
         (await env.DB.prepare("SELECT ip, name FROM ip_names").all()).results.forEach(r => { names[r.ip] = r.name; });
         const devs = {};
         (await env.DB.prepare("SELECT did, name, info FROM devices WHERE name IS NOT NULL OR seen>=?").bind(from + " 00:00:00").all()).results
           .forEach(r => { devs[r.did] = { name: r.name || "", ...JSON.parse(r.info || "{}") }; });
+        await guessNames(env.DB, names, devs);
         await insert(env, req, "admin_view", `${from} ~ ${to} 조회`, { page: "admin", did: p.get("did") });
         return json({ ok: true, from, to, retention: +(env.RETENTION_DAYS || 180), rows: results, names, devs }, 200, h);
       }
