@@ -27,7 +27,7 @@ main{padding:20px 24px 40px;max-width:1400px;margin:auto}
 .stat span{color:var(--sub);font-size:13px}
 .stat b{font-size:30px;font-weight:800;letter-spacing:-1px;color:var(--acc)}
 .stat.sm b{font-size:14px;font-weight:600;color:var(--ink);letter-spacing:0}
-.stat.sm{margin-left:auto;display:block}.ur{display:flex;align-items:center;gap:8px}.cyn{margin:5px 0 0;text-align:right;font-size:12px;color:var(--sub)}.upd{font:inherit;font-size:14px;font-weight:700;color:var(--ink);border:1px solid var(--line);border-radius:4px;padding:5px 8px;background:#fff;max-width:100%}.ur>span{white-space:nowrap}.stats{align-items:center}.stats .info{margin:0}
+.stat.sm{margin-left:auto;display:block}.ur{display:flex;align-items:center;gap:8px}.cyn{margin:5px 0 0;text-align:right;font-size:12px;color:var(--sub)}.upd{font:inherit;font-size:14px;font-weight:700;color:var(--ink);border:1px solid var(--line);border-radius:4px;padding:5px 8px;background:#fff;max-width:100%}.ur>span{white-space:nowrap}.au{flex-wrap:wrap;gap:6px 14px;justify-content:flex-end;margin-top:7px;font-size:13px;color:var(--sub)}.au label{display:flex;align-items:center;gap:8px;white-space:nowrap}.au select{width:auto;padding:4px 8px;font-size:13px;font-weight:700;color:var(--ink)}.au select.on{border-color:var(--acc);background:var(--soft);color:var(--acc2)}.stats{align-items:center}.stats .info{margin:0}
 .card{background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:14px 18px;margin-bottom:16px}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:7px 0}
 .row label.t{width:64px;color:var(--sub);font-size:13px;font-weight:600}
@@ -109,7 +109,7 @@ header button{flex:1;padding:8px 6px;font-size:13px}
 main{padding:14px 12px 30px}
 .stats{gap:6px 16px}
 .stat b{font-size:26px}
-.stat.sm{margin-left:0;flex-basis:100%}.cyn{text-align:left}
+.stat.sm{margin-left:0;flex-basis:100%}.cyn{text-align:left}.au{justify-content:flex-start}
 .stat span{white-space:nowrap}.stat.sm b{font-size:13px}
 .info{font-size:12px;line-height:1.6}
 header button{flex:0 0 auto;padding:6px 10px;font-size:12px}
@@ -227,12 +227,15 @@ header{padding:10px 14px 0;row-gap:4px}header .brand{flex:1 1 0;min-width:0;flex
 .nmore{display:block;width:100%;border:0;border-top:1px solid var(--line);border-radius:0 0 6px 6px;padding:11px;color:var(--acc2);font-size:13.5px;font-weight:600}.nmore:hover{background:var(--soft)}.faq:not(.open) .nmore,.nmore[hidden]{display:none}.news .nl details:last-child{border-bottom:0}.news[hidden]{display:none}
 .nb summary{grid-template-columns:40px minmax(0,1fr) 84px}.nb .ti{display:flex;align-items:center;gap:8px}.nb details[open] .ti{color:var(--ink);font-weight:600}
 @media(max-width:640px){.nb summary{grid-template-columns:minmax(0,1fr) auto}.nb .ti{grid-column:1;grid-row:1}.nb .dt{grid-column:2;grid-row:1}.nav button{padding-left:2px;padding-right:2px}}
+.pop{position:fixed;top:16px;right:22px;z-index:70;width:370px;max-width:calc(100vw - 24px);background:#fff;border:1px solid var(--acc);border-top:4px solid var(--acc);border-radius:10px;box-shadow:0 14px 40px rgba(0,0,0,.18);padding:14px 16px}.pop[hidden]{display:none}.pop h3{margin:0 0 4px;font-size:16.5px;color:var(--acc2)}.pop ul{margin:8px 0 0;padding:0;list-style:none}.pop li{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-top:1px solid var(--line);font-size:13.5px}.pop li b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pop li small{color:var(--sub);font-size:12px;font-weight:400;margin-left:6px}.pop li span{flex:none;color:#1d4ed8;font-weight:700}.pop li span.w{color:var(--sub);font-weight:400}.pop .pm{margin:4px 0 0;font-size:12.5px;color:var(--sub)}.pop .pf{display:flex;gap:8px;margin-top:12px}.pop .pf button{flex:1}
+@media(max-width:640px){.pop{top:10px;right:12px}}
 .clsd{color:#b91c1c}
 th.cl,td.cl{display:none}body.closed :is(th,td).cl{display:table-cell}
 .clhd{display:none;margin-bottom:14px}.clhd h2{margin:0 0 4px;font-size:20px}.clhd p{margin:0;color:var(--sub);font-size:14px}
 body.closed .clhd{display:block}body.closed :is(#faq,#news,#prog,.stat.sm,.full-only,label.ck:has(#op),label.t:has(#dtT) .q){display:none}
 </style></head><body>
 <div class="newpg" id="newPg" hidden>화면이 새로 바뀌었어요. 새로 고치면 비밀번호를 다시 넣어야 해요. <button type="button" id="newPgBtn">새로 고침</button></div>
+<div class="pop" id="pop" role="alert" hidden><h3 id="popT"></h3><ul id="popL"></ul><p class="pm" id="popM"></p><div class="pf"><button type="button" class="pri" id="popGo">새 가게만 보기</button><button type="button" id="popX">닫기</button></div></div>
 <button type="button" class="cbtn" id="btnAsk" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-4.5L16.5 4l3.5 3.5L8.5 19z"/><path d="M14 6.5l3.5 3.5"/></svg><span>의견<em> 보내기</em></span></button>
 <div class="ask" id="ask" role="dialog" aria-label="의견 보내기" hidden><div class="ah"><div><b>의견 보내기</b><small>답변은 의견 게시판에 올라와요</small></div><button type="button" id="askX">닫기</button></div>
 <form id="af"><span class="al">종류</span><div class="ks" id="aks"><button type="button" data-k="오류 수정 요청">오류 수정 요청</button><button type="button" data-k="기능 개선">기능 개선</button><button type="button" data-k="기타">기타</button></div>
@@ -283,7 +286,8 @@ body.closed .clhd{display:block}body.closed :is(#faq,#news,#prog,.stat.sm,.full-
 <div class="stats">
  <b id="sCount" hidden>-</b>
  <div class="info" id="info"></div>
- <div class="stat sm"><div class="ur"><span>마지막 갱신</span><select id="upd" class="upd" title="갱신 시각을 고르면 그때 새로 들어온 가게만 보여요"></select><span class="muted" id="sCyc"></span></div><p class="cyn">저녁 8시~새벽 6시는 2시간마다 받아서, 밤에 들어온 가게는 최대 2시간쯤 늦게 보여요.</p></div>
+ <div class="stat sm"><div class="ur"><span>마지막 갱신</span><select id="upd" class="upd" title="갱신 시각을 고르면 그때 새로 들어온 가게만 보여요"></select><span class="muted" id="sCyc"></span></div><p class="cyn">저녁 8시~새벽 6시는 2시간마다 받아서, 밤에 들어온 가게는 최대 2시간쯤 늦게 보여요.</p>
+  <div class="ur au"><span id="auS"></span><label title="고른 간격마다 새 자료가 있는지 보고, 있으면 화면을 저절로 바꿔요">자동 새로 고침 <select id="auto"><option value="0">끄기</option><option value="5">5초마다</option><option value="10">10초마다</option></select></label><label title="고른 지역에 새 가게가 들어오면 알려 줘요. 사이트를 켜 둔 동안만 돼요">새 가게 알림 <select id="bell"><option value="0">끄기</option><option value="1">소리와 알림 창</option><option value="2">알림 창만</option></select></label></div></div>
 </div>
 <section class="faq" id="faq"><h2>자료 안내<button type="button" id="faqClose">펼치기</button></h2>
 <div class="qs"><details><summary>아래 목록은 무엇인가요?</summary><p><b>인허가번호는 그대로인데 대표자(사장님)가 바뀐 음식점</b>만 모은 목록이에요. 가게를 넘겨받는 영업자 지위승계가 여기에 해당해요. 새로 문을 연 가게는 들어가지 않아요. 정부 자료는 최근 7일 것까지 받을 수 있고, 받은 건 계속 쌓여요.</p></details>
@@ -297,7 +301,11 @@ body.closed .clhd{display:block}body.closed :is(#faq,#news,#prog,.stat.sm,.full-
 <!-- 지운 번호(다시 쓰지 말 것): 20261222-29 -->
 <!-- 업데이트 소식: 고칠 때마다 새 <details data-id="YYYYMMDD-번호">를 맨 위에 따로 추가(같은 날도 따로) -->
 <section class="faq news open" id="news"><h2><span>업데이트 소식 <span class="nnew" hidden>NEW</span></span><button type="button" id="newsClose">접기</button></h2>
-<div class="nl"><details data-id="20261222-28"><summary><span class="nd">12.22</span><span class="nt">엑셀에 '변경 이력' 칸이 생겼어요</span><span class="nnew" hidden>NEW</span></summary>
+<div class="nl"><details data-id="20261222-30"><summary><span class="nd">12.22</span><span class="nt">자동 새로 고침과 새 가게 알림이 생겼어요</span><span class="nnew" hidden>NEW</span></summary>
+<ul><li>'마지막 갱신' 아래 <b>자동 새로 고침</b>에서 5초나 10초를 고르면, 새 자료가 올라왔을 때 화면이 저절로 바뀌어요.</li>
+<li><b>새 가게 알림</b>을 켜면, 고른 지역에 새 가게가 들어올 때 소리와 알림 창으로 알려 줘요.</li></ul>
+<div class="ncaut"><b>⚠ 주의</b><ul><li>알림은 <b>사이트를 켜 둔 동안</b>에만 와요.</li></ul></div></details>
+<details data-id="20261222-28"><summary><span class="nd">12.22</span><span class="nt">엑셀에 '변경 이력' 칸이 생겼어요</span><span class="nnew" hidden>NEW</span></summary>
 <ul><li>두 번 이상 바뀐 가게는 엑셀 맨 끝 <b>변경 이력</b> 칸에 날짜와 이름이 적혀요.</li></ul>
 <div class="ncaut"><b>⚠ 주의</b><ul><li>짧은 사이에 두 번 바뀐 가게는 <b>같은 이름</b>이 두 번 나올 수 있어요.</li></ul></div></details>
 <details data-id="20261222-27"><summary><span class="nd">12.22</span><span class="nt">폐업한 가게는 빠지고, 따로 볼 수 있어요</span><span class="nnew" hidden>NEW</span></summary>
@@ -388,7 +396,7 @@ window.LOG=(()=>{const U=window.LOG_URL;if(!U)return()=>{};
 <script>
 {
 const $=id=>document.getElementById(id);
-let DATA=null,on=new Set(),PW=null,IV='';
+let DATA=null,on=new Set(),PW=null,IV='',LM=0;// LM: 지금 자료가 사이트에 올라온 시각
 // 사이트 화면이 새로 바뀌었는지 확인: 열려 있던 옛 화면에 고친 내용이 안 보이는 일을 막음(자료만 바뀐 건 해당 없음)
 const pageSig=d=>[...d.querySelectorAll('style,script:not([src]),section,aside')].map(e=>e.textContent).join('\n');
 const MY_SIG=pageSig(document);
@@ -426,9 +434,11 @@ async function decrypt(enc,pw,gz){
   if(gz)pt=await new Response(new Blob([pt]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
   return JSON.parse(new TextDecoder().decode(pt));
 }
+const upAt=r=>Date.parse(r.headers.get('last-modified'))||0;
 async function open_(pw){
-  const enc=await fetch('data.enc.json?t='+Date.now(),{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error('데이터가 아직 없습니다.');return r.json()});
-  DATA=await decrypt(enc,pw);PW=pw;IV=enc.iv;
+  let lm=0;
+  const enc=await fetch('data.enc.json?t='+Date.now(),{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error('데이터가 아직 없습니다.');lm=upAt(r);return r.json()});
+  DATA=await decrypt(enc,pw);PW=pw;IV=enc.iv;LM=lm;
 }
 // 폐업한 가게 보기: 켤 때만 따로 받음. 표·달력·업종·엑셀이 모두 이 목록으로 바뀜
 let CL=false,CROWS=[],CIV='',CSAVE='';
@@ -482,9 +492,69 @@ const hname=r=>oshow(r.owner_now)||(r.check_tries>=5?'사이트에 없음':'확�
 // 다른 앱에 있다가 돌아왔을 때: 새 화면이면 새로 고침, 아니면 새 자료만 받아 바꿈(그대로면 아무것도 안 함)
 async function comeBack(){
   if(await newPage()||!PW)return;
-  try{const enc=await fetch('data.enc.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null);if(!enc||enc.iv===IV)return;
-    DATA=await decrypt(enc,PW);IV=enc.iv;if(CL)await loadClosed().catch(()=>{});fillMenus();draw(true)}catch(e){}
+  await pull().catch(()=>{});
 }
+// 새 자료가 있으면 받아서 바꿈(고른 조건·쪽·보던 자리는 그대로). 바꿨으면 true
+const rid=r=>r.lcns_no+'|'+r.chng_dt;
+async function pull(){
+  let lm=0;const enc=await fetch('data.enc.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw new Error();lm=upAt(r);return r.json()});
+  if(lm&&lm<LM)return false;// 올린 직후에는 옛 자료가 잠깐 섞여 올 수 있음
+  LM=lm;if(enc.iv===IV)return false;
+  const d=await decrypt(enc,PW),had=new Set(DATA.rows.map(rid));
+  DATA=d;IV=enc.iv;if(CL)await loadClosed().catch(()=>{});
+  keepPlace(()=>{fillMenus();draw(true)});ring(DATA.rows.filter(r=>!had.has(rid(r))));return true;
+}
+// 표를 내려 보던 중이면 위에 새 줄이 끼어도 보던 가게가 제자리에 있게
+function keepPlace(f){
+  const rows=()=>[...$('tb').rows],top=r=>r.getBoundingClientRect().top,no=r=>r.cells[1]?r.cells[1].textContent:'';
+  const r=$('tb').getBoundingClientRect().top<0&&rows().find(x=>top(x)>=0),k=r&&no(r),y=r&&top(r);
+  f();document.querySelector('.rpop').hidden=true;
+  const n=k&&rows().find(x=>no(x)===k);if(n)scrollBy(0,top(n)-y);
+}
+// 자동 새로 고침: 고른 간격마다 자료가 올라온 시각만 물어보고(내용은 안 받음), 더 새것일 때만 자료를 받음. 화면을 안 볼 때는 쉼(알림을 켰으면 계속 봄)
+let AT=null,ABUSY=false;
+function autoNext(){clearTimeout(AT);const n=+$('auto').value;if(n&&PW)AT=setTimeout(autoTick,n*1000)}
+async function autoTick(){
+  clearTimeout(AT);
+  if(ABUSY||!PW||!+$('auto').value||(document.visibilityState!=='visible'&&$('bell').value==='0'))return;
+  ABUSY=true;let m;
+  try{const r=await fetch('data.enc.json',{method:'HEAD',cache:'no-store'});if(!r.ok)throw new Error();
+    m=upAt(r)>LM&&await pull()?'새 자료로 바꿨어요':'새 자료 없음'}catch(e){m='연결이 안 돼요. 다시 해 볼게요'}
+  ABUSY=false;if(+$('auto').value)$('auS').textContent=new Date().toLocaleTimeString('ko-KR',{hour12:false})+' 확인 · '+m;
+  autoNext();
+}
+function autoSet(){const v=$('auto').value;$('auto').classList.toggle('on',v!=='0');$('auS').textContent='';
+  try{localStorage.setItem('ow_auto',v)}catch(e){}
+  if(+v)autoTick();else{clearTimeout(AT);$('bell').value='0';bellSet()}}
+// 새 가게 알림: 자동 새로 고침이 찾은 새 가게를 화면 안 알림 창(+소리)으로, 다른 창을 보고 있으면 컴퓨터 알림으로도 알려 줌
+let AC=null,NEWS=[];const TITLE=document.title;
+function ding(){try{AC=AC||new AudioContext();AC.resume();
+  [[880,0],[1175,.18]].forEach(([f,t])=>{const o=AC.createOscillator(),g=AC.createGain(),a=AC.currentTime+t;o.frequency.value=f;o.connect(g).connect(AC.destination);
+    g.gain.setValueAtTime(0,a);g.gain.linearRampToValueAtTime(.3,a+.02);g.gain.exponentialRampToValueAtTime(.001,a+.6);o.start(a);o.stop(a+.65)})}catch(e){}}
+function bellSet(){const v=$('bell').value;$('bell').classList.toggle('on',v!=='0');try{localStorage.setItem('ow_bell',v)}catch(e){}}
+// 브라우저는 한 번 눌러야 소리를 낼 수 있음: 저절로 로그인된 화면은 처음 누를 때 소리를 준비
+document.addEventListener('pointerdown',()=>{if($('bell').value==='1'){try{AC=AC||new AudioContext();AC.resume()}catch(e){}}});
+$('bell').onchange=()=>{const v=$('bell').value;bellSet();if(v==='0')return;
+  if(v==='1')ding();if(window.Notification&&Notification.permission==='default')Notification.requestPermission();
+  if($('auto').value==='0'){$('auto').value='10';autoSet()}};
+function ring(rows){
+  if($('bell').value==='0')return;const t=today().replace(/-/g,'');
+  rows=oneRow(rows.filter(r=>!r.gone&&!r.closed_dt&&(!on.size||on.has(r.region))&&($('fut').checked||(r.chng_dt||'')<=t)));if(!rows.length)return;
+  // 아직 안 닫은 알림이 있으면 합쳐서 보여 줌(그 사이 확인된 이름도 새로 넣음)
+  const now=new Map(DATA.rows.map(r=>[rid(r),r]));NEWS=[...rows,...NEWS.map(r=>now.get(rid(r))).filter(Boolean)];
+  const n=NEWS.length,c={};NEWS.forEach(r=>c[r.region]=(c[r.region]||0)+1);
+  const top=Object.keys(c).sort((x,y)=>c[y]-c[x]),wh=top.slice(0,3).map(k=>k+' '+c[k]+'곳').join(', ')+(top.length>3?' 등':''),ttl='새 가게 '+n+'곳이 들어왔어요';
+  $('popT').textContent=ttl;$('popL').innerHTML=NEWS.slice(0,4).map(r=>'<li><b>'+esc(r.bssh_nm)+'<small>'+esc(r.region)+' · '+esc(r.induty)+'</small></b>'+(r.owner_now?'<span>'+esc(oshow(r.owner_now))+'</span>':'<span class="w">이름 확인 중</span>')+'</li>').join('');
+  $('popM').textContent=(n>4?'그 밖에 '+(n-4)+'곳 더 · ':'')+wh;
+  // 한 번의 갱신에 들어온 것이면 그때 것만 골라 볼 수 있음
+  const ts=new Set(NEWS.map(r=>(r.detected_at||'').slice(0,16)));$('popGo').hidden=ts.size!==1;$('popGo').dataset.u=[...ts][0];
+  $('pop').hidden=false;document.title='('+n+') '+TITLE;if($('bell').value==='1')ding();
+  if(!document.hasFocus()&&window.Notification&&Notification.permission==='granted')try{const o=new Notification(ttl,{body:wh,tag:'new-shop',renotify:true,silent:true});o.onclick=()=>{window.focus();o.close()}}catch(e){}
+}
+function popClose(){$('pop').hidden=true;NEWS=[];document.title=TITLE}
+$('popX').onclick=popClose;
+$('popGo').onclick=async()=>{const u=$('popGo').dataset.u;popClose();if(CL)await setClosed(false);showView('list');$('upd').value=u;draw();document.querySelector('.bar').scrollIntoView({behavior:'smooth'})};
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')autoTick()});
 async function refresh(){
   if(!PW)return location.reload();
   const h=document.querySelector('header');h.classList.add('busy');
@@ -584,8 +654,11 @@ function start(){
   if(DATA.edition){MODE='full';document.querySelector('.modes').style.display='none';
     if(DATA.edition==='simple')$('note').textContent='기존 대표자 이름은 이 프로그램이 전에 확인해 둔 가게만 보여요(처음엔 대부분 비어 있고 점점 채워져요).'}
   reqStart();
+  try{$('auto').value=localStorage.getItem('ow_auto')||'0'}catch(e){}if($('auto').selectedIndex<0)$('auto').value='0';
+  try{$('bell').value=localStorage.getItem('ow_bell')||'0'}catch(e){}if($('bell').selectedIndex<0)$('bell').value='0';bellSet();
+  $('auto').onchange=autoSet;
   setMode(MODE);$('mSimple').onclick=()=>setMode('simple',draw);$('mFull').onclick=()=>setMode('full',draw);
-  draw();
+  draw();autoSet();
 }
 $('lf').addEventListener('submit',async ev=>{
   ev.preventDefault();$('lerr').textContent='';$('lbtn').disabled=true;
