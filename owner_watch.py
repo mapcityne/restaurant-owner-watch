@@ -315,7 +315,7 @@ def fetch_changes_all(api_key, since_yyyymmdd):
     STATE["complete_from"] = None
     for back in (6, 5, 4, 3, 1, 0):
         d = (dt.date.today() - dt.timedelta(days=back)).strftime("%Y%m%d")
-        if d <= since_yyyymmdd:
+        if d <= since_yyyymmdd or (back == 0 and dt.datetime.now().hour < 19):  # 오늘 날짜 조회는 19시부터(INFO-700)
             continue
         part = fetch_changes(api_key, d)
         extra = [r for r in part if key(r) not in seen]
@@ -544,7 +544,7 @@ FIRST_LOOKUPS = 20        # 새 건이 들어온 첫 회차는 대구부터 20�
 LOOKUP_DELAY = 4.0        # 이름 확인 사이 간격(초). 시·도만 찾게 해 답이 빨라진 만큼 더 쉼
 SLOW_LOOKUP_DELAY = 10.0  # 한 번이라도 제한당한 뒤의 간격
 SLOW_DAYS = 30            # 제한당한 뒤 이만큼은 천천히(회차당 20곳, 약 13분마다)
-FULL_LIST_MIN = 55        # 7일치 전체 목록은 이 간격(분)으로만. 사이에는 오늘치만 1번 보고 새 건이 있으면 전체를 받음
+FULL_LIST_MIN = 55        # 7일치 전체 목록은 이 간격(분)으로만. 사이에는 어제·오늘치만 보고 새 건이 있으면 전체를 받음
 # 정부가 새 건을 몰아 올리는 시간(12/18~22 기록: 낮 12:17~12:50, 저녁 18:40쯤). 이때는 3분마다 새 건을 봄(wait_next.py)
 WATCH_WINDOWS = (("12:10", "13:10"), ("18:20", "19:20"))
 QUIET_LEAD_MIN = 20       # 그 시간 직전부터는 오래 걸리는 일(명부·다시 확인)을 시작하지 않음
@@ -963,8 +963,14 @@ def run_fill_safe():
 
 
 # ---------------------------------------------------------------- 감시 1회
-def nothing_new_today(key, today_s):
-    """전체 목록을 받은 지 얼마 안 됐으면 오늘치만 1번 물어보고, 새 대표자 변경이 없으면 True(전체를 안 받음).
+def peek_since():
+    """새 건이 있는지만 가볍게 볼 때의 시작 날짜 = 어제. 오늘 날짜로 물으면 19시 전에는 정부가 거절함(INFO-700).
+    어제부터 물으면 오늘 들어온 건도 함께 옴."""
+    return (dt.date.today() - dt.timedelta(days=1)).strftime("%Y%m%d")
+
+
+def nothing_new_today(key):
+    """전체 목록을 받은 지 얼마 안 됐으면 어제·오늘치만 물어보고, 새 대표자 변경이 없으면 True(전체를 안 받음).
     정부 API는 06~19시에 300번까지라, 자주 돌아도 한도를 넘지 않게 하려는 것."""
     con = db()
     try:
@@ -972,11 +978,15 @@ def nothing_new_today(key, today_s):
         ago = (dt.datetime.now() - dt.timedelta(minutes=FULL_LIST_MIN)).strftime("%Y-%m-%d %H:%M:%S")
         if not r or r["v"] < ago or r["v"][:10] != dt.date.today().isoformat():
             return False
-        keys = owner_keys(fetch_changes(key, today_s))
+        try:
+            keys = owner_keys(fetch_changes(key, peek_since()))
+        except RuntimeError as ex:  # 정부가 이 조건을 거절하면 늘 하던 대로 전체를 받음
+            log("가볍게 보기 거절됨 → 전체 목록을 받음:", ex)
+            return False
         # 전에 본 건 = 표에 있는 건 + 명부 비교로 먼저 잡혀 변경일만 다른 건은 전체를 받을 때 정리됨
         new = [k for k in keys if not con.execute("SELECT 1 FROM events WHERE lcns_no=? AND chng_dt=?", k).fetchone()]
         if new:
-            log("오늘 새 대표자 변경 %d건 보임 → 전체 목록을 받음" % len(new))
+            log("새 대표자 변경 %d건 보임 → 전체 목록을 받음" % len(new))
             return False
         STATE["complete_from"], STATE["cap_warn"] = None, ""
         STATE["today_seen"] = len(keys)
@@ -999,7 +1009,7 @@ def poll_once(cfg, verbose=False):
     since = (dt.date.today() - dt.timedelta(days=back)).strftime("%Y%m%d")
     STATE.update(burst=False, names_left=0, names_done=0, today_seen=None)
     try:
-        rows = [] if nothing_new_today(key, today_s) else fetch_changes_all(key, since)
+        rows = [] if nothing_new_today(key) else fetch_changes_all(key, since)
     except TooFarBack:
         con = db()
         con.execute("INSERT OR REPLACE INTO meta VALUES('lookback_303', ?)", (today_s,))
@@ -1010,7 +1020,7 @@ def poll_once(cfg, verbose=False):
     hits = [r for r in rows if is_owner_change(r)]
     full = STATE["today_seen"] is None
     if full:
-        STATE["today_seen"] = len({k for k in owner_keys(rows) if (k[1] or "") >= today_s})
+        STATE["today_seen"] = len({k for k in owner_keys(rows) if (k[1] or "") >= peek_since()})
     # 대표자 변경 앞뒤 3일 안에 상호 변경도 있으면 상호 변경 전/후를 붙여 준다
     renames = {}
     for r in rows:
