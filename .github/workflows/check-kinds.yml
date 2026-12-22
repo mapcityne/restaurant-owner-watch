@@ -1,0 +1,17 @@
+name: 변경구분 종류 점검 (한 번)
+on:
+  push:
+    branches: [claude/project-thread-3zy1px]
+    paths: [tools/check_kinds.py]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      TZ: Asia/Seoul
+      FSK_API_KEY: ${{ secrets.FSK_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 tools/check_kinds.py
