@@ -11,6 +11,7 @@
 // - GET  /news        : 관리자가 삭제한 업데이트 소식 번호 목록 (사이트가 이 글들을 안 보여 줌)
 // - POST /admin/news  : 업데이트 소식 글 삭제·되살리기 (글 자체는 site/index.html에 있음)
 // - POST /admin/didname : 기기 번호에 이름 메모 달기 (IP가 바뀌어도 같은 기기를 알아보는 용도)
+// - /admin/collect    : 수집 이력(자료별로 언제 몇 건 받았는지). POST는 자동 갱신(collect_log.py)이 보냄, GET은 관리자 페이지
 // - 매일 새벽: 보관 기간(RETENTION_DAYS, 기본 180일) 지난 기록 자동 삭제
 
 const EVENTS = new Set(["visit", "login_ok", "login_fail", "auto_login", "logout", "refresh", "click",
@@ -141,6 +142,10 @@ async function init(db) {
     db.prepare("CREATE TABLE IF NOT EXISTS req_parts (fid TEXT NOT NULL, n INTEGER NOT NULL, data TEXT NOT NULL, PRIMARY KEY (fid, n))"),
     // 관리자가 삭제한 업데이트 소식 (id는 index.html의 data-id)
     db.prepare("CREATE TABLE IF NOT EXISTS news_hidden (id TEXT PRIMARY KEY, ts TEXT NOT NULL)"),
+    // 수집 이력. 보관 기간과 상관없이 계속 남김. collect_sum은 지금까지 쌓인 양(한 줄)
+    db.prepare("CREATE TABLE IF NOT EXISTS collect (at TEXT NOT NULL, src TEXT NOT NULL, got INTEGER, new INTEGER, ok INTEGER NOT NULL, note TEXT, PRIMARY KEY (src, at))"),
+    db.prepare("CREATE INDEX IF NOT EXISTS collect_at ON collect(at)"),
+    db.prepare("CREATE TABLE IF NOT EXISTS collect_sum (id INTEGER PRIMARY KEY CHECK (id=1), data TEXT NOT NULL)"),
   ]);
   // 12/22에 늘어난 칸: 통신사와 대략 지역 (둘 다 Cloudflare가 IP로 어림잡아 알려 주는 값)
   const has = new Set((await db.prepare("PRAGMA table_info(logs)").all()).results.map(c => c.name));
@@ -360,6 +365,24 @@ export default {
         await guessNames(env.DB, names, devs);
         await insert(env, req, "admin_view", `${from} ~ ${to} 조회`, { page: "admin", did: p.get("did") });
         return json({ ok: true, from, to, retention: +(env.RETENTION_DAYS || 180), rows: results, names, devs }, 200, h);
+      }
+      if (url.pathname === "/admin/collect" && req.method === "POST") {
+        const b = await req.json().catch(() => null);
+        if (!Array.isArray(b?.rows) || b.rows.length > 1000) return json({ ok: false, error: "수집 이력을 읽지 못했어요." }, 400, h);
+        await env.DB.prepare(`INSERT OR REPLACE INTO collect (at, src, got, new, ok, note)
+          SELECT value->>0, value->>1, value->>2, value->>3, value->>4, value->>5 FROM json_each(?)`).bind(JSON.stringify(b.rows)).run();
+        if (b.sum) await env.DB.prepare("INSERT OR REPLACE INTO collect_sum (id, data) VALUES (1, ?)").bind(JSON.stringify(b.sum)).run();
+        return json({ ok: true }, 200, h);
+      }
+      if (url.pathname === "/admin/collect") {
+        const p = url.searchParams, from = cut(p.get("from") || kst(Date.now() - 6 * 86400e3), 10), to = cut(p.get("to") || kst(), 10);
+        const { results: rows } = await env.DB.prepare("SELECT at, src, got, new, ok, note FROM collect WHERE at>=? AND at<=? ORDER BY at DESC LIMIT 20000")
+          .bind(from + " 00:00:00", to + " 23:59:59").all();
+        // 자료별로 처음·마지막 받은 때, 마지막으로 새 자료가 온 때, 마지막 시도가 성공했는지
+        const { results: last } = await env.DB.prepare(`SELECT src, MIN(CASE WHEN ok=1 THEN at END) first, MAX(CASE WHEN ok=1 THEN at END) last,
+          MAX(CASE WHEN new>0 THEN at END) fresh, MAX(at) tried FROM collect GROUP BY src`).all();
+        const sum = await env.DB.prepare("SELECT data FROM collect_sum WHERE id=1").first("data");
+        return json({ ok: true, rows, last, sum: sum ? JSON.parse(sum) : null }, 200, h);
       }
       // IP 이름 메모 저장 (name이 비어 있으면 메모 지움)
       if (url.pathname === "/admin/ipname" && req.method === "POST") {

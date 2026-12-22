@@ -101,6 +101,13 @@ LOCK = threading.Lock()
 STATE = {"last_poll": None, "last_error": None, "running": False, "last_new": 0, "roster": ""}
 
 
+COLLECTED = []  # 이번 회차에 받은 것. build_site.py가 collect_log.py로 넘겨 관리자 '수집 이력'에 보임
+
+
+def collected(src, got=None, new=None, ok=1, note=""):
+    COLLECTED.append((dt.datetime.now().strftime("%Y-%m-%d %H:%M:%S"), src, got, new, ok, note[:200]))
+
+
 def log(*a):
     print(time.strftime("[%H:%M:%S]"), *a, flush=True)
 
@@ -426,6 +433,7 @@ def closures_once(cfg):
             con.execute("INSERT OR REPLACE INTO meta VALUES('closed_fail', ?)", (first,))
             con.commit()
             log("폐업 목록을 이번엔 못 받음(다음 회차에 다시):", type(ex).__name__, str(ex)[:80])
+            collected("I2819", ok=0, note="못 받음, 다음 회차에 다시")
             if now - dt.datetime.strptime(first, fmt) >= dt.timedelta(hours=CLOSED_ALERT_H):
                 return "폐업 목록 받기 실패가 하루 넘게 이어지고 있어요. 새로 폐업한 가게가 표에 남아 있을 수 있어요."
             return ""
@@ -434,6 +442,7 @@ def closures_once(cfg):
         con.commit()
     finally:
         con.close()
+    collected("I2819", got, kept)
     msg = "폐업 목록: 최근 7일 %d곳 받음(원본 새로 %d건 쌓음)" % (got, kept)
     log(msg)
     return msg
@@ -500,12 +509,15 @@ def extra_once(cfg):
                     st["at"] = now.strftime(fmt)
                 msg = "%s 원본: 이번 %d건 받아 새로 %d건 쌓음%s" % (
                     label, got, kept, (" (전체 %d건째%s)" % (st["got"], " 완료" if end else "")) if full else "")
+                collected(svc, got, kept, note="처음 전체 받기 %s건째%s" % (format(st["got"], ","), ", 완료" if end else "") if full else "")
             except Exception as ex:
                 # 받은 쪽까지는 저장돼 있음. 한 번이라도 됐던 자료가 안 될 때만 '실패'로 알림
                 msg = "%s 원본 받기 %s(다음 회차에 다시): %s %s" % (
                     label, "실패" if st.get("ok") else "아직 안 됨, 활용신청 확인 필요", type(ex).__name__, str(ex)[:80])
                 if key in msg:
                     msg = msg.replace(key, "(키)")
+                if st.get("ok"):
+                    collected(svc, got, kept, 0, "받다가 끊김, 다음 회차에 이어서")
             con.execute("INSERT OR REPLACE INTO meta VALUES(?,?)", ("extra_" + svc, json.dumps(st)))
             con.commit()
             log(msg)
@@ -798,6 +810,7 @@ def roster_fill_once(cfg, max_pages=FILL_PAGES_PER_RUN):
     if "addr_from" not in st:  # 여기부터는 주소·상호·업종도 저장함(그 앞은 addr_fill_once가 나중에 다시 받음)
         st["addr_from"] = [st["i"], st["page"]]
     st.setdefault("started", dt.datetime.now().strftime("%Y-%m-%d %H:%M:%S"))
+    before = st["saved"]
     site = SiteClient()
     now = dt.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     got = 0
@@ -826,6 +839,8 @@ def roster_fill_once(cfg, max_pages=FILL_PAGES_PER_RUN):
         con.execute("INSERT OR REPLACE INTO meta VALUES('fill_state', ?)", (json.dumps(st),))
         con.commit()
         con.close()
+    collected("roster", st["saved"] - before, note="%d/%d 지역%s" % (
+        min(st["i"] + 1, len(codes)), len(codes), ", 완료" if st.get("done") else ""))
     msg = "전국 명부 채우기: 이번 %d쪽, 지금까지 %s곳 (%d/%d 지역)%s" % (
         got, format(st["saved"], ","), min(st["i"] + 1, len(codes)), len(codes), " 완료" if st.get("done") else "")
     log(msg)
@@ -886,6 +901,7 @@ def newcomers_once(cfg):
         con.commit()
     finally:
         con.close()
+    collected("roster", new=added, note="새로 문 연 가게")
     msg = "새로 문 연 가게 이름 %d곳 추가%s" % (added, (" (" + ", ".join(notes) + ")") if notes else "")
     log(msg)
     return msg
@@ -907,6 +923,7 @@ def addr_fill_once(cfg, max_pages=ADDR_PAGES_PER_RUN):
         fill, st = meta.get("fill_state") or {}, meta.get("addr_state") or {"i": 0, "page": 1, "saved": 0}
         if not fill.get("done") or st.get("done"):
             return ""
+        before = st["saved"]
         codes = list(dict.fromkeys(SIDO_CODE.values()))
         # 이 기능 전에 명부가 이미 끝났으면 addr_from이 없음 → 전부 다시
         end_i, end_page = fill.get("addr_from") or [len(codes), 1]
@@ -944,6 +961,7 @@ def addr_fill_once(cfg, max_pages=ADDR_PAGES_PER_RUN):
             time.sleep(max(ROSTER_PAGE_DELAY, site_delay(cfg)))
     finally:
         con.close()
+    collected("roster", st["saved"] - before, note="주소 채우기%s" % (", 완료" if st.get("done") else ""))
     msg = "명부 주소 채우기: 이번 %d쪽, 지금까지 %s곳%s" % (got, format(st["saved"], ","), " 완료" if st.get("done") else "")
     log(msg)
     return msg
@@ -958,6 +976,7 @@ def run_fill_safe():
         return msg or newcomers_once(load_config()) or addr_fill_once(load_config())
     except Exception as ex:
         msg = "전국 명부 채우기 멈춤(다음 실행에 이어서): %s" % ex
+        collected("roster", ok=0, note="받다가 끊김, 다음 회차에 이어서")
         log(msg)
         return msg
 
@@ -1069,6 +1088,8 @@ def poll_once(cfg, verbose=False):
                 con.execute("UPDATE events SET name_before=?, name_after=? WHERE lcns_no=? AND chng_dt=?",
                             (rn.get("CHNG_BF_CN") or "", rn.get("CHNG_AF_CN") or "", lc, e["chng_dt"]))
                 named += 1
+    collected(SERVICE, len(rows) if full else None, new_count, note=(
+        "대표자 변경 %s건" % format(len(hits), ",") + (", 원본 새로 %s건" % format(kept, ",") if kept else "")) if full else "어제·오늘치만 확인")
     if named:
         log("늦게 들어온 상호 변경 %d건을 종전 상호로 채움" % named)
     # 취소·정정 의심: 빠짐없이 받은 날짜 범위 안인데 정부 목록에서 사라진 대표자 변경 건
@@ -1207,6 +1228,9 @@ def poll_once(cfg, verbose=False):
             time.sleep(pause)
     con.close()
     append_csv_log()
+    site_bad = str(STATE.get("last_error") or "").startswith("사이트 조회 실패")
+    if checked or site_bad:
+        collected("name", checked, ok=0 if site_bad else 1, note="사이트가 답하지 않아 멈춤, 다음 회차에 이어서" if site_bad else "")
     STATE["last_poll"] = now
     STATE["last_new"] = 0 if first_run else new_count
     msg = "조회 완료: 최근 %d일 변경 %d건 중 대표자 변경 %d건, 새로 %d건, 사이트 확인 %d건%s" % (
@@ -1305,6 +1329,7 @@ def run_poll_safe():
         except Exception as ex:
             STATE["last_error"] = str(ex)
             log("오류:", ex)
+            collected(SERVICE, ok=0, note="못 받음, 다음 회차에 다시")
             traceback.print_exc()
             return "오류: %s" % ex
         finally:

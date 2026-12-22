@@ -83,6 +83,20 @@ td[data-l]::before{content:attr(data-l)' ';color:var(--sub);font-size:12px}
 tr.card-ip td[data-n],tr.card-ip td[data-t]{display:inline-block;margin-right:12px;font-size:13px}tr.card-ip td.ip{font-size:15px;font-weight:600;margin-bottom:2px}
 td.c-ipdev{color:var(--sub);font-size:12px}
 }
+/* 위쪽 메뉴와 수집 이력 */
+.menu{display:flex;align-self:stretch;gap:2px;margin:0 auto 0 14px}.brand:has(+.menu){margin-right:0}
+.menu button{border:0;border-bottom:3px solid transparent;border-top:3px solid transparent;border-radius:0;background:none;padding:0 14px;font-size:15px;font-weight:600;color:var(--sub);white-space:nowrap}
+.menu button:hover{color:var(--ink)}.menu button.on{color:var(--acc);border-bottom-color:var(--acc)}
+#vCol h2{margin:0 0 4px;font-size:18px;letter-spacing:-.5px}#vCol h2+p{margin:0 0 12px;color:var(--sub);font-size:13px;line-height:1.6}
+#vCol td{vertical-align:middle}#vCol td.num,#vCol th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+#vCol .st td{padding:11px 10px}#vCol .st small{display:block;color:var(--sub);font-size:12px;font-weight:400;margin-top:1px}#vCol .st b{white-space:nowrap}
+.new{color:var(--acc);font-weight:700}#cTb tr.bad td{background:#fffafa}#vCol h2.h{margin-top:26px}
+.cf{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin-bottom:12px}
+.cf label{font-size:13px;color:var(--sub);display:flex;align-items:center;gap:6px}.cf .me{color:var(--ink);cursor:pointer}.cf .me input{accent-color:var(--acc);width:16px;height:16px;margin:0}
+@media(max-width:800px){header{height:auto;flex-wrap:wrap;padding:10px 12px 0;gap:4px}.brand:has(+.menu){margin-right:auto}.menu{order:3;flex-basis:100%;margin:0 -4px}.menu button{flex:1;padding:9px 4px}
+.cf{padding:10px}.cf>label:first-child{width:100%}.cf input[type=date]{flex:1;min-width:0;padding:7px 6px}.cf .quick{width:100%}
+#vCol td.num{text-align:left}#vCol .st td{padding:1px 0}#vCol .st td:first-child{font-size:15px;margin-bottom:4px}#vCol .st tr{position:relative}#vCol .st td.s{position:absolute;right:12px;top:10px}
+#cTb tr{display:flex;flex-wrap:wrap;gap:2px 12px;align-items:center}#cTb td:empty{display:none}#cTb td.w{flex-basis:100%;color:var(--sub)}#cTb td.r{margin-left:auto}#cTb tr.bad td{background:none}#cTb tr.bad{background:#fffafa}}
 </style></head><body>
 <div id="login"><div class="box">
  <h1>모두의 <i>점빵</i> 관리자</h1><p>관리자 비밀번호로만 들어올 수 있어요.</p>
@@ -91,8 +105,21 @@ td.c-ipdev{color:var(--sub);font-size:12px}
 </div></div>
 
 <div id="app">
-<header><a class="brand" id="brand" href="ljh.html" title="눌러서 모두 새로 고침">모두의 <i>점빵</i><small>관리자</small></a><button id="btnOut">나가기</button></header>
-<main>
+<header><a class="brand" id="brand" href="ljh.html" title="눌러서 모두 새로 고침">모두의 <i>점빵</i><small>관리자</small></a><nav class="menu"><button type="button" data-v="log" class="on">접속 기록 · 의견</button><button type="button" data-v="col">수집 이력</button></nav><button id="btnOut">나가기</button></header>
+<main id="vCol" hidden>
+<h2>자료별 현황</h2><p id="cSum">불러오는 중…</p>
+<div class="scroll st"><table><thead><tr><th>자료</th><th>마지막으로 받은 때</th><th>새 자료가 마지막으로 들어온 때</th><th>처음 받은 때</th><th class="num">지금까지 쌓인 양</th><th>상태</th></tr></thead><tbody id="cSt"></tbody></table></div>
+<h2 class="h">받은 이력</h2><p>언제 받으러 갔고 몇 건이 새로 들어왔는지 한 번에 한 줄씩 남아요.</p>
+<div class="cf"><label>기간 <input type="date" id="cFrom"> ~ <input type="date" id="cTo"></label>
+ <span class="quick"><button type="button" data-d="0">오늘</button> <button type="button" data-d="6">7일</button> <button type="button" data-d="29">30일</button> <button type="button" data-d="all">처음부터</button></span>
+ <label>자료 <select id="cSrc"></select></label><label class="me"><input type="checkbox" id="cNew"> 새 자료가 들어온 것만</label></div>
+<div class="tabs" id="cTabs"><button type="button" data-t="one" class="on">받을 때마다</button><button type="button" data-t="day">날짜별 합계</button></div>
+<div class="bar"><div>총 <b id="cTot">0</b><span id="cUnit">건</span></div><button type="button" class="csv" id="cCsv">엑셀 받기</button></div>
+<div class="scroll"><table><thead id="cTh"></thead><tbody id="cTb"></tbody></table></div>
+<div class="pager" id="cPg"></div>
+<div class="note">· 시각은 한국 시간이에요. 자료는 낮에 30분, 밤(저녁 8시~새벽 6시)에 2시간마다 받으러 가요.<br>· <b>실패</b>는 정부 서버가 답하지 않거나 거절한 때예요. 다음 회차에 저절로 다시 받으니 보통은 빠지는 자료가 없어요.<br>· 정부 변경 목록은 최근 7일치를 통째로 줘서 받은 건수는 늘 많고, <b>새로 들어온 건수</b>가 진짜 새 자료예요.<br>· 12월 23일 전 이력은 자동 갱신 실행 기록에서 옮겨 왔어요. 그래서 그때 남기지 않은 건수는 '-'로 나와요.</div>
+</main>
+<main id="vLog">
 <section class="reqs"><h2>의견 게시판 <span id="rqN"></span><button type="button" id="rqRe">새로 고침</button></h2><div id="rqL"></div></section>
 <section class="reqs"><h2>업데이트 소식 <span id="nwN"></span><button type="button" id="nwRe">새로 고침</button></h2><div id="nwL"></div></section>
 <div class="filters">
@@ -264,9 +291,9 @@ $('memo').addEventListener('click',e=>{if(e.target.id==='memo')memoClose()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')memoClose()});
 document.addEventListener('click',e=>{const a=e.target.closest('a[data-ip],a[data-did]');if(a){a.dataset.did?memoOpen(a.dataset.did,'did'):memoOpen(a.dataset.ip,'ip');return}
  if(e.target.id==='ipClear'){IPF=DF='';draw()}});
-const tabMark=()=>document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===TAB));
-document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;TAB=b.dataset.t;tabMark();draw()});
-document.querySelector('.quick').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;$('from').value=day(+b.dataset.d);$('to').value=day(0);load()});
+const tabMark=()=>document.querySelectorAll('#vLog .tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===TAB));
+document.querySelector('#vLog .tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;TAB=b.dataset.t;tabMark();draw()});
+document.querySelector('#vLog .quick').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;$('from').value=day(+b.dataset.d);$('to').value=day(0);load()});
 $('kind').addEventListener('change',()=>draw());
 document.querySelector('.fx').addEventListener('change',e=>{const k=e.target.dataset.f;if(!k)return;if(k==='did')DF=e.target.value;else FX[k]=e.target.value;draw()});
 $('noMe').onchange=$('noGs').onchange=()=>{NOME=$('noMe').checked;NOGS=$('noGs').checked;$('noGs').disabled=!NOME;try{localStorage.setItem('ow_nome',NOME?'1':'0');localStorage.setItem('ow_nogs',NOGS?'1':'0')}catch(x){}if(NOME&&DF&&isMe({did:DF}))DF='';draw()};
@@ -333,6 +360,63 @@ $('nwL').addEventListener('click',async e=>{const b=e.target.closest('button');i
  b.disabled=true;
  try{await api('/admin/news',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({did,id:x.id,title:x.t,del})});NHID=del?[...NHID,x.id]:NHID.filter(v=>v!==x.id);newsDraw()}
  catch(er){b.disabled=false;alert(er.message)}});
+
+// 수집 이력: 자동 갱신이 회차마다 서버로 보낸 '언제 무엇을 몇 건 받았는지'. late=이 시간 넘게 못 받으면 '늦어짐'
+const SRC={I2861:{n:'대표자 변경',d:'정부 변경 목록 · 낮 30분, 밤 2시간마다',late:3,sum:s=>[s.events,'건']},
+ name:{n:'대표자 이름 확인',d:'식품안전나라에서 한 곳씩 · 새 가게가 있을 때',sum:s=>[s.named,'곳']},
+ I2819:{n:'폐업',d:'정부 폐업 목록 · 6시간마다',late:12,sum:s=>[s.closed,'곳']},
+ I2630:{n:'행정처분',d:'원본만 쌓는 중 · 12시간마다',late:24,sum:s=>[s.raw.I2630,'건']},
+ C004:{n:'위생등급',d:'원본만 쌓는 중 · 12시간마다',late:24,sum:s=>[s.raw.C004,'건']},
+ roster:{n:'전국 명부',d:'기존 대표자 이름용 · 다 받을 때까지 회차마다',sum:s=>[s.owners,'곳']},
+ archive:{n:'원본 보관',d:'하루치 원본을 따로 저장 · 하루 1번',late:48,sum:s=>[s.raw_done&&s.raw_done.slice(5).replace('-','.'),'까지 보관']},
+ backup:{n:'전체 백업',d:'기록 전체를 따로 저장 · 7일마다',late:24*8,sum:s=>[s.mb,'MB']}};
+const sName=k=>(SRC[k]||{n:k}).n,num=v=>v==null?'-':v.toLocaleString(),at=t=>t?t.slice(5,16).replace('-','.'):'-';
+const ago=t=>{const m=Math.max(0,Math.round((Date.now()-Date.parse(t.replace(' ','T')+'+09:00'))/6e4));return m<60?m+'분 전':m<1440?Math.floor(m/60)+'시간 전':Math.floor(m/1440)+'일 전'};
+let CR=[],CL=[],CS=null,CT='one',CP=0,CN=0;
+$('cSrc').innerHTML='<option value="">전체</option>'+Object.keys(SRC).map(k=>'<option value="'+k+'">'+SRC[k].n+'</option>').join('');
+async function colLoad(){const n=++CN;
+ try{const j=await api('/admin/collect?from='+$('cFrom').value+'&to='+$('cTo').value);if(n!==CN)return;CR=j.rows||[];CL=j.last||[];CS=j.sum;colDraw()}
+ catch(e){if(n!==CN)return;$('cSum').textContent=e.message==='없는 주소'?'서버가 아직 새 기능으로 바뀌지 않았어요. 몇 분 뒤 다시 눌러 주세요.':e.message;$('cSt').innerHTML='';CR=[];colList()}}
+function colState(k,l){const f=CS&&CS.fill;
+ if(l.tried>l.last||!l.last)return ['bad','실패, 다시 받는 중'];
+ if(SRC[k].late&&Date.now()-Date.parse(l.last.replace(' ','T')+'+09:00')>SRC[k].late*36e5)return ['bad','늦어짐'];
+ if(k==='roster'&&f&&!f.done)return ['','받는 중 '+Math.min(99,Math.round((f.i+(f.pages?(f.page-1)/f.pages:0))/16*100))+'%'];
+ return ['in','정상']}
+function colDraw(){
+ const m=Object.fromEntries(CL.map(l=>[l.src,l]));
+ $('cSum').textContent=CS?'쌓인 양은 '+at(CS.at)+'에 센 값이에요. 기록 전체 크기는 '+CS.mb+'MB예요.':'쌓인 양은 다음 자동 갱신 뒤에 나와요.';
+ $('cSt').innerHTML=Object.keys(SRC).map(k=>{const l=m[k],x=SRC[k],v=CS?x.sum(CS):[null,''];if(!l)return '<tr><td><b>'+x.n+'</b><small>'+x.d+'</small></td><td colspan="5" class="muted">아직 받은 이력이 없어요.</td></tr>';
+  const [c,t]=colState(k,l);
+  return '<tr><td><b>'+x.n+'</b><small>'+x.d+'</small></td><td class="nw" data-l="마지막">'+at(l.last)+(l.last?' <span class="muted">'+ago(l.last)+'</span>':'')+'</td><td class="nw" data-l="새 자료">'+(l.fresh?at(l.fresh):'<span class="muted">-</span>')+'</td><td class="nw" data-l="처음">'+at(l.first)+'</td><td class="num" data-l="쌓인 양">'+(v[0]==null?'-':'<b>'+num(v[0])+'</b>'+v[1])+'</td><td class="nw s"><span class="ev '+c+'">'+t+'</span></td></tr>'}).join('');
+ colList()}
+const colRows=()=>CR.filter(r=>(!$('cSrc').value||r.src===$('cSrc').value)&&(!$('cNew').checked||r.new>0));
+// 날짜별 합계: 자료마다 받으러 간 횟수, 새로 들어온 건수
+function colDays(rows){const m={};rows.forEach(r=>{const k=r.at.slice(0,10)+r.src,g=m[k]||(m[k]={day:r.at.slice(0,10),src:r.src,n:0,bad:0,new:null,first:r.at,last:r.at});
+  g.n++;if(!r.ok)g.bad++;if(r.new!=null)g.new=(g.new||0)+r.new;if(r.at<g.first)g.first=r.at;if(r.at>g.last)g.last=r.at});
+ const o=Object.keys(SRC);return Object.values(m).sort((a,b)=>b.day.localeCompare(a.day)||o.indexOf(a.src)-o.indexOf(b.src))}
+const colRes=r=>!r.ok?['bad','실패']:r.new>0?['in','새 자료 있음']:r.new===0?['','새 자료 없음']:['','받음'];
+function colList(keep){if(keep!==true)CP=0;
+ const D=CT==='day',list=D?colDays(colRows()):colRows(),size=100,pages=Math.max(1,Math.ceil(list.length/size));if(CP>=pages)CP=pages-1;
+ $('cTot').textContent=num(list.length);$('cUnit').textContent=D?'줄':'번';
+ $('cTh').innerHTML=D?'<tr><th>날짜</th><th>자료</th><th class="num">받으러 간 횟수</th><th class="num">실패</th><th class="num">새로 들어온 건수</th><th>첫 시각 ~ 마지막 시각</th></tr>':'<tr><th>받은 시각</th><th>자료</th><th class="num">받은 건수</th><th class="num">새로 들어온 건수</th><th>결과</th><th>내용</th></tr>';
+ const nw=v=>v>0?'<span class="new">+'+num(v)+'</span>':num(v);
+ $('cTb').innerHTML=list.slice(CP*size,CP*size+size).map(r=>D?'<tr><td class="nw">'+esc(r.day)+'</td><td class="nw"><b>'+esc(sName(r.src))+'</b></td><td class="num" data-l="받으러 감">'+r.n+'번</td><td class="num" data-l="실패">'+(r.bad?'<b style="color:var(--bad)">'+r.bad+'번</b>':'0번')+'</td><td class="num" data-l="새로">'+nw(r.new)+'</td><td class="nw w">'+r.first.slice(11,16)+' ~ '+r.last.slice(11,16)+'</td></tr>'
+  :(([c,t])=>'<tr'+(r.ok?'':' class="bad"')+'><td class="nw">'+esc(r.at.slice(0,16))+'</td><td class="nw"><b>'+esc(sName(r.src))+'</b></td><td class="num" data-l="받음">'+num(r.got)+'</td><td class="num" data-l="새로">'+nw(r.new)+'</td><td class="nw r"><span class="ev '+c+'">'+t+'</span></td><td class="w">'+esc(r.note)+'</td></tr>')(colRes(r))).join('')||'<tr><td colspan="6" class="muted">이 조건의 이력이 없어요.</td></tr>';
+ let h='';if(pages>1){const b=(p,t,dis,on)=>'<button type="button" data-p="'+p+'"'+(dis?' disabled':'')+(on?' class="on"':'')+'>'+t+'</button>';
+  h+=b(CP-1,'‹ 이전',CP===0);let a=Math.max(0,CP-4),z=Math.min(pages,a+9);a=Math.max(0,z-9);for(let p=a;p<z;p++)h+=b(p,p+1,false,p===CP);h+=b(CP+1,'다음 ›',CP>=pages-1)}
+ $('cPg').innerHTML=h}
+document.querySelector('.menu').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const c=b.dataset.v==='col';
+ document.querySelectorAll('.menu button').forEach(x=>x.classList.toggle('on',x===b));$('vCol').hidden=!c;$('vLog').hidden=c;scrollTo(0,0);
+ if(c){if(!$('cFrom').value){$('cFrom').value=day(6);$('cTo').value=day(0)}colLoad()}});
+document.querySelector('.cf .quick').addEventListener('click',e=>{const d=(e.target.dataset||{}).d;if(!d)return;$('cFrom').value=d==='all'?'2026-12-18':day(+d);$('cTo').value=day(0);colLoad()});
+$('cFrom').onchange=$('cTo').onchange=()=>{if($('cFrom').value&&$('cTo').value)colLoad()};$('cSrc').onchange=$('cNew').onchange=()=>colList();
+$('cTabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;CT=b.dataset.t;document.querySelectorAll('#cTabs button').forEach(x=>x.classList.toggle('on',x===b));colList()});
+$('cPg').addEventListener('click',e=>{const b=e.target.closest('button[data-p]');if(!b||b.disabled)return;CP=+b.dataset.p;colList(true);$('cTabs').scrollIntoView({behavior:'smooth'})});
+$('cCsv').onclick=async()=>{const D=CT==='day',q=v=>'"'+String(v??'').replace(/"/g,'""')+'"',
+  body=D?colDays(colRows()).map(r=>[r.day,sName(r.src),r.n,r.bad,r.new,r.first.slice(11),r.last.slice(11)]):colRows().map(r=>[r.at,sName(r.src),r.got,r.new,colRes(r)[1],r.note]),
+  head=D?['날짜','자료','받으러 간 횟수','실패','새로 들어온 건수','첫 시각','마지막 시각']:['받은 시각','자료','받은 건수','새로 들어온 건수','결과','내용'],name=D?'날짜별':'받을때마다';
+ try{await api('/admin/note',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({did,detail:'수집 이력 '+name+' '+body.length+'줄 · '+$('cFrom').value+' ~ '+$('cTo').value})})}catch(e){}
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+[head].concat(body).map(r=>r.map(q).join(',')).join('\r\n')],{type:'text/csv'}));a.download='수집이력_'+name+'_'+day(0).replace(/-/g,'')+'.csv';a.click()};
 
 async function enter(pw){PW=pw;$('from').value=day(6);$('to').value=day(0);
  const j=await api('/admin/logs?from='+$('from').value+'&to='+$('to').value+'&limit=20000&did='+encodeURIComponent(did));

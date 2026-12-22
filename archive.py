@@ -20,6 +20,7 @@ import sys
 import tarfile
 import tempfile
 
+import collect_log
 from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from cryptography.hazmat.primitives.kdf.pbkdf2 import PBKDF2HMAC
@@ -85,7 +86,7 @@ def set_meta(con, k, v):
     con.commit()
 
 
-def daily(con, password, today):
+def daily(con, password, today, done_rows):
     """마지막으로 올린 날 다음부터 어제까지. 오늘 것은 아직 더 들어오므로 내일 올림."""
     done = get_meta(con, "raw_done") or ""
     days = [r[0] for r in con.execute(
@@ -96,10 +97,11 @@ def daily(con, password, today):
         text = "".join('{"src":%s,"seen":%s,"row":%s}\n' % (json.dumps(s), json.dumps(t), raw) for s, t, raw in rows)
         upload("archive-" + d[:4], "원본 보관 " + d[:4], "raw-%s.enc" % d, seal(gzip.compress(text.encode("utf-8")), password))
         print("원본 %s: %d건" % (d, len(rows)))
+        done_rows.append((collect_log.stamp(), "archive", len(rows), None, 1, "%s 하루치" % d))
         set_meta(con, "raw_done", d)
 
 
-def backup(con, password, today):
+def backup(con, password, today, done_rows):
     last = get_meta(con, "backup_at")
     if last and (dt.date.fromisoformat(today) - dt.date.fromisoformat(last)).days < BACKUP_DAYS:
         return
@@ -128,6 +130,7 @@ def backup(con, password, today):
             gh("release", "delete-asset", BACKUP_TAG, n, "--yes")
             print("오래된 백업 지움:", n)
     set_meta(con, "backup_at", today)
+    done_rows.append((collect_log.stamp(), "backup", None, None, 1, "%.0fMB, 파일 %d개" % (len(data) / 1024 / 1024, len(parts))))
 
 
 def main():
@@ -136,19 +139,22 @@ def main():
         sys.exit("APP_PASSWORD 시크릿이 필요합니다.")
     today = dt.date.today().isoformat()
     con = sqlite3.connect(DB_PATH, timeout=30)
-    bad = []
-    for name, fn in (("원본 보관", daily), ("전체 백업", backup)):
+    bad, done_rows = [], []
+    for name, src, fn in (("원본 보관", "archive", daily), ("전체 백업", "backup", backup)):
         try:
-            fn(con, password, today)
+            fn(con, password, today, done_rows)
         except Exception as ex:  # 한쪽이 안 돼도 다른 쪽은 함. 다음 회차에 다시 시도
             print("::warning::%s 실패: %s" % (name, ex))
             bad.append(name)
+            done_rows.append((collect_log.stamp(), src, None, None, 0, "못 올림, 다음 회차에 다시"))
     if bad and get_meta(con, "archive_alert") != today:  # 알림은 하루 한 번만
         set_meta(con, "archive_alert", today)
         if os.environ.get("GITHUB_OUTPUT"):
             with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as f:
                 f.write("alert_text=%s에 실패했어요. 자료는 임시 기록에 그대로 있고 다음 갱신 때 다시 올려요. 이 알림이 며칠 이어지면 확인이 필요해요.\n" % ", ".join(bad))
     con.close()
+    if done_rows:
+        collect_log.add(done_rows)
 
 
 def open_files(paths, out):
