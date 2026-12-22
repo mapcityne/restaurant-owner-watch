@@ -13,6 +13,10 @@ on:
         description: "지난 기록이 없어도 처음부터 다시 시작 (기록을 잃었을 때만)"
         type: boolean
         default: false
+      try:
+        description: "정부 서버 접속이 안 돼 바로 다시 부른 횟수 (자동으로 채움)"
+        type: string
+        default: "0"
 
 permissions:
   contents: read
@@ -34,6 +38,8 @@ jobs:
       cancel-in-progress: false
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    outputs:
+      retry: ${{ steps.net.outputs.retry }}
     environment:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url || steps.deploy1.outputs.page_url }}
@@ -47,12 +53,22 @@ jobs:
       EDITION: simple
     steps:
       - uses: actions/checkout@v4
+      # GitHub가 회차마다 빌려주는 컴퓨터 중 일부(12/20~22 92회 중 13회)는 정부 서버에 아예 접속이 안 됨.
+      # 같은 컴퓨터로 기다려 봐야 소용없어서, 먼저 접속만 확인하고 안 되면 바로 다른 컴퓨터로 다시 부름(최대 3번)
+      - name: 정부 서버 접속 확인
+        id: net
+        env:
+          TRY: ${{ inputs.try || '0' }}
+        run: python3 net_check.py
       - uses: actions/setup-python@v5
+        if: steps.net.outputs.retry != '1'
         with:
           python-version: "3.12"
       - run: pip install cryptography
+        if: steps.net.outputs.retry != '1'
       - name: 지난 기록 불러오기
         id: restore
+        if: steps.net.outputs.retry != '1'
         uses: actions/cache/restore@v4
         with:
           path: state
@@ -60,12 +76,15 @@ jobs:
           restore-keys: state-
       # 지난 기록을 못 불러오면 처음부터 다시 시작하지 않고 멈춤(명부 다시 받기·같은 알림 중복 방지)
       - name: 지난 기록 확인
-        if: ${{ steps.restore.outputs.cache-matched-key == '' && !inputs.fresh }}
+        if: ${{ steps.net.outputs.retry != '1' && steps.restore.outputs.cache-matched-key == '' && !inputs.fresh }}
         run: |
           echo "::error::지난 기록(state)을 불러오지 못해 이번 실행을 멈춥니다. 처음부터 시작하려면 '처음부터 다시 시작'을 켜고 실행하세요."
           exit 1
       - name: 조회하고 암호화
         id: build
+        if: steps.net.outputs.retry != '1'
+        env:
+          NO_GOV: ${{ steps.net.outputs.no_gov }}
         run: python build_site.py
       - name: 기록 저장
         # 조회 단계가 돈 경우에만 저장(기록을 못 불러와 멈춘 회차의 빈 기록으로 덮어쓰지 않게)
@@ -75,6 +94,7 @@ jobs:
           path: state
           key: state-${{ github.run_id }}
       - name: 접속 기록 주소 넣기
+        if: steps.net.outputs.retry != '1'
         env:
           CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: |
@@ -88,11 +108,14 @@ jobs:
           echo "window.LOG_URL=\"$URL\";" > site/log-config.js
           cat site/log-config.js
       - uses: actions/configure-pages@v5
+        if: steps.net.outputs.retry != '1'
       - uses: actions/upload-pages-artifact@v3
+        if: steps.net.outputs.retry != '1'
         with:
           path: site
       # GitHub 쪽 일시 오류("artifact를 못 찾음")로 사이트 올리기가 가끔 실패해서, 실패하면 40초 뒤 한 번 더
       - id: deploy1
+        if: steps.net.outputs.retry != '1'
         continue-on-error: true
         uses: actions/deploy-pages@v4
       - if: steps.deploy1.outcome == 'failure'
@@ -124,7 +147,7 @@ jobs:
         run: python notify.py
       # 실행 자체가 실패하면(조회·배포 실패 등) 알림
       - name: 기록 못 불러옴 알림
-        if: ${{ failure() && steps.restore.outputs.cache-matched-key == '' && !inputs.fresh }}
+        if: ${{ failure() && steps.restore.outcome == 'success' && steps.restore.outputs.cache-matched-key == '' && !inputs.fresh }}
         continue-on-error: true
         env:
           ALERT_TEXT: "지난 기록을 못 불러와서 이번 갱신을 멈췄어요(사이트는 전 자료 그대로). 처음부터 다시 시작하려면 Actions에서 '처음부터 다시 시작'을 켜고 한 번 실행해 주세요. https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}"
@@ -133,7 +156,7 @@ jobs:
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: python notify.py
       - name: 실행 실패 알림
-        if: ${{ failure() && !(steps.restore.outputs.cache-matched-key == '' && !inputs.fresh) }}
+        if: ${{ failure() && !(steps.restore.outcome == 'success' && steps.restore.outputs.cache-matched-key == '' && !inputs.fresh) }}
         continue-on-error: true
         env:
           ALERT_TEXT: "갱신 실행이 실패했어요. 사이트 자료가 이번엔 안 바뀌었어요. https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}"
@@ -153,6 +176,15 @@ jobs:
       - name: 쉬었다가 다음 실행 부르기
         env:
           GH_TOKEN: ${{ github.token }}
+          RETRY: ${{ needs.update.outputs.retry }}
+          TRY: ${{ inputs.try || '0' }}
+          FRESH: ${{ inputs.fresh && 'true' || 'false' }}
         run: |
+          # 접속이 안 되는 컴퓨터였으면 쉬지 않고 바로 다른 컴퓨터로
+          if [ "$RETRY" = "1" ]; then
+            sleep 10
+            gh workflow run update.yml --repo "$GITHUB_REPOSITORY" --ref main -f try="$((TRY + 1))" -f fresh="$FRESH"
+            exit 0
+          fi
           sleep 1080
           gh workflow run update.yml --repo "$GITHUB_REPOSITORY" --ref main

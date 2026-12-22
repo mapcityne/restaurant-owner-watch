@@ -55,7 +55,7 @@ def collect_alerts(log):
     now = dt.datetime.now()
     found = []
     if ow.STATE.get("last_error"):
-        found.append(("err", "갱신 중 오류: %s" % ow.STATE["last_error"][:200]))
+        found.append(("err", "갱신 중 오류: %s" % plain(ow.STATE["last_error"])[:300]))
     for m in log:
         le = ow.STATE.get("last_error") or ""
         if m and ("오류" in m or "멈춤" in m or "실패" in m) and not (le and le in m):
@@ -146,6 +146,13 @@ def progress_items(rows):
     return out
 
 
+def plain(msg):
+    """영어 오류 글을 알아보기 쉬운 말로."""
+    if any(w in msg for w in ("timed out", "urlopen error", "Connection reset", "Remote end closed")):
+        return "정부 서버(식품안전나라)가 응답하지 않았어요. 사이트는 마지막 자료 그대로이고, 다음 갱신 때 저절로 다시 시도해요. (%s)" % msg[:80]
+    return msg
+
+
 def main():
     password = os.environ.get("APP_PASSWORD", "")
     if not password or not os.environ.get("FSK_API_KEY"):
@@ -158,9 +165,16 @@ def main():
     cfg["site_lookup"] = os.environ.get("QUICK") != "1"
     ow.save_config(cfg)  # run_* 함수들이 설정 파일을 다시 읽으므로 저장
     log = []
+    # 정부 서버에 접속이 안 되는 회차(net_check.py): 조회를 건너뛰고 지난 기록으로 화면만 올림
+    quick, no_gov = os.environ.get("QUICK") == "1", os.environ.get("NO_GOV") == "1"
+    if no_gov:
+        os.environ["SKIP_ROSTER"] = "1"
+        if not quick:
+            ow.STATE["last_error"] = "컴퓨터를 바꿔 가며 4번 해 봐도 접속이 안 됨: timed out"
     if os.environ.get("SKIP_ROSTER") != "1" and os.environ.get("QUICK") != "1" and ow.load_config().get("edition") != "simple":
         log.append(ow.run_roster_safe())
-    log.append(ow.run_poll_safe())
+    if not no_gov:
+        log.append(ow.run_poll_safe())
     # 간편판: 기존 대표자 이름 확보용 전국 명부를 뒤에서 조금씩 채움(화면 목록엔 안 나옴)
     if os.environ.get("QUICK") != "1" and os.environ.get("SKIP_ROSTER") != "1" and ow.load_config().get("edition") == "simple":
         m = ow.run_fill_safe()
@@ -204,7 +218,8 @@ def main():
             o["gone"] = 1
         out_rows.append(o)
     payload = {
-        "updated": dt.datetime.now().strftime("%Y-%m-%d %H:%M"),
+        # 이번에 자료를 못 받았으면 마지막으로 받은 시각을 보여 줌(새로 받은 것처럼 보이지 않게)
+        "updated": runs[-1] if runs and not ow.STATE.get("last_poll") else dt.datetime.now().strftime("%Y-%m-%d %H:%M"),
         "regions": cfg["regions"],
         "edition": ow.load_config().get("edition", "compare"),
         "region_list": list(ow.REGIONS),
