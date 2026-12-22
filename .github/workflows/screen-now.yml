@@ -1,0 +1,41 @@
+name: 화면만 바로 올리기
+
+# 자동 갱신이 도는 중에도 새 화면(index.html 등)을 바로 올림. 자료는 지금 사이트에 있는 것을 그대로 씀
+# (정부 서버 요청 없음, 기록(state) 안 건드림). 자료 모양이 바뀌는 수정에는 쓰지 말고 update.yml quick을 쓸 것.
+# 앞서 시작한 갱신이 끝나면서 옛 화면을 잠깐 올릴 수 있으니, update.yml quick도 함께 걸어 둘 것
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: screen-now
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: 지금 사이트의 자료 가져오기
+        run: |
+          for f in data.enc.json closed.enc.json log-config.js; do
+            curl -fsS --retry 3 --max-time 60 "https://res.k-apts.co.kr/$f?t=$(date +%s)" -o "site/$f"
+          done
+          jq -e '.ct | length > 100' site/data.enc.json >/dev/null
+          jq -e '.ct | length > 10' site/closed.enc.json >/dev/null
+          grep -q 'LOG_URL="https://' site/log-config.js
+          ls -l site
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deploy
+        uses: actions/deploy-pages@v4
