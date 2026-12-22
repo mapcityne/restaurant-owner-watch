@@ -226,6 +226,7 @@ header{padding:10px 14px 0;row-gap:4px}header .brand{flex:1 1 0;min-width:0;flex
 .nmore{display:block;width:100%;border:0;border-top:1px solid var(--line);border-radius:0 0 6px 6px;padding:11px;color:var(--acc2);font-size:13.5px;font-weight:600}.nmore:hover{background:var(--soft)}.faq:not(.open) .nmore,.nmore[hidden]{display:none}.news .nl details:last-child{border-bottom:0}.news[hidden]{display:none}
 .nb summary{grid-template-columns:40px minmax(0,1fr) 84px}.nb .ti{display:flex;align-items:center;gap:8px}.nb details[open] .ti{color:var(--ink);font-weight:600}
 @media(max-width:640px){.nb summary{grid-template-columns:minmax(0,1fr) auto}.nb .ti{grid-column:1;grid-row:1}.nb .dt{grid-column:2;grid-row:1}.nav button{padding-left:2px;padding-right:2px}}
+.clsd{color:#b91c1c}
 </style></head><body>
 <div class="newpg" id="newPg" hidden>화면이 새로 바뀌었어요. 새로 고치면 비밀번호를 다시 넣어야 해요. <button type="button" id="newPgBtn">새로 고침</button></div>
 <button type="button" class="cbtn" id="btnAsk" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-4.5L16.5 4l3.5 3.5L8.5 19z"/><path d="M14 6.5l3.5 3.5"/></svg><span>의견<em> 보내기</em></span></button>
@@ -289,7 +290,11 @@ header{padding:10px 14px 0;row-gap:4px}header .brand{flex:1 1 0;min-width:0;flex
 </section>
 <!-- 업데이트 소식: 고칠 때마다 새 <details data-id="YYYYMMDD-번호">를 맨 위에 따로 추가(같은 날도 따로) -->
 <section class="faq news open" id="news"><h2><span>업데이트 소식 <span class="nnew" hidden>NEW</span></span><button type="button" id="newsClose">접기</button></h2>
-<div class="nl"><details data-id="20261222-20"><summary><span class="nd">12.22</span><span class="nt">접속 기록에 기기 정보가 함께 남아요</span><span class="nnew" hidden>NEW</span></summary>
+<div class="nl"><details data-id="20261222-21"><summary><span class="nd">12.22</span><span class="nt">폐업한 가게는 목록에서 빠져요</span><span class="nnew" hidden>NEW</span></summary>
+<ul><li>정부의 <b>폐업 목록</b>과 맞춰 봐서, 대표자가 바뀐 뒤 문을 닫은 가게는 목록에서 빠져요.</li>
+<li>조건의 <b>영업 중인 가게만</b>을 끄면 <b>폐업</b> 표시와 폐업일이 함께 보여요.</li></ul>
+<div class="ncaut"><b>⚠ 주의</b><ul><li>구청에 <b>폐업으로 등록된</b> 가게만 알 수 있어요. 신고 없이 문을 닫았거나 <b>잠시 쉬는 가게</b>는 남아 있을 수 있어요.</li><li>폐업 목록은 하루 4번 받아서 <b>하루쯤 늦게</b> 빠질 수 있어요.</li></ul></div></details>
+<details data-id="20261222-20"><summary><span class="nd">12.22</span><span class="nt">접속 기록에 기기 정보가 함께 남아요</span><span class="nnew" hidden>NEW</span></summary>
 <ul><li>IP는 자주 바뀌어서, 같은 기기인지 알아볼 수 있게 <b>기기 번호</b>와 <b>기기 정보</b>(운영체제·브라우저와 버전·통신사·대략 지역)를 접속 기록에 함께 남겨요.</li>
 <li>기기 번호는 이 사이트가 브라우저에 저장해 두는 <b>무작위 번호</b>예요. 전화번호나 이름은 들어 있지 않아요.</li></ul>
 <div class="ncaut"><b>⚠ 주의</b><ul><li>보안을 위한 기록이라 <b>담당자만</b> 볼 수 있고 6개월 뒤 지워져요.</li></ul></div></details>
@@ -467,7 +472,7 @@ function draw(keep){
     const nm=esc(e.bssh_nm)+(e.name_before?'<div class="muted">(종전 상호 '+esc(e.name_before)+')</div>':'');
     return `<tr><td>${n-i}</td><td>${esc(e.lcns_no)}</td><td class="nm">${nm}</td><td>${esc(e.induty)}</td>
     <td class="pv old">${old}</td><td class="cur">${cur}</td><td class="addr">${esc(e.addr)}</td><td>${esc(e.instt)||'-'}</td>
-    <td>${esc(e.status)||'-'}</td><td class="nw">${fmt(e.chng_dt)}${(e.chng_dt||'')>today().replace(/-/g,'')?'<span class="yet">예정</span>':''}</td></tr>`}).join('')||
+    <td>${e.closed_dt?'<b class="clsd">폐업</b><div class="muted nw">'+fmt(e.closed_dt)+'</div>':esc(e.status)||'-'}</td><td class="nw">${fmt(e.chng_dt)}${(e.chng_dt||'')>today().replace(/-/g,'')?'<span class="yet">예정</span>':''}</td></tr>`}).join('')||
     '<tr><td colspan="10" class="muted nod"><span>'+(!$('upd').value&&$('since').value===today()&&!DATA.rows.some(r=>r.chng_dt===today().replace(/-/g,''))?'오늘 변경된 자료는 아직 정부에서 들어오지 않았어요. 들어오면 다음 갱신 때 나와요.':'조건에 맞는 대표자 변경이 없습니다.')+'</span></td></tr>';
   {let h='';if(pages>1){const btn=(p,t,dis,on)=>'<button type="button" data-p="'+p+'"'+(dis?' disabled':'')+(on?' class="on"':'')+'>'+t+'</button>';
     h+=btn(PG-1,'‹ 이전',PG===0);let a=Math.max(0,PG-4),z=Math.min(pages,a+9);a=Math.max(0,z-9);
@@ -576,7 +581,7 @@ $('btnCsv').onclick=()=>{
     const cur=(e.owner_now?oshow(e.owner_now)+(fut?' (예정일 지나면 다시 확인)':''):(e.check_tries>=5?'사이트에 없음':'확인 중'))+(e.gone?' (정부 목록에서 빠짐, 취소 의심)':'')+(e.rck?' (다시 확인 중)':'');
     const old=e.owner_prev&&okey(e.owner_prev)!==okey(e.owner_now)?oshow(e.owner_prev):e.same?oshow(e.owner_prev)+' (변경 대표자와 가린 이름이 같아요)':'-';
     const nm=(e.bssh_nm||'')+(e.name_before?' (종전 상호 '+e.name_before+')':'');
-    return [n-i,e.lcns_no?'="'+e.lcns_no+'"':'',nm,e.induty].concat(pv?[old]:[],[cur,e.addr,e.instt||'-',e.status||'-',fmt(e.chng_dt)+(fut?' 예정':'')])});
+    return [n-i,e.lcns_no?'="'+e.lcns_no+'"':'',nm,e.induty].concat(pv?[old]:[],[cur,e.addr,e.instt||'-',e.closed_dt?'폐업 '+fmt(e.closed_dt):e.status||'-',fmt(e.chng_dt)+(fut?' 예정':'')])});
   const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
   const csv='\ufeff'+[head].concat(body).map(r=>r.map(q).join(',')).join('\r\n');
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='대표자변경_'+today().replace(/-/g,'')+'.csv';a.click();
