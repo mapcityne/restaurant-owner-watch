@@ -60,10 +60,7 @@ def wait(mode, seen, key, clock=dt.datetime.now, sleep=time.sleep, count=count_r
                 if fails >= MAX_FAIL:
                     return "정부 서버 접속이 안 돼 다른 컴퓨터로"
             left = (win[1] - clock()).total_seconds()
-            if left <= WATCH_EVERY:
-                sleep(max(0, left))
-                return "몰리는 시간 끝"
-            sleep(WATCH_EVERY)
+            sleep(max(1, min(WATCH_EVERY, left)))  # 시간이 끝나면 아래에서, 원래 쉴 시각이 지났는지 보고 끝냄
             continue
         if now >= end:
             return "쉬는 시간 끝"

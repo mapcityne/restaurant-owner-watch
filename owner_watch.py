@@ -545,8 +545,8 @@ LOOKUP_DELAY = 4.0        # 이름 확인 사이 간격(초). 시·도만 찾게
 SLOW_LOOKUP_DELAY = 10.0  # 한 번이라도 제한당한 뒤의 간격
 SLOW_DAYS = 30            # 제한당한 뒤 이만큼은 천천히(회차당 20곳, 약 13분마다)
 FULL_LIST_MIN = 55        # 7일치 전체 목록은 이 간격(분)으로만. 사이에는 어제·오늘치만 보고 새 건이 있으면 전체를 받음
-# 정부가 새 건을 몰아 올리는 시간(12/18~22 기록: 낮 12:17~12:50, 저녁 18:40쯤). 이때는 3분마다 새 건을 봄(wait_next.py)
-WATCH_WINDOWS = (("12:10", "13:10"), ("18:20", "19:20"))
+# 정부가 새 건을 몰아 올리는 시간(12/18~23 기록: 낮 12:17~12:50, 저녁 18:40쯤, 밤 00:36~00:48). 이때는 3분마다 새 건을 봄(wait_next.py)
+WATCH_WINDOWS = (("00:30", "01:00"), ("12:10", "13:10"), ("18:20", "19:20"))
 QUIET_LEAD_MIN = 20       # 그 시간 직전부터는 오래 걸리는 일(명부·다시 확인)을 시작하지 않음
 BLOCK_WORDS = ("서비스 이용이 제한", "이용 제한은", "반복적인 동일기능 호출")
 
@@ -1103,11 +1103,11 @@ def poll_once(cfg, verbose=False):
         fresh.sort(key=lambda e: e["chng_dt"] > today_s)
         if fresh:
             STATE["burst"] = True
-            if slow or new_count:
+            if slow or new_count or STATE.get("fresh_only"):
                 n_mine = sum(1 for e in fresh if region_of(e["addr"]) in mine)
                 cap = min(cap, max(FIRST_LOOKUPS, 0 if slow else n_mine))
             todo = fresh[:cap]
-        elif busy_now():  # 새 건이 몰리는 시간에는 새 건을 바로 받을 수 있게 다시 확인을 미룸
+        elif busy_now() or STATE.get("fresh_only"):  # 새 건이 몰리는 시간에는 새 건을 바로 받을 수 있게 다시 확인을 미룸
             todo = []
         else:
             todo = todo[:cap]
@@ -1116,7 +1116,7 @@ def poll_once(cfg, verbose=False):
         # 의심 건(기존 이름을 모르거나 기존=지금 이름)은 처음 확인 20시간 뒤, 그 1일 뒤, 그 2일 뒤까지 3번,
         # 나머지는 20시간 뒤 1번. 이름이 바뀌면 그걸로 끝. 변경일이 7일 넘게 지나면 더 안 봄.
         again = []
-        if len(todo) < cap and not busy_now():
+        if len(todo) < cap and not busy_now() and not STATE.get("fresh_only"):
             ago = lambda h: (dt.datetime.now() - dt.timedelta(hours=h)).strftime("%Y-%m-%d %H:%M:%S")
             again = con.execute(
                 "SELECT lcns_no, chng_dt, owner_prev, owner_now, addr, recheck_n FROM events "
