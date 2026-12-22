@@ -311,7 +311,11 @@ body.closed .clhd{display:block}body.closed :is(#faq,#news,#prog,.stat.sm,.full-
 <!-- 지운 번호(다시 쓰지 말 것): 20261222-29 -->
 <!-- 업데이트 소식: 고칠 때마다 새 <details data-id="YYYYMMDD-번호">를 맨 위에 따로 추가(같은 날도 따로) -->
 <section class="faq news open" id="news"><h2><span>업데이트 소식 <span class="nnew" hidden>NEW</span></span><button type="button" id="newsClose">접기</button></h2>
-<div class="nl"><details data-id="20261222-31"><summary><span class="nd">12.22</span><span class="nt">자동 새로 고침 시간을 더 다양하게 고를 수 있어요</span><span class="nnew" hidden>NEW</span></summary>
+<div class="nl"><details data-id="20261222-32"><summary><span class="nd">12.22</span><span class="nt">사이트가 고쳐지면 화면도 저절로 바뀌어요</span><span class="nnew" hidden>NEW</span></summary>
+<ul><li><b>자동 새로 고침</b>을 켜 두면 새 자료뿐 아니라 <b>고친 화면</b>도 저절로 나와요. 고른 조건과 보던 자리는 그대로예요.</li>
+<li>의견을 쓰는 중이거나 알림 창이 떠 있으면, 끝날 때까지 기다렸다가 바꿔요.</li></ul>
+<div class="ncaut"><b>⚠ 주의</b><ul><li>로그인할 때 <b>'이 기기에서 기억하기'</b>를 켠 기기만 저절로 바뀌어요. 아니면 새로 고치라는 안내가 떠요.</li></ul></div></details>
+<details data-id="20261222-31"><summary><span class="nd">12.22</span><span class="nt">자동 새로 고침 시간을 더 다양하게 고를 수 있어요</span><span class="nnew" hidden>NEW</span></summary>
 <ul><li><b>1분·3분·5분·10분·20분·30분·1시간</b>이 새로 생겼어요. 5초와 10초도 그대로 있어요.</li>
 <li><b>직접 설정</b>을 고르면 원하는 시간을 숫자로 넣을 수 있어요(5초~24시간).</li></ul>
 <div class="ncaut"><b>⚠ 주의</b><ul><li><b>새 가게 알림</b>도 고른 시간마다 확인해요. 1시간으로 두면 알림이 최대 1시간 늦을 수 있어요.</li></ul></div></details>
@@ -412,17 +416,30 @@ window.LOG=(()=>{const U=window.LOG_URL;if(!U)return()=>{};
 const $=id=>document.getElementById(id);
 let DATA=null,on=new Set(),PW=null,IV='',LM=0;// LM: 지금 자료가 사이트에 올라온 시각
 // 사이트 화면이 새로 바뀌었는지 확인: 열려 있던 옛 화면에 고친 내용이 안 보이는 일을 막음(자료만 바뀐 건 해당 없음)
-const pageSig=d=>[...d.querySelectorAll('style,script:not([src]),section,aside')].map(e=>e.textContent).join('\n');
+const pageSig=d=>[...d.querySelectorAll('style,script:not([src]),section,aside,header,.ask,.nwp,.pop')].map(e=>e.textContent).join('\n');
 const MY_SIG=pageSig(document);
+let PLM=Date.parse(document.lastModified)||0;// 지금 화면이 사이트에 올라온 시각
 async function newPage(){
-  try{const t=await fetch('./?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'');if(!t.includes('id="lf"'))return false;
+  try{let lm=0;const t=await fetch('./?t='+Date.now(),{cache:'no-store'}).then(r=>{lm=upAt(r);return r.ok?r.text():''});if(!t.includes('id="lf"'))return false;
+    PLM=Math.max(PLM,lm);
     const s=pageSig(new DOMParser().parseFromString(t,'text/html'));if(s===MY_SIG)return false;
     let k=0;for(let i=0;i<s.length;i++)k=(k*31+s.charCodeAt(i))|0;
     let saved=null;try{saved=localStorage.getItem('ow_pw');if(sessionStorage.getItem('ow_rl')===String(k))return false}catch(e){return false}
     // 비밀번호를 기억해 둔 기기만 저절로 새로 고침. 아니면 다시 로그인해야 하니 안내만
     if(PW?!saved:$('pw').value){$('newPg').hidden=false;return false}
-    try{sessionStorage.setItem('ow_rl',String(k))}catch(e){return false}
+    try{sessionStorage.setItem('ow_rl',String(k));if(PW)keepView()}catch(e){return false}
     location.reload();return true}catch(e){return false}}
+// 저절로 새로 고칠 때: 보던 메뉴·날짜·쪽·자리를 적어 두었다가 새 화면에서 한 번만 되돌림(지역 같은 조건은 늘 기억함)
+function keepView(){sessionStorage.setItem('ow_keep',JSON.stringify({at:Date.now(),v:(document.querySelector('.nav button.on')||{}).id,s:CL?CSAVE:$('since').value,u:$('upd').value,n:$('pgSize').value,p:PG,y:scrollY}))}
+async function backView(){
+  let k=null;try{k=JSON.parse(sessionStorage.getItem('ow_keep'));sessionStorage.removeItem('ow_keep')}catch(e){}
+  if(!k||Date.now()-k.at>60000)return;
+  $('pgSize').value=k.n;$('upd').value=k.u;if($('upd').selectedIndex<0)$('upd').value='';setSince(k.s);
+  if(k.v==='btnClosed'){showView('closed');await setClosed(true)}else if(k.v==='btnBoard')showBoard(true);
+  PG=k.p;draw(true);scrollTo(0,k.y)}
+// 글을 쓰거나 고치는 중, 소식 창을 보는 중, 알림 창을 아직 안 닫았을 때, 방금 무언가 누르거나 친 때(10초)는 새 화면으로 바꾸지 않고 다음 차례로 미룸
+let ACTAT=0;['pointerdown','keydown','wheel','touchmove'].forEach(t=>addEventListener(t,()=>{ACTAT=Date.now()},{passive:true,capture:true}));
+const midWork=()=>!$('ask').hidden||!!$('atx').value||rqBusy||!!EDT||!!ASKPW||!$('pop').hidden||!$('nwP').hidden||(document.visibilityState==='visible'&&Date.now()-ACTAT<10000);
 let chkAt=Date.now();
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&Date.now()-chkAt>60000){chkAt=Date.now();comeBack()}});
 const LIST_FROM='2026-12-20';// 갱신 시각 목록은 이날부터 기록(그 전 목록은 지움)
@@ -538,7 +555,9 @@ async function autoTick(){
   if(ABUSY||!PW||!autoSec()||(document.visibilityState!=='visible'&&$('bell').value==='0'))return;
   ABUSY=true;let m;
   try{const r=await fetch('data.enc.json',{method:'HEAD',cache:'no-store'});if(!r.ok)throw new Error();
-    m=upAt(r)>LM&&await pull()?'새 자료로 바꿨어요':'새 자료 없음'}catch(e){m='연결이 안 돼요. 다시 해 볼게요'}
+    if(upAt(r)>LM)m=await pull()?'새 자료로 바꿨어요':'새 자료 없음';
+    else{m='새 자료 없음';// 자료를 먼저 바꿔 알린 뒤, 그다음 차례에 화면이 새로 바뀌었는지도 봄
+      const h=await fetch('./',{method:'HEAD',cache:'no-store'});if(h.ok&&upAt(h)>PLM&&!midWork()&&await newPage())return}}catch(e){m='연결이 안 돼요. 다시 해 볼게요'}
   ABUSY=false;if(autoSec())$('auS').textContent=new Date().toLocaleTimeString('ko-KR',{hour12:false})+' 확인 · '+m;
   autoNext();
 }
@@ -680,7 +699,7 @@ function start(){
   try{$('bell').value=localStorage.getItem('ow_bell')||'0'}catch(e){}if($('bell').selectedIndex<0)$('bell').value='0';bellSet();
   $('auto').onchange=autoSet;
   setMode(MODE);$('mSimple').onclick=()=>setMode('simple',draw);$('mFull').onclick=()=>setMode('full',draw);
-  draw();autoSet();
+  draw();autoSet();backView();
 }
 $('lf').addEventListener('submit',async ev=>{
   ev.preventDefault();$('lerr').textContent='';$('lbtn').disabled=true;
