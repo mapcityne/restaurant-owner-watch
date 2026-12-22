@@ -638,7 +638,7 @@ function filtered(anyInd,addFut,anyDate){
     if(!CL&&MODE==='full'&&$('onlyPrev').checked&&!changed(r))return false;
     return true});
 }
-// 목록 위 '적용 중인 조건': 누르면 그 조건만 풀림. 초기화는 지역만 남기고 처음 상태로
+// 목록 위 '적용 중인 조건': 누르면 그 조건만 풀림. 초기화는 지역까지 처음 로그인했을 때 조건으로(resetConds)
 let FC=[],FCH='';
 function chips(){
   const c=(t,f)=>FC.push([t,f]),put=(id,v)=>()=>{$(id).type==='checkbox'?$(id).checked=v:$(id).value=v;draw()};FC=[];
@@ -648,14 +648,13 @@ function chips(){
   if($('since').value&&!$('upd').value)c($('dtT').textContent+' '+$('dpBtn').textContent,()=>setSince(''));
   if(!CL&&$('fut').checked)c('예정 건도 보기',put('fut',false));
   if(!CL&&MODE==='full'&&$('onlyPrev').checked)c('기존 대표자 확인된 가게만',put('onlyPrev',false));
-  const same=!$('kw').value.trim()&&!$('ind').value&&!$('upd').value&&$('since').value===firstDay()&&(CL||!$('fut').checked&&!$('showPrev').checked&&!$('onlyPrev').checked);
+  const same=!on.size&&!$('kw').value.trim()&&!$('ind').value&&!$('upd').value&&$('since').value===firstDay()&&(CL||!$('fut').checked&&!$('showPrev').checked&&!$('onlyPrev').checked);
   // 그대로면 다시 안 그림: 검색 칸에서 바로 칩을 누를 때 칩이 새로 그려져 누른 게 사라지는 일을 막음
-  const h=FC.map((x,i)=>'<button type="button" data-i="'+i+'" title="눌러서 이 조건 풀기"><span>'+esc(x[0])+'</span><i aria-hidden="true">×</i></button>').join('')+(same?'':'<button type="button" class="rs" title="지역은 그대로 두고 나머지 조건을 처음 상태로">조건 초기화</button>');
+  const h=FC.map((x,i)=>'<button type="button" data-i="'+i+'" title="눌러서 이 조건 풀기"><span>'+esc(x[0])+'</span><i aria-hidden="true">×</i></button>').join('')+(same?'':'<button type="button" class="rs" title="모든 조건을 처음 로그인했을 때처럼">조건 초기화</button>');
   if(h!==FCH){FCH=h;$('fc').innerHTML=h}
 }
 $('kwX').onclick=()=>{$('kw').value='';draw();$('kw').focus()};
-$('fc').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.i)return FC[b.dataset.i][1]();
-  $('kw').value='';$('ind').value='';$('upd').value='';if(!CL)$('fut').checked=$('showPrev').checked=$('onlyPrev').checked=false;setSince(firstDay())};
+$('fc').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.i)return FC[b.dataset.i][1]();resetConds()};
 let MARK=()=>{},PG=0;
 function draw(keep){
   if(keep!==true)PG=0;
@@ -753,11 +752,11 @@ $('lf').addEventListener('submit',async ev=>{
 });
 $('newPgBtn').onclick=()=>location.reload();
 // 제목을 누르면 처음 들어왔을 때의 메뉴(대표자 변경)와 조건으로 돌아가고 새 자료도 받음. 한 번에 보는 개수와 설정(자동 새로 고침·알림)은 그대로
-function goHome(){
-  showView('list');on.clear();MARK();$('kw').value=$('ind').value=$('upd').value='';
+function resetConds(){ // 지금 메뉴는 그대로 두고 조건만 처음 로그인했을 때로
+  on.clear();MARK();$('kw').value=$('ind').value=$('upd').value='';
   ['fut','showPrev','onlyPrev','multi'].forEach(id=>{$(id).checked=$(id).defaultChecked});setSince(firstDay())}
 $('brand').onclick=async e=>{e.preventDefault();LOG('refresh','제목 눌러 처음 화면으로');if(!PW)return refresh();
-  goHome();const d=firstDay();await refresh();
+  showView('list');resetConds();const d=firstDay();await refresh();
   if(!CL&&$('since').value===d&&firstDay()!==d)setSince(firstDay())};// 새 자료에 더 최근 날이 들어왔으면 그날로
 // 표의 '12/26까지 이름 확인'·'12/30 새 사장 예정'을 누르면 바로 아래에 뜻을 보여 줌(다시 누르거나 아무 곳이나 누르면 닫힘)
 {const pop=document.createElement('div');pop.className='rpop';pop.hidden=true;pop.setAttribute('role','status');let cur=null;
