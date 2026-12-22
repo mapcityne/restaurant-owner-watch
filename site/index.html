@@ -203,7 +203,7 @@ header .rbtn.on{border-color:var(--acc);color:var(--acc2);background:var(--soft)
 .ask form,.ask .ok{padding:16px}.ask form[hidden],.ask .ok[hidden]{display:none}.ask .al{display:block;font-size:13px;font-weight:700;color:var(--sub);margin-bottom:7px}
 .ask .ks{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:16px}.ask .ks button{padding:10px 4px;font-size:13.5px}.ask .ks button.on{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}
 .ask textarea{display:block;width:100%;height:170px;resize:vertical;border:1px solid var(--line);border-radius:4px;padding:10px 12px;font:inherit;font-size:16px;line-height:1.6;color:inherit}.ask textarea:focus{outline:2px solid var(--ink);outline-offset:-1px}
-.ask .an{margin:8px 0 12px;font-size:12px;color:var(--sub);line-height:1.6;word-break:keep-all}.ask .pri{width:100%;padding:12px;font-size:15px;font-weight:700}.ask .pri:disabled{opacity:.6}.ask .err{margin:0 0 10px;font-size:13px}.ask .err:empty{display:none}
+.ask .an b{color:var(--ink)}.ask .an{margin:8px 0 12px;font-size:12px;color:var(--sub);line-height:1.6;word-break:keep-all}.ask .pri{width:100%;padding:12px;font-size:15px;font-weight:700}.ask .pri:disabled{opacity:.6}.ask .err{margin:0 0 10px;font-size:13px}.ask .err:empty{display:none}
 .ask .ok b{display:block;font-size:17px;color:var(--acc2);margin-bottom:6px}.ask .ok p{margin:0 0 16px;line-height:1.7;word-break:keep-all}.ask .ok button+button{width:100%;margin-top:8px;padding:11px}
 .board{max-width:1040px;margin:0 auto}.board h2{margin:4px 0;font-size:21px;letter-spacing:-.6px}.board .lead{margin:0 0 16px;color:var(--sub);font-size:13.5px;line-height:1.6;word-break:keep-all}
 .bf{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}.bf button{padding:6px 12px;font-size:13px}.bf button.on{background:var(--acc);border-color:var(--acc);color:#fff}
@@ -225,8 +225,8 @@ header{flex-wrap:nowrap}.brand{flex:1 1 0;min-width:0;flex-wrap:nowrap}header .b
 <div class="ask" id="ask" role="dialog" aria-label="의견 보내기" hidden><div class="ah"><div><b>의견 보내기</b><small>답변은 의견 게시판에 올라와요</small></div><button type="button" id="askX">닫기</button></div>
 <form id="af"><span class="al">종류</span><div class="ks" id="aks"><button type="button" data-k="오류 수정 요청">오류 수정 요청</button><button type="button" data-k="기능 개선">기능 개선</button><button type="button" data-k="기타">기타</button></div>
 <label class="al" for="atx">내용</label><textarea id="atx" maxlength="1000" placeholder="어떤 점이 불편하거나 궁금한지 적어 주세요"></textarea>
-<p class="an">이 사이트를 쓰는 사람 모두가 게시판에서 볼 수 있어요. 전화번호 같은 개인정보는 적지 마세요.</p><div class="err" id="aerr" role="alert"></div><button class="pri" id="abtn">보내기</button></form>
-<div class="ok" id="aok" hidden><b>의견을 보냈어요</b><p>담당자가 확인하면 의견 게시판에 답변이 올라와요.</p><button type="button" class="pri" id="aGo">의견 게시판 보기</button><button type="button" id="aMore">하나 더 보내기</button></div></div>
+<p class="an"><b>담당자가 직접 읽고 답변해서 시간이 꽤 걸릴 수 있어요.</b><br>이 사이트를 쓰는 사람 모두가 게시판에서 볼 수 있어요. 전화번호 같은 개인정보는 적지 마세요.</p><div class="err" id="aerr" role="alert"></div><button class="pri" id="abtn">보내기</button></form>
+<div class="ok" id="aok" hidden><b>의견을 보냈어요</b><p>담당자가 직접 읽고 의견 게시판에 답변해요. 시간이 꽤 걸릴 수 있어요.</p><button type="button" class="pri" id="aGo">의견 게시판 보기</button><button type="button" id="aMore">하나 더 보내기</button></div></div>
 <div id="login">
 <div class="poster">
 <div class="bubble l">우리 동네 가게<br>주인이 바뀌었나<br>늘 궁금했는데</div><div class="bubble r">인허가번호로<br>바로 찾아 주니<br>정말 편하네요!</div>
@@ -247,7 +247,7 @@ header{flex-wrap:nowrap}.brand{flex:1 1 0;min-width:0;flex-wrap:nowrap}header .b
 <div id="app">
 <header><a class="brand" id="brand" title="눌러서 새로 고침"><b>모두의 <i>점빵</i></b><small>음식점 대표자 변경 조회</small><span class="ed" id="ed" hidden></span><span class="spin">새로 고치는 중…</span></a>
 <button type="button" id="btnBoard" class="rbtn" hidden><span id="rqT">의견 게시판</span><span class="nnew" id="rqNew" hidden>NEW</span></button><button id="btnOut">나가기</button></header>
-<main><div class="board" id="board" hidden><h2>의견 게시판</h2><p class="lead">보낸 의견과 답변을 모아 둔 곳이에요. 제목을 누르면 내용과 답변이 보여요.</p><div class="bf" id="bf"></div><div class="bl" id="bl"></div></div>
+<main><div class="board" id="board" hidden><h2>의견 게시판</h2><p class="lead">보낸 의견과 답변을 모아 둔 곳이에요. 제목을 누르면 내용과 답변이 보여요. 담당자가 직접 답변해서 시간이 꽤 걸릴 수 있어요.</p><div class="bf" id="bf"></div><div class="bl" id="bl"></div></div>
 <div class="layout"><aside class="side"><div class="card"><div class="sh">조건</div>
  <div class="row"><label class="t">지역</label><div id="regions" class="row" style="margin:0"></div></div>
  <div class="row"><label class="t">검색</label><input type="text" id="kw" placeholder="업체명·주소·인허가번호 (쉼표로 여러 개)" style="flex:1;min-width:220px"></div>
@@ -281,7 +281,8 @@ header{flex-wrap:nowrap}.brand{flex:1 1 0;min-width:0;flex-wrap:nowrap}header .b
 <div class="nl"><details data-id="20261222-15"><summary><span class="nd">12.22</span>의견 보내기와 의견 게시판이 생겼어요<span class="nnew" hidden>NEW</span></summary>
 <ul><li>오른쪽 아래 <b>의견</b> 버튼으로 오류 수정, 기능 개선, 궁금한 점을 바로 보낼 수 있어요.</li>
 <li>보낸 의견과 답변은 위쪽 <b>의견 게시판</b>에 남아요. 새 답변이 달리면 <b>NEW</b>가 붙어요.</li></ul>
-<div class="ncaut"><b>⚠ 주의</b><ul><li>의견 게시판은 이 사이트를 쓰는 사람 <b>모두가 봐요</b>. 전화번호 같은 개인정보는 적지 마세요.</li></ul></div></details>
+<div class="ncaut"><b>⚠ 주의</b><ul><li>담당자가 직접 읽고 답변해서 <b>시간이 꽤 걸릴 수 있어요</b>.</li>
+<li>의견 게시판은 이 사이트를 쓰는 사람 <b>모두가 봐요</b>. 전화번호 같은 개인정보는 적지 마세요.</li></ul></div></details>
 <details data-id="20261222-14"><summary><span class="nd">12.22</span>갱신이 덜 늦어지고, '접기'가 안 되던 것을 고쳤어요<span class="nnew" hidden>NEW</span></summary>
 <ul><li>업데이트 소식 <b>'접기'</b>가 안 되던 것과, 제목을 눌러도 <b>갱신 시각과 달력</b>이 그대로이던 것을 고쳤어요.</li>
 <li>정부 서버에 접속이 안 되면 <b>바로 다시 시도</b>해서 갱신이 덜 늦어져요.</li>
@@ -547,7 +548,7 @@ function reqDraw(){
   $('bf').innerHTML=['전체','오류 수정 요청','기능 개선','기타'].map(k=>'<button type="button" data-k="'+k+'"'+(k===RQF?' class="on"':'')+'>'+k+'</button>').join('');
   const open=new Set([...$('bl').querySelectorAll('details[open]')].map(d=>d.dataset.id));
   $('bl').innerHTML=RQ.filter(r=>RQF==='전체'||r.kind===RQF).map(r=>'<details data-id="'+r.id+'"'+(open.has(String(r.id))?' open':'')+'><summary><span class="no">'+r.id+'</span><span><span class="rtag">'+esc(r.kind)+'</span></span><span class="ti">'+esc(r.body.split('\n')[0])+'</span><span class="sc"><span class="rst '+esc(r.status)+'">'+(RST[r.status]||'')+'</span></span><span class="dt">'+esc(r.ts.slice(5,10).replace('-','.'))+'</span></summary><div class="bb"><p>'+esc(r.body)+'</p>'+
-    (r.reply?'<div class="rep"><b>답변 · '+esc((r.reply_ts||'').slice(5,16).replace('-','.'))+'</b><p>'+esc(r.reply)+'</p></div>':'<span class="muted">아직 답변이 없어요. 답변이 달리면 여기에 나와요.</span>')+'</div></details>').join('')||
+    (r.reply?'<div class="rep"><b>답변 · '+esc((r.reply_ts||'').slice(5,16).replace('-','.'))+'</b><p>'+esc(r.reply)+'</p></div>':'<span class="muted">아직 답변이 없어요. 담당자가 직접 답변해서 시간이 꽤 걸릴 수 있어요.</span>')+'</div></details>').join('')||
     '<div class="emp">아직 의견이 없어요.<br>오른쪽 아래 의견 버튼으로 보내 주세요.</div>'}
 function showBoard(v){$('board').hidden=!v;document.querySelector('.layout').hidden=v;$('btnBoard').classList.toggle('on',v);$('rqT').textContent=v?'목록으로':'의견 게시판';scrollTo(0,0);
   if(v){if(!RQ.length)$('bl').innerHTML='<div class="emp">불러오는 중…</div>';rqMark(true);reqLoad()}}
