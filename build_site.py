@@ -179,6 +179,8 @@ def main():
     if not no_gov:
         log.append(ow.run_poll_safe())
         log.append(ow.closures_once(ow.load_config()))
+        if not quick:
+            log.extend(m for m in ow.extra_once(ow.load_config()) if "실패" in m)  # 평소 진행은 실행 기록에만 남음
     # 간편판: 기존 대표자 이름 확보용 전국 명부를 뒤에서 조금씩 채움(화면 목록엔 안 나옴)
     if os.environ.get("QUICK") != "1" and os.environ.get("SKIP_ROSTER") != "1" and ow.load_config().get("edition") == "simple":
         m = ow.run_fill_safe()

@@ -439,6 +439,82 @@ def closures_once(cfg):
     return msg
 
 
+# ---------------------------------------------------------------- 행정처분·위생등급 (아직 화면엔 없음, 원본만 쌓음)
+EXTRA_SERVICES = (("I2630", "행정처분"), ("C004", "위생등급"))
+EXTRA_EVERY_H = 12        # 바뀐 것만 받는 간격
+EXTRA_PAGES_PER_RUN = 20  # 처음 전체를 받을 때 한 회차 쪽 수(날짜 조건 없는 호출은 1시간 100번까지)
+
+
+def extra_once(cfg):
+    """공개 기한이 지나면 사라질 수 있는 자료를 원본 그대로 쌓음.
+    처음엔 지금 공개된 전체를 여러 회차에 나눠 받고, 그다음부터는 최근 바뀐 것만 받음(정부는 7일치까지만 줌).
+    활용신청 전이라 못 받는 것은 기록만 남기고 조용히 넘어가고, 신청이 되면 저절로 시작됨."""
+    key = (cfg.get("api_key") or "").strip()
+    out = []
+    if not key:
+        return out
+    fmt = "%Y-%m-%d %H:%M:%S"
+    con = db()
+    try:
+        for svc, label in EXTRA_SERVICES:
+            r = con.execute("SELECT v FROM meta WHERE k=?", ("extra_" + svc,)).fetchone()
+            st = json.loads(r["v"]) if r else {}
+            now = dt.datetime.now()
+            age = (now - dt.datetime.strptime(st["at"], fmt)).total_seconds() / 3600 if st.get("at") else None
+            if st.get("full") and age is not None and age > 6 * 24:
+                st = {"ok": st.get("ok")}  # 일주일 가까이 못 받았으면 빈 날이 생기므로 전체를 다시 받음
+            full = not st.get("full")
+            if not full and age < EXTRA_EVERY_H:
+                continue
+            if full and not st.get("page"):
+                st.update(page=1, got=0, begun=now.strftime(fmt))
+            page, got, kept, end = st["page"] if full else 1, 0, 0, False
+            cond = "" if full else "/CHNG_DT=" + (dt.date.today() - dt.timedelta(days=6)).strftime("%Y%m%d")
+            try:
+                for _ in range(EXTRA_PAGES_PER_RUN):
+                    res = http_get_json("%s/%s/%s/json/%d/%d%s" % (
+                        API_BASE, urllib.parse.quote(key), svc, (page - 1) * 1000 + 1, page * 1000, cond))
+                    data = res.get(svc) or res
+                    code = (data.get("RESULT") or {}).get("CODE", "")
+                    if code not in ("INFO-000", "INFO-200"):
+                        raise RuntimeError("API 답 %s" % (code or "없음"))
+                    part = (data.get("row") or []) if code == "INFO-000" else []
+                    kept += keep_raw(con, svc, part, now.strftime(fmt))
+                    got += len(part)
+                    page += 1
+                    st["ok"] = 1
+                    if data.get("total_count"):
+                        st["total"] = int(data["total_count"])
+                    if full:
+                        st.update(page=page, got=st["got"] + len(part))
+                    if len(part) < 1000:
+                        end = True
+                        break
+                    time.sleep(0.5)
+                if full and end:
+                    # 전체를 받는 사이 바뀐 것도 놓치지 않게, 받기 시작한 때를 기준으로 바뀐 것을 이어 받음
+                    st.update(full=now.strftime(fmt), at=st["begun"])
+                    if st["got"] < st.get("total", 0):
+                        log("%s 전체: 정부가 알려 준 %d건보다 적게 %d건 받음(한도 의심)" % (label, st["total"], st["got"]))
+                elif not full:
+                    st["at"] = now.strftime(fmt)
+                msg = "%s 원본: 이번 %d건 받아 새로 %d건 쌓음%s" % (
+                    label, got, kept, (" (전체 %d건째%s)" % (st["got"], " 완료" if end else "")) if full else "")
+            except Exception as ex:
+                # 받은 쪽까지는 저장돼 있음. 한 번이라도 됐던 자료가 안 될 때만 '실패'로 알림
+                msg = "%s 원본 받기 %s(다음 회차에 다시): %s %s" % (
+                    label, "실패" if st.get("ok") else "아직 안 됨, 활용신청 확인 필요", type(ex).__name__, str(ex)[:80])
+                if key in msg:
+                    msg = msg.replace(key, "(키)")
+            con.execute("INSERT OR REPLACE INTO meta VALUES(?,?)", ("extra_" + svc, json.dumps(st)))
+            con.commit()
+            log(msg)
+            out.append(msg)
+    finally:
+        con.close()
+    return out
+
+
 CLOSED_SHOW_DAYS = 60
 
 
