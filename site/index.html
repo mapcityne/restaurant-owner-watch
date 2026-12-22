@@ -246,11 +246,12 @@ select{border:1px solid var(--line);border-radius:4px;padding:8px 10px;font:inhe
 </section>
 <!-- 업데이트 소식: 새 소식은 맨 위에 <details data-id="YYYYMMDD">로 추가 -->
 <section class="faq news open" id="news"><h2><span>업데이트 소식 <span class="nnew" hidden>NEW</span></span><button type="button" id="newsClose">접기</button></h2>
-<div class="nl"><details data-id="20261222-12"><summary><span class="nd">12.22</span>이름 확인이 꼼꼼해지고 '지금 진행 중' 칸이 생겼어요<span class="nnew" hidden>NEW</span></summary>
+<div class="nl"><details data-id="20261222-13"><summary><span class="nd">12.22</span>이름 확인이 꼼꼼해지고 '지금 진행 중' 칸이 생겼어요<span class="nnew" hidden>NEW</span></summary>
 <ul><li>새 이름이 늦게 반영되는 가게는 <b>4일 동안 3번</b> 다시 확인해요. 확인 중인 가게엔 <b>"다시 확인 중"</b>이 붙어요.</li>
 <li>표 위 <b>지금 진행 중</b> 칸에 진행 상황과 끝날 날짜가 보이고, 끝나면 사라져요.</li>
 <li>종전 상호는 대표자 변경 <b>앞뒤 3일</b> 안의 상호 변경까지 붙어요.</li>
-<li>변경일 달력에서 <b>오늘</b>은 자료가 아직 없어도 누를 수 있어요.</li></ul>
+<li>변경일 달력에서 <b>오늘</b>은 자료가 아직 없어도 누를 수 있어요.</li>
+<li>다른 앱에 있다가 돌아오면 <b>자료와 화면이 저절로</b> 최신으로 바뀌어요.</li></ul>
 <div class="ncaut"><b>⚠ 주의</b><ul><li><b>"다시 확인 중"</b>인 가게는 아직 옛 사장 이름일 수 있어요.</li>
 <li><b>"취소 의심"</b>은 정부 목록에서 사라진 건이라 주인이 안 바뀌었을 수 있어요.</li>
 <li><b>"가린 이름이 같아요"</b>는 같은 사람인지 알 수 없다는 뜻이에요.</li></ul></div></details>
@@ -287,7 +288,7 @@ window.LOG=(()=>{const U=window.LOG_URL;if(!U)return()=>{};
 <script>
 {
 const $=id=>document.getElementById(id);
-let DATA=null,on=new Set(),PW=null;
+let DATA=null,on=new Set(),PW=null,IV='';
 // 사이트 화면이 새로 바뀌었는지 확인: 열려 있던 옛 화면에 고친 내용이 안 보이는 일을 막음(자료만 바뀐 건 해당 없음)
 const pageSig=d=>[...d.querySelectorAll('style,script:not([src]),section,aside')].map(e=>e.textContent).join('\n');
 const MY_SIG=pageSig(document);
@@ -301,7 +302,7 @@ async function newPage(){
     try{sessionStorage.setItem('ow_rl',String(k))}catch(e){return false}
     location.reload();return true}catch(e){return false}}
 let chkAt=Date.now();
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&Date.now()-chkAt>60000){chkAt=Date.now();newPage()}});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&Date.now()-chkAt>60000){chkAt=Date.now();comeBack()}});
 const LIST_FROM='2026-12-20';// 갱신 시각 목록은 이날부터 기록(그 전 목록은 지움)
 let MODE='simple';try{MODE=localStorage.getItem('ow_mode')||'simple'}catch(e){}
 function setMode(m,redraw){MODE=m;document.body.classList.toggle('simple',m==='simple');
@@ -326,13 +327,26 @@ async function decrypt(enc,pw){
 }
 async function open_(pw){
   const enc=await fetch('data.enc.json?t='+Date.now(),{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error('데이터가 아직 없습니다.');return r.json()});
-  DATA=await decrypt(enc,pw);PW=pw;
+  DATA=await decrypt(enc,pw);PW=pw;IV=enc.iv;
+}
+// 갱신 시각·업종 메뉴를 지금 자료로 다시 채움(고른 값은 그대로)
+function fillMenus(){
+  {const v=$('upd').value,c={};DATA.rows.forEach(r=>{const k=(r.detected_at||'').slice(0,16);if(k)c[k]=(c[k]||0)+1});
+   $('upd').innerHTML='<option value="">'+esc(DATA.updated)+' (전체 보기)</option>'+Object.keys(c).filter(k=>k>=LIST_FROM).sort().reverse().slice(0,100).map(k=>'<option value="'+esc(k)+'">'+esc(k)+' 새로 들어온 '+(c[k]||0).toLocaleString()+'건</option>').join('');
+   $('upd').value=v;if($('upd').selectedIndex<0)$('upd').value=''}
+  {const v=$('ind').value,c={};DATA.rows.forEach(r=>{if(r.induty)c[r.induty]=(c[r.induty]||0)+1});$('ind').innerHTML='<option value="">전체 업종</option>'+Object.keys(c).sort((x,y)=>c[y]-c[x]).map(k=>'<option value="'+esc(k)+'">'+esc(k)+' ('+c[k].toLocaleString()+')</option>').join('');$('ind').value=c[v]?v:''}
+}
+// 다른 앱에 있다가 돌아왔을 때: 새 화면이면 새로 고침, 아니면 새 자료만 받아 바꿈(그대로면 아무것도 안 함)
+async function comeBack(){
+  if(await newPage()||!PW)return;
+  try{const enc=await fetch('data.enc.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null);if(!enc||enc.iv===IV)return;
+    DATA=await decrypt(enc,PW);IV=enc.iv;fillMenus();draw(true)}catch(e){}
 }
 async function refresh(){
   if(!PW)return location.reload();
   const h=document.querySelector('header');h.classList.add('busy');
   if(await newPage())return;
-  try{await open_(PW);draw()}catch(e){location.reload()}
+  try{await open_(PW);fillMenus();draw()}catch(e){location.reload()}
   setTimeout(()=>h.classList.remove('busy'),300);
 }
 function filtered(){
@@ -389,10 +403,9 @@ function draw(keep){
 let CM=null;
 function setSince(v){$('since').value=v;$('dpBtn').textContent=v?v.replace(/-/g,'.')+'. 이후':'전체 기간';$('cal').classList.remove('open');draw()}
 function initCal(){
-  const has={};DATA.rows.forEach(r=>{if(r.chng_dt)has[r.chng_dt]=(has[r.chng_dt]||0)+1});
   const v=$('since').value||today();CM=[+v.slice(0,4),+v.slice(5,7)-1];
   $('dpBtn').textContent=$('since').value?$('since').value.replace(/-/g,'.')+'. 이후':'전체 기간';
-  const render=()=>{const [y,m]=CM;const first=new Date(y,m,1).getDay(),n=new Date(y,m+1,0).getDate();const t=today().replace(/-/g,'');const sel=$('since').value.replace(/-/g,'');
+  const render=()=>{const has={};DATA.rows.forEach(r=>{if(r.chng_dt)has[r.chng_dt]=(has[r.chng_dt]||0)+1});const [y,m]=CM;const first=new Date(y,m,1).getDay(),n=new Date(y,m+1,0).getDate();const t=today().replace(/-/g,'');const sel=$('since').value.replace(/-/g,'');
     let h='<div class="hd"><button type="button" data-n="-1">‹</button>'+y+'년 '+(m+1)+'월<button type="button" data-n="1">›</button></div><div class="g">'+'일월화수목금토'.split('').map(d=>'<span>'+d+'</span>').join('');
     for(let i=0;i<first;i++)h+='<span></span>';
     for(let d=1;d<=n;d++){const k=y+String(m+1).padStart(2,'0')+String(d).padStart(2,'0');const c=has[k];
@@ -410,10 +423,8 @@ function start(){
   $('login').style.display='none';$('app').style.display='block';
   let f={};try{f=JSON.parse(localStorage.getItem('ow_f')||'{}')}catch(e){}
   on=new Set(f.r||DATA.regions||['대구']);
-  {const c={};DATA.rows.forEach(r=>{const k=(r.detected_at||'').slice(0,16);if(k)c[k]=(c[k]||0)+1});
-   $('upd').innerHTML='<option value="">'+esc(DATA.updated)+' (전체 보기)</option>'+Object.keys(c).filter(k=>k>=LIST_FROM).sort().reverse().slice(0,100).map(k=>'<option value="'+esc(k)+'">'+esc(k)+' 새로 들어온 '+(c[k]||0).toLocaleString()+'건</option>').join('');
-   $('upd').addEventListener('change',draw)}
-  $('kw').value=f.kw||'';{const c={};DATA.rows.forEach(r=>{if(r.induty)c[r.induty]=(c[r.induty]||0)+1});$('ind').innerHTML='<option value="">전체 업종</option>'+Object.keys(c).sort((x,y)=>c[y]-c[x]).map(k=>'<option value="'+esc(k)+'">'+esc(k)+' ('+c[k].toLocaleString()+')</option>').join('');$('ind').value=c[f.ind]?f.ind:''}{const t=today().replace(/-/g,'');const ds=DATA.rows.map(r=>r.chng_dt).filter(d=>d&&d<=t).sort();$('since').value=ds.length?fmt(ds[ds.length-1]):today()}
+  fillMenus();$('upd').addEventListener('change',draw);
+  $('kw').value=f.kw||'';$('ind').value=f.ind||'';if($('ind').selectedIndex<0)$('ind').value='';{const t=today().replace(/-/g,'');const ds=DATA.rows.map(r=>r.chng_dt).filter(d=>d&&d<=t).sort();$('since').value=ds.length?fmt(ds[ds.length-1]):today()}
   initCal();
   if(f.op!==undefined)$('op').checked=f.op;if(f.fut!==undefined)$('fut').checked=f.fut;
   $('regions').innerHTML='';
