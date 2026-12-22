@@ -170,6 +170,7 @@ main{max-width:1500px}
 .side .row label.t{width:auto}
 .side #regions{flex-direction:row!important;flex-wrap:wrap;gap:5px}
 .side .chip{padding:5px 9px;font-size:12.5px}
+.rgh{display:flex;justify-content:space-between;align-items:center;gap:8px}.mr{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--sub);cursor:pointer;user-select:none}.mr input{width:16px;height:16px;margin:0;accent-color:var(--acc);cursor:pointer}.mr:has(input:checked){color:var(--acc2);font-weight:700}
 .side input[type=text]{min-width:0!important;width:100%}
 .side .dhint{margin:14px 0 -6px;font-size:11.5px}
 .side .dp,.side .dp>button{width:100%}
@@ -282,7 +283,7 @@ body.closed .clhd{display:block}body.closed :is(#faq,#news,#prog,.stat.sm,.full-
 <main><div class="board" id="board" hidden><h2>의견 게시판</h2><p class="lead">보낸 의견과 답변을 모아 둔 곳이에요. 제목을 누르면 내용과 답변이 보여요.<br>담당자가 직접 검토한 뒤 진행해서 시간이 꽤 걸릴 수 있고, 모든 요청이 반영되지는 않아요.</p><div class="bf" id="bf"></div><div class="bl" id="bl"></div></div>
 <div class="board" id="nboard" hidden><h2>업데이트 소식</h2><p class="lead">이 사이트에서 바뀐 점을 모아 둔 곳이에요. 제목을 누르면 내용이 보여요.</p><div class="bl news nb" id="nbl"></div></div>
 <div class="layout"><aside class="side"><div class="card"><div class="sh">조건</div>
- <div class="row"><label class="t">지역</label><div id="regions" class="row" style="margin:0"></div></div>
+ <div class="row"><div class="rgh"><label class="t">지역</label><label class="mr" title="켜면 누르는 지역이 더해지고, 다시 누르면 빠져요. PC에서는 Ctrl을 누른 채 지역을 눌러도 더해져요."><input type="checkbox" id="multi"> 여러 지역 고르기</label></div><div id="regions" class="row" style="margin:0"></div></div>
  <div class="row"><label class="t">검색</label><input type="text" id="kw" placeholder="업체명·주소·인허가번호 (쉼표로 여러 개)" style="flex:1;min-width:220px"></div>
  <div class="row"><label class="t">업종</label><select id="ind"><option value="">전체 업종</option></select></div>
  <div class="row"><label class="t"><span id="dtT">변경일</span> <span class="q" title="정부에 대표자 변경이 등록된 날이에요. 달력에서 연두색 날은 자료가 있는 날이고, 오늘은 자료가 없어도 누를 수 있어요. 고른 날 이후 변경분이 나와요. 오늘 이후 날짜는 미리 등록된 변경 예정 건이에요.">?</span></label><input type="hidden" id="since"><div class="dp"><button type="button" id="dpBtn">-</button><div class="cal" id="cal"></div></div>
@@ -393,7 +394,7 @@ body.closed .clhd{display:block}body.closed :is(#faq,#news,#prog,.stat.sm,.full-
 <section class="prog" id="prog" hidden><h3><b>⏳ 지금 진행 중 <em id="progN"></em></b><span>끝나면 이 칸은 저절로 사라져요</span><button type="button" id="progT">펼치기</button></h3><div id="progList"></div></section>
 <div class="updnote" id="updNote" hidden></div>
 <div class="pvnote" id="pvNote" hidden>기존 대표자는 자료를 받아 둔 때 기준이라 실제와 다를 수 있어요. 확실한 건 <b>변경 대표자</b>예요.</div>
-<div class="bar"><div>총 <strong id="tot">0</strong>건이 검색되었습니다</div><span class="bar-r"><label class="ps">한 번에 <select id="pgSize"><option value="10">10개</option><option value="50">50개</option><option value="100">100개</option><option value="0">전체</option></select> 보기</label><button type="button" id="btnCsv" class="csv">엑셀 받기</button></span></div>
+<div class="bar"><div>총 <strong id="tot">0</strong>건이 검색되었습니다</div><span class="bar-r"><label class="ps">한 번에 <select id="pgSize"><option value="10">10개</option><option value="50" selected>50개</option><option value="100">100개</option><option value="0">전체</option></select> 보기</label><button type="button" id="btnCsv" class="csv">엑셀 받기</button></span></div>
 <div class="scroll"><table id="tbl"><thead><tr><th>번호</th><th>인허가번호</th><th>업체명</th><th>업종</th>
 <th class="pv">기존 대표자</th><th id="thO">변경 대표자</th><th>소재지</th><th>인허가기관</th><th class="cl">허가일자</th><th>영업상태</th><th id="thD">변경일</th></tr></thead>
 <tbody id="tb"></tbody></table></div>
@@ -668,7 +669,7 @@ function draw(keep){
     if(a>0)h+=btn(0,'1')+(a>1?'<span class="muted">…</span>':'');for(let p=a;p<z;p++)h+=btn(p,p+1,false,p===PG);
     if(z<pages)h+=(z<pages-1?'<span class="muted">…</span>':'')+btn(pages-1,pages);h+=btn(PG+1,'다음 ›',PG>=pages-1)}
    $('pager').innerHTML=h}
-  try{localStorage.setItem('ow_f',JSON.stringify({r:[...on],kw:$('kw').value,ind:$('ind').value,op:$('op').checked,fut:$('fut').checked,sp:$('showPrev').checked,opv:$('onlyPrev').checked}))}catch(e){}
+  try{localStorage.setItem('ow_f',JSON.stringify({r:[...on],kw:$('kw').value,ind:$('ind').value,op:$('op').checked,fut:$('fut').checked,sp:$('showPrev').checked,opv:$('onlyPrev').checked,m:$('multi').checked,n:$('pgSize').value}))}catch(e){}
 }
 
 let CM=null;
@@ -698,10 +699,13 @@ function start(){
   $('kw').value=f.kw||'';$('ind').value=f.ind||'';if($('ind').selectedIndex<0)$('ind').value='';{const t=today().replace(/-/g,'');const ds=DATA.rows.map(r=>r.chng_dt).filter(d=>d&&d<=t).sort();$('since').value=ds.length?fmt(ds[ds.length-1]):today()}
   initCal();
   if(f.op!==undefined)$('op').checked=f.op;if(f.fut!==undefined)$('fut').checked=f.fut;
+  $('multi').checked=f.m!==undefined?f.m:on.size>1;$('multi').onchange=()=>draw(true);// 전부터 여러 지역을 골라 둔 기기는 켜진 채로
+  if(f.n!==undefined)$('pgSize').value=f.n;if($('pgSize').selectedIndex<0)$('pgSize').value='50';
   $('regions').innerHTML='';
   const all=document.createElement('span');all.className='chip';all.textContent='전국';$('regions').appendChild(all);
   const chips=DATA.region_list.map(n=>{const c=document.createElement('span');c.className='chip';c.textContent=n;$('regions').appendChild(c);
-    c.onclick=()=>{on.has(n)?on.delete(n):on.add(n);mark();draw()};return c});
+    // 보통은 누른 지역 하나로 바뀜. '여러 지역 고르기'를 켰거나 Ctrl(맥은 Cmd)을 누른 채면 더하고 뺌
+    c.onclick=e=>{if($('multi').checked||e.ctrlKey||e.metaKey)on.has(n)?on.delete(n):on.add(n);else on=new Set([n]);mark();draw()};return c});
   all.onclick=()=>{on.clear();mark();draw()};
   const mark=()=>{all.classList.toggle('on',!on.size);chips.forEach(c=>c.classList.toggle('on',on.has(c.textContent)))};mark();
   $('note').textContent='기존 대표자는 '+(DATA.regions||[]).join(', ')+' 가게 목록을 저장해 둔 다음부터 대표자가 바뀐 가게는 기존 대표자 이름까지 보여 드려요.';
