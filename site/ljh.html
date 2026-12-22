@@ -8,14 +8,14 @@
 *{box-sizing:border-box}
 body{margin:0;font-family:"Pretendard","Malgun Gothic","Apple SD Gothic Neo",system-ui,sans-serif;background:var(--bg);color:var(--ink);font-size:14px;letter-spacing:-.2px}
 header{background:#fff;border-bottom:1px solid var(--line);padding:0 20px;height:56px;display:flex;align-items:center;gap:10px}
-.brand{flex:1;font-size:20px;font-weight:800;letter-spacing:-1px;color:#57534e}.brand i{font-style:normal;color:var(--acc)}
+.brand{margin-right:auto;text-decoration:none;cursor:pointer;user-select:none;white-space:nowrap;font-size:20px;font-weight:800;letter-spacing:-1px;color:#57534e}.brand i{font-style:normal;color:var(--acc)}
 .brand small{font-size:12px;font-weight:600;letter-spacing:0;color:#fff;background:var(--acc);padding:2px 8px;border-radius:3px;margin-left:8px;vertical-align:3px}
 button{border:1px solid var(--line);background:#fff;border-radius:4px;padding:7px 12px;cursor:pointer;font:inherit;color:inherit}
 button:hover{border-color:var(--ink)}button.pri{background:var(--acc);border-color:var(--acc);color:#fff}button.pri:hover{background:var(--acc2)}
 button.csv{border-color:var(--acc);color:var(--acc);font-weight:600}button.csv:hover{background:var(--soft)}
 input,select{border:1px solid var(--line);border-radius:4px;padding:7px 9px;font:inherit;background:#fff;color:inherit}
 main{max-width:1300px;margin:auto;padding:18px 20px 40px}
-#login{min-height:100svh;display:grid;place-items:center;padding:16px}
+#login{min-height:100svh;display:grid;place-items:center;padding:16px}#login.re .box{display:none}#login.re::after{content:'새로 고치는 중…';color:var(--sub)}
 .box{background:#fff;border:1px solid #e5e7eb;border-top:4px solid var(--acc);border-radius:12px;padding:26px 24px;width:min(380px,100%)}
 .box h1{margin:0 0 4px;font-size:22px;letter-spacing:-1px;color:#57534e}.box h1 i{font-style:normal;color:var(--acc)}
 .box p{margin:0 0 16px;color:var(--sub);font-size:13px}.box form{display:flex;flex-direction:column;gap:10px}.box input{padding:11px 12px;font-size:15px}.box button{padding:11px}
@@ -91,7 +91,7 @@ td.c-ipdev{color:var(--sub);font-size:12px}
 </div></div>
 
 <div id="app">
-<header><div class="brand">모두의 <i>점빵</i><small>관리자</small></div><button id="btnOut">나가기</button></header>
+<header><a class="brand" id="brand" href="ljh.html" title="눌러서 모두 새로 고침">모두의 <i>점빵</i><small>관리자</small></a><button id="btnOut">나가기</button></header>
 <main>
 <section class="reqs"><h2>의견 게시판 <span id="rqN"></span><button type="button" id="rqRe">새로 고침</button></h2><div id="rqL"></div></section>
 <section class="reqs"><h2>업데이트 소식 <span id="nwN"></span><button type="button" id="nwRe">새로 고침</button></h2><div id="nwL"></div></section>
@@ -341,7 +341,13 @@ async function enter(pw){PW=pw;$('from').value=day(6);$('to').value=day(0);
 $('lf').addEventListener('submit',async ev=>{ev.preventDefault();$('lerr').textContent='';$('lbtn').disabled=true;
  try{await enter($('pw').value)}catch(e){$('lerr').textContent=e.message}$('lbtn').disabled=false});
 $('btnOut').onclick=()=>{try{sessionStorage.removeItem('ow_admin')}catch(e){}location.reload()};
-(async()=>{let pw='';try{pw=sessionStorage.getItem('ow_admin')||''}catch(e){}if(pw){try{await enter(pw)}catch(e){}}})();
+// 제목을 누르면 화면을 통째로 다시 열어 새로 접속한 것처럼 됨(조건·탭·기록·의견·소식 모두). 비밀번호는 이 창이 기억해 다시 묻지 않음
+$('brand').onclick=e=>{if(e.ctrlKey||e.metaKey||e.shiftKey)return;e.preventDefault();
+ if([...$('rqL').querySelectorAll('textarea')].some(t=>t.value!==t.defaultValue)&&!confirm('쓰던 답변이 있어요. 새로 고치면 지워져요. 그래도 새로 고칠까요?'))return;
+ $('kind').value=$('q').value='';// 새로 고쳐도 고른 값을 되살리는 브라우저가 있어 먼저 비움
+ try{history.scrollRestoration='manual'}catch(x){}scrollTo(0,0);location.reload()};
+(async()=>{let pw='';try{pw=sessionStorage.getItem('ow_admin')||''}catch(e){}if(!pw)return;
+ $('login').classList.add('re');try{await enter(pw)}catch(e){$('lerr').textContent=e.message}$('login').classList.remove('re')})();
 }
 </script>
 </body></html>
