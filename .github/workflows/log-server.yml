@@ -74,4 +74,4 @@ jobs:
           for K in TELEGRAM_BOT_TOKEN TELEGRAM_CHAT_ID; do
             if [ -n "${!K}" ]; then printf '%s' "${!K}" | tr -d '[:space:]' | $W secret put "$K"; fi
           done
-      # 사이트 화면은 다음 정기 갱신(30분 안쪽) 때 기록 주소를 알아서 받아 갑니다.
+      # 사이트 화면은 다음 정기 갱신(낮 30분, 밤 2시간 안쪽) 때 기록 주소를 알아서 받아 갑니다.

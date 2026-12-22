@@ -32,7 +32,7 @@ def encrypt(obj, password, gz=False):
 
 
 GB = 1024 ** 3
-GONE_RUNS = 4  # 정부 목록에서 이만큼 연속(약 2시간) 안 보이면 '취소 의심'
+GONE_RUNS = 4  # 정부 목록에서 이만큼 연속(낮 약 2시간, 밤 약 8시간) 안 보이면 '취소 의심'
 REPEAT_HOURS = 1  # 같은 내용이 계속되면 1시간마다 다시 알림
 
 

@@ -2,7 +2,7 @@ name: 대표자 변경 조회 (간편판)
 
 on:
   schedule:
-    - cron: "7,37 * * * *"   # 30분마다 (가벼운 조회, 차단 예방)
+    - cron: "7,37 * * * *"   # 예비용. 실제 주기는 맨 아래 next가 정함(낮 30분, 밤 2시간)
   workflow_dispatch:
     inputs:
       quick:
@@ -171,7 +171,7 @@ jobs:
     # '화면만 반영'으로 손으로 돌린 실행은 다음 실행을 부르지 않음 (부르면 자동 실행이 두 줄로 늘어남)
     if: ${{ !cancelled() && !inputs.quick }}
     runs-on: ubuntu-latest
-    timeout-minutes: 70
+    timeout-minutes: 150
     steps:
       - name: 쉬었다가 다음 실행 부르기
         env:
@@ -186,5 +186,14 @@ jobs:
             gh workflow run update.yml --repo "$GITHUB_REPOSITORY" --ref main -f try="$((TRY + 1))" -f fresh="$FRESH"
             exit 0
           fi
-          sleep 1080
+          # 낮에는 18분 쉬고(조회 시간까지 더해 30분 남짓), 저녁 8시~새벽 6시(한국 시간)에는 다음 짝수 시 정각까지 쉼
+          # → 밤에는 저녁 8시·10시·12시, 새벽 2시·4시·6시에 돎
+          read -r H M < <(TZ=Asia/Seoul date '+%-H %-M')
+          WAIT=1080
+          if [ "$H" -ge 20 ] || [ "$H" -lt 6 ]; then
+            N=$(( ((2 - H % 2) * 60 - M) * 60 ))
+            if [ "$N" -gt "$WAIT" ]; then WAIT=$N; fi
+          fi
+          echo "지금 ${H}시 ${M}분, $((WAIT / 60))분 쉬었다가 다음 실행"
+          sleep "$WAIT"
           gh workflow run update.yml --repo "$GITHUB_REPOSITORY" --ref main

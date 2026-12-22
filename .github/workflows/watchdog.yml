@@ -1,6 +1,6 @@
 name: 자동 갱신 멈춤 감시
 
-# 1시간마다 '대표자 변경 조회' 마지막 성공 시각을 보고, 2시간 넘게 성공이 없으면 텔레그램으로 알림.
+# 1시간마다 '대표자 변경 조회' 마지막 성공 시각을 보고, 2시간(밤에는 2시간마다 갱신하므로 3시간 20분) 넘게 성공이 없으면 텔레그램으로 알림.
 # 식품안전나라 조회는 하지 않고, 갱신 실행을 새로 부르지도 않음(부르면 자동 실행이 두 줄로 늘어남).
 on:
   schedule:
@@ -28,7 +28,9 @@ jobs:
           if [ -z "$LAST" ]; then exit 0; fi
           AGE=$(( ( $(date -u +%s) - $(date -u -d "$LAST" +%s) ) / 60 ))
           echo "마지막 성공 뒤 ${AGE}분"
-          if [ "$AGE" -gt 120 ]; then
+          H=$(TZ=Asia/Seoul date '+%-H'); LIMIT=120
+          if [ "$H" -ge 20 ] || [ "$H" -lt 6 ]; then LIMIT=200; fi
+          if [ "$AGE" -gt "$LIMIT" ]; then
             KST=$(TZ=Asia/Seoul date -d "$LAST" '+%m월 %d일 %H:%M')
             if [ "$ACTIVE" = "0" ]; then MORE="지금 도는 실행도 없어서 자동 갱신이 멈춘 것 같아요. GitHub Actions에서 '대표자 변경 조회 (간편판)'을 한 번 실행해 주세요."; else MORE="실행은 걸려 있는데 오래 걸리고 있어요."; fi
             echo "alert=자동 갱신이 ${AGE}분째 성공하지 못했어요(마지막 성공 ${KST}). ${MORE} 정부 자료는 최근 7일치만 주니 일주일 넘게 멈추면 그 사이 변경을 놓쳐요." >> "$GITHUB_OUTPUT"
