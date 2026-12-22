@@ -53,7 +53,10 @@ label.ck:has(input:checked){border-color:var(--acc);background:var(--soft);color
 .rck{display:inline-block;white-space:nowrap;margin-top:2px;padding:0 5px;border:1px solid #f59e0b;border-radius:3px;background:#fffbeb;color:#b45309;font:inherit;font-size:11px;line-height:1.5;cursor:pointer}.rck:hover,.rck[aria-expanded=true]{border-color:#b45309;background:#fef3c7}
 .rck.yt{border-color:#7c3aed;background:#f5f0ff;color:#6d28d9}.rck.yt:hover,.rck.yt[aria-expanded=true]{border-color:#6d28d9;background:#ede9fe}.rpop.y{border-color:#7c3aed}.rpop.y b{color:#6d28d9}
 .rck.hst{border-color:var(--acc);background:#fff;color:var(--acc2)}.rck.hst:hover,.rck.hst[aria-expanded=true]{border-color:var(--acc2);background:#f0fdf4}.rpop.h{border-color:var(--acc)}.rpop.h b{color:var(--acc2)}.rpop .hl{display:flex;gap:12px}.rpop small{display:block;margin-top:6px;color:#78716c;font-size:12px}
-.rpop{position:absolute;z-index:30;width:300px;max-width:calc(100vw - 24px);padding:12px 14px;border:1px solid #f59e0b;border-radius:8px;background:#fff;box-shadow:0 6px 20px rgba(0,0,0,.14);font-size:13.5px;line-height:1.65;color:#44403c;text-align:left}.rpop[hidden]{display:none}.rpop b{display:block;margin-bottom:3px;color:#92400e}
+.rpop{position:absolute;z-index:30;width:300px;max-width:calc(100vw - 24px);padding:12px 14px;border:1px solid #f59e0b;border-radius:8px;background:#fff;box-shadow:0 6px 20px rgba(0,0,0,.14);font-size:13.5px;line-height:1.65;color:#44403c;text-align:left}.rpop[hidden]{display:none}
+.rpop{padding-right:40px}.rpop .px{position:absolute;right:4px;top:4px;width:32px;height:32px;padding:0;border:0;border-radius:6px;background:none;color:var(--sub);font:inherit;font-size:20px;line-height:1;cursor:pointer}.rpop .px:hover{background:var(--soft);color:var(--ink)}
+.rpop.in{position:relative;width:auto;max-width:none;margin:6px 0 8px;box-shadow:none;background:var(--soft)}/* '?' 도움말: 칸 사이에 끼워 아래 칸을 가리지 않고 밀어냄 */
+.rpop b{display:block;margin-bottom:3px;color:#92400e}
 .updnote{margin:8px 0 4px;padding:8px 12px;border:1px solid var(--acc);border-radius:8px;background:var(--soft);font-size:13px;color:var(--ink)}.updnote button{margin-left:8px;padding:2px 10px;font-size:12px;border:1px solid var(--acc);border-radius:6px;background:#fff;color:var(--acc);cursor:pointer;font-weight:600}
 .scroll{overflow-x:auto;border-top:2px solid var(--acc);background:var(--paper)}
 table{width:100%;border-collapse:collapse;min-width:980px}
@@ -180,8 +183,8 @@ select{border:1px solid var(--line);border-radius:4px;padding:8px 10px;font:inhe
 .pager button{min-width:34px;padding:6px 9px;font-size:13px}
 .pager button.on{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}
 .pager button:disabled{opacity:.4;cursor:default}
-.qh{display:flex;align-items:center;gap:5px}.q{position:relative;flex:none;display:grid;place-items:center;width:17px;height:17px;padding:0;border-radius:50%;border:1px solid var(--line);background:#fff;font-size:11px;line-height:1;color:var(--sub);font-weight:600}.q:hover,.q[aria-expanded=true]{border-color:var(--acc);color:var(--acc2);background:var(--soft)}
-.q:after{content:"";position:absolute;inset:-16px -12px -8px}/* 보이는 크기는 그대로, 누르는 자리만 40px 넘게 */
+.qh{display:flex;align-items:center;gap:5px}.q{position:relative;flex:none;display:grid;place-items:center;width:24px;height:24px;padding:0;border-radius:50%;border:1px solid var(--line);background:#fff;font-size:14px;line-height:1;color:var(--sub);font-weight:600}.q:hover,.q[aria-expanded=true]{border-color:var(--acc);color:var(--acc2);background:var(--soft)}
+.q:after{content:"";position:absolute;inset:-10px -10px -6px}/* 누르는 자리는 40px 넘게 */
 .side .row label.t{font-weight:700}
 .nav button[hidden],.cbtn[hidden],.ask[hidden],.board[hidden],.layout[hidden]{display:none}
 header .brand{flex:none}header .spin{white-space:nowrap}header #btnOut{white-space:nowrap;border:0;padding:8px 0 8px 12px;color:var(--sub)}header #btnOut:hover{color:var(--ink)}
@@ -536,7 +539,7 @@ async function pull(){
 function keepPlace(f){
   const rows=()=>[...$('tb').rows],top=r=>r.getBoundingClientRect().top,no=r=>r.cells[1]?r.cells[1].textContent:'';
   const r=$('tb').getBoundingClientRect().top<0&&rows().find(x=>top(x)>=0),k=r&&no(r),y=r&&top(r);
-  f();document.querySelector('.rpop').hidden=true;
+  f();if(!document.querySelector('.rpop.in'))POPX();
   const n=k&&rows().find(x=>no(x)===k);if(n)scrollBy(0,top(n)-y);
 }
 // 자동 새로 고침: 고른 간격마다 자료가 올라온 시각만 물어보고(내용은 안 받음), 더 새것일 때만 자료를 받음. 화면을 안 볼 때는 쉼(알림을 켰으면 계속 봄)
@@ -655,7 +658,7 @@ function chips(){
 }
 $('kwX').onclick=()=>{$('kw').value='';draw();$('kw').focus()};
 $('fc').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.i)return FC[b.dataset.i][1]();resetConds()};
-let MARK=()=>{},PG=0;
+let MARK=()=>{},POPX=()=>{},PG=0;
 function draw(keep){
   if(keep!==true)PG=0;
   fillInd();const rows=filtered();
@@ -758,20 +761,23 @@ function resetConds(){ // 지금 메뉴는 그대로 두고 조건만 처음 로
 $('brand').onclick=async e=>{e.preventDefault();LOG('refresh','제목 눌러 처음 화면으로');if(!PW)return refresh();
   showView('list');resetConds();const d=firstDay();await refresh();
   if(!CL&&$('since').value===d&&firstDay()!==d)setSince(firstDay())};// 새 자료에 더 최근 날이 들어왔으면 그날로
-// 표의 '12/26까지 이름 확인'·'12/30 새 사장 예정'을 누르면 바로 아래에 뜻을 보여 줌(다시 누르거나 아무 곳이나 누르면 닫힘)
+// 표의 '12/26까지 이름 확인'·'12/30 새 사장 예정'을 누르면 바로 아래에 뜻을 보여 줌(×나 아무 곳이나 누르면 닫힘). '?' 도움말은 칸 사이에 끼워 보여 주고 ×나 '?'를 다시 눌러야 닫힘
 {const pop=document.createElement('div');pop.className='rpop';pop.hidden=true;pop.setAttribute('role','status');let cur=null;
  // 명부를 받아 둔 때가 변경보다 늦을 수 있어 전 이름과 비교하는 말은 하지 않음
  const RCK='<b>지금 식품안전나라에 나오는 현재 사장 이름이에요.</b>새 사장 이름으로 이미 바뀐 건지는 아직 확실하지 않아요. 혹시 이름이 바뀌는지 4일 동안 3번 더 확인하고, 끝나면 이 표시는 사라져요.';
  document.body.append(pop);
- const close=()=>{pop.hidden=true;if(cur)cur.setAttribute('aria-expanded','false');cur=null};
- document.addEventListener('click',e=>{const b=e.target.closest('.rck,.q');if(!b){close();return}
-  const again=b===cur;close();if(again)return;cur=b;b.setAttribute('aria-expanded','true');
+ const close=()=>{pop.hidden=true;if(cur)cur.setAttribute('aria-expanded','false');cur=null};POPX=close;
+ const isIn=()=>pop.classList.contains('in');
+ document.addEventListener('click',e=>{const b=e.target.closest('.rck,.q');if(!b){if(e.target.closest('.px')){const c=cur;close();if(c)c.focus()}else if(!isIn())close();return}
+  const again=b===cur&&!pop.hidden;close();if(again)return;cur=b;b.setAttribute('aria-expanded','true');
   const qh=b.dataset.h,hs=b.dataset.l&&hist({lcns_no:b.dataset.l});const yd=b.dataset.d;pop.classList.toggle('h',!!hs||!!qh);pop.classList.toggle('y',!!yd);
-  pop.innerHTML=qh?esc(qh):hs?'<b>대표자 변경 이력</b>'+hs.map(r=>'<div class="hl"><span>'+fmt(r.chng_dt)+((r.chng_dt||'')>today().replace(/-/g,'')?' 예정':'')+'</span><span>'+esc(hname(r))+'</span></div>').join('')+'<small>이름은 변경을 확인했을 때 본 이름이에요. 짧은 사이에 두 번 바뀌면 둘 다 최근 이름으로 나올 수 있어요.</small>':yd?'<b>'+(+yd.slice(5,7))+'월 '+(+yd.slice(8))+'일부터 대표자가 바뀔 예정이에요.</b>그날 전엔 이름이 아직 옛 사장님일 수 있어요. 그날이 지나면 다시 확인해요.':RCK;pop.hidden=false;
+  pop.innerHTML=qh?esc(qh):hs?'<b>대표자 변경 이력</b>'+hs.map(r=>'<div class="hl"><span>'+fmt(r.chng_dt)+((r.chng_dt||'')>today().replace(/-/g,'')?' 예정':'')+'</span><span>'+esc(hname(r))+'</span></div>').join('')+'<small>이름은 변경을 확인했을 때 본 이름이에요. 짧은 사이에 두 번 바뀌면 둘 다 최근 이름으로 나올 수 있어요.</small>':yd?'<b>'+(+yd.slice(5,7))+'월 '+(+yd.slice(8))+'일부터 대표자가 바뀔 예정이에요.</b>그날 전엔 이름이 아직 옛 사장님일 수 있어요. 그날이 지나면 다시 확인해요.':RCK;
+  pop.insertAdjacentHTML('beforeend','<button type="button" class="px" title="닫기" aria-label="닫기">×</button>');pop.hidden=false;pop.classList.toggle('in',!!qh);
+  if(qh){pop.style.left=pop.style.top='';b.closest('.qh').after(pop);return}document.body.append(pop);
   const q=b.getBoundingClientRect(),w=document.documentElement.clientWidth,h=pop.offsetHeight,ct=(b.closest('td')||b).getBoundingClientRect().top+4,up=q.bottom+6+h>innerHeight&&ct-h>0; // 위로 뜰 때는 이름을 가리지 않게 칸 위에
   pop.style.left=scrollX+Math.max(12,Math.min(q.left+q.width/2-pop.offsetWidth/2,w-pop.offsetWidth-12))+'px';
   pop.style.top=scrollY+(up?ct-h:q.bottom+6)+'px'});
- document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});document.querySelector('.scroll').addEventListener('scroll',close);addEventListener('resize',close)}
+ document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});document.querySelector('.scroll').addEventListener('scroll',()=>{if(!isIn())close()});addEventListener('resize',()=>{if(!isIn())close()})}
 // 업데이트 소식: 위쪽 '업데이트 소식' 메뉴를 누르면 창으로. 글은 위 <details>에만 추가하면 됨
 // 최근 글 3개 중 이 기기에서 안 본 글엔 NEW(펼쳐 본 글만, 창을 닫으면 모두 사라짐)
 // 관리자 페이지에서 삭제한 글은 기록 서버(/news)가 알려 주면 뺌. 지난번 목록을 기억해 두었다가 먼저 적용
@@ -848,7 +854,7 @@ function reqDraw(){
     (u?(EDT&&EDT.id===x.id?'<form class="edf"><textarea maxlength="1000" aria-label="의견 고치기">\n'+esc(EDT.text)+'</textarea><div class="own"><button class="pri">고친 내용 저장</button><button type="button" data-o="no">취소</button><div class="err" role="alert"></div></div></form>':'<p>'+esc(u.body)+'</p>')+(x.files?'<span class="fcnt">첨부 파일 '+(+x.files)+'개 (담당자만 볼 수 있어요)</span>':'')+(r.reply?'<div class="rep"><b>답변 · '+esc((r.reply_ts||'').slice(5,16).replace('-','.'))+'</b><p>'+esc(r.reply)+'</p></div>':'<span class="muted">아직 답변이 없어요. 담당자가 직접 검토한 뒤 답변해서 시간이 꽤 걸릴 수 있어요.</span>')+ownBox(x,r)
       :'<form class="pvf"><label>보낼 때 정한 비밀번호 <input type="password" maxlength="30" autocomplete="off"></label><button class="pri">열기</button><div class="err" role="alert"></div></form>')+'</div></details>'}).join('')||
     '<div class="emp">아직 의견이 없어요.<br>오른쪽 아래 의견 버튼으로 보내 주세요.</div>'}
-function showView(k){$('board').hidden=k!=='board';document.querySelector('.layout').hidden=k!=='list'&&k!=='closed';if(k==='closed'||k==='list')setClosed(k==='closed');
+function showView(k){POPX();$('board').hidden=k!=='board';document.querySelector('.layout').hidden=k!=='list'&&k!=='closed';if(k==='closed'||k==='list')setClosed(k==='closed');
   [['btnList','list'],['btnClosed','closed'],['btnBoard','board']].forEach(([b,x])=>$(b).classList.toggle('on',x===k));scrollTo(0,0)}
 function showBoard(v){showView(v?'board':'list');
   if(v){if(!RQ.length)$('bl').innerHTML='<div class="emp">불러오는 중…</div>';rqMark(true);reqLoad()}}
