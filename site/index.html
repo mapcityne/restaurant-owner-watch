@@ -733,7 +733,7 @@ $('newPgBtn').onclick=()=>location.reload();
 $('brand').onclick=e=>{e.preventDefault();LOG('refresh','제목 눌러 새로 고침');refresh()};
 // 표의 '다시 확인 중'을 누르면 바로 아래에 뜻을 보여 줌(다시 누르거나 아무 곳이나 누르면 닫힘)
 {const pop=document.createElement('div');pop.className='rpop';pop.hidden=true;pop.setAttribute('role','status');let cur=null;
- const RCK='<b>다시 확인 중이란?</b>정부 사이트에는 새 대표자 이름이 늦게 올라올 때가 있어요. 그래서 지금 보이는 이름이 <u>아직 옛 대표자</u>일 수 있어요. 4일 동안 3번까지 다시 확인하고, 이름이 바뀌면 저절로 고쳐요.';
+ const RCK='<b>지금 식품안전나라에 나오는 현재 사장 이름이에요.</b>다만 정부 사이트에 새 이름이 늦게 올라오는 가게도 있어서, 혹시 바뀌는지 4일 동안 3번 더 확인해요. 이름이 바뀌면 저절로 고치고, 확인이 끝나면 이 표시는 사라져요.';
  document.body.append(pop);
  const close=()=>{pop.hidden=true;if(cur)cur.setAttribute('aria-expanded','false');cur=null};
  document.addEventListener('click',e=>{const b=e.target.closest('.rck');if(!b){close();return}
