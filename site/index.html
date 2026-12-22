@@ -264,7 +264,7 @@ body.closed .clhd{display:block}body.closed :is(.hb .fbar,.stat.sm,.full-only,.q
 
 <div class="nwp" id="nwP" hidden><div class="nwc" id="nwC" role="dialog" aria-modal="true" aria-labelledby="nwT" tabindex="-1"><div class="nwh"><div><h2 id="nwT"></h2><p id="nwM"></p></div><button type="button" id="nwX" aria-label="창 닫기" title="닫기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div class="nws" id="nwS"></div></div></div>
 <div id="app">
-<header><a class="brand" id="brand" title="눌러서 새로 고침"><b>모두의 <i>점빵</i></b><small>음식점 대표자 변경 조회</small><span class="ed" id="ed" hidden></span><span class="spin">새로 고치는 중…</span></a>
+<header><a class="brand" id="brand" title="눌러서 처음 화면으로"><b>모두의 <i>점빵</i></b><small>음식점 대표자 변경 조회</small><span class="ed" id="ed" hidden></span><span class="spin">새로 고치는 중…</span></a>
 <nav class="nav"><button type="button" id="btnList" class="on">대표자 변경</button><button type="button" id="btnClosed">폐업 가게</button><button type="button" id="btnBoard" hidden>의견 게시판<span class="nnew" id="rqNew" hidden>NEW</span></button><button type="button" id="btnNews" aria-haspopup="dialog">업데이트 소식<span class="nnew" id="newsN" hidden>NEW</span></button></nav><div class="hb"><button type="button" class="fbar" id="faqB" aria-haspopup="dialog">자료 안내</button><button type="button" class="fbar pg" id="prog" aria-haspopup="dialog" hidden>⏳ <span class="pw">지금 진행 중 </span><span id="progN"></span></button></div><button id="btnOut">나가기</button></header>
 <main><div class="board" id="board" hidden><h2>의견 게시판</h2><p class="lead">보낸 의견과 답변을 모아 둔 곳이에요. 제목을 누르면 내용과 답변이 보여요.<br>담당자가 직접 검토한 뒤 진행해서 시간이 꽤 걸릴 수 있고, 모든 요청이 반영되지는 않아요.</p><div class="bf" id="bf"></div><div class="bl" id="bl"></div></div>
 <div class="fsrc" id="nboard"><div class="bl news nb" id="nbl"></div></div>
@@ -749,7 +749,13 @@ $('lf').addEventListener('submit',async ev=>{
   $('lbtn').disabled=false;
 });
 $('newPgBtn').onclick=()=>location.reload();
-$('brand').onclick=e=>{e.preventDefault();LOG('refresh','제목 눌러 새로 고침');refresh()};
+// 제목을 누르면 처음 들어왔을 때의 메뉴(대표자 변경)와 조건으로 돌아가고 새 자료도 받음. 한 번에 보는 개수와 설정(자동 새로 고침·알림)은 그대로
+function goHome(){
+  showView('list');on.clear();MARK();$('kw').value=$('ind').value=$('upd').value='';
+  ['fut','showPrev','onlyPrev','multi'].forEach(id=>{$(id).checked=$(id).defaultChecked});setSince(firstDay())}
+$('brand').onclick=async e=>{e.preventDefault();LOG('refresh','제목 눌러 처음 화면으로');if(!PW)return refresh();
+  goHome();const d=firstDay();await refresh();
+  if(!CL&&$('since').value===d&&firstDay()!==d)setSince(firstDay())};// 새 자료에 더 최근 날이 들어왔으면 그날로
 // 표의 '12/26까지 이름 확인'·'12/30 새 사장 예정'을 누르면 바로 아래에 뜻을 보여 줌(다시 누르거나 아무 곳이나 누르면 닫힘)
 {const pop=document.createElement('div');pop.className='rpop';pop.hidden=true;pop.setAttribute('role','status');let cur=null;
  const RCK0='<b>지금 식품안전나라에 나오는 현재 사장 이름이에요.</b>',RCK={ // 가게마다 다시 확인하는 까닭만 보여 줌
