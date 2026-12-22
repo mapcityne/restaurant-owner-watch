@@ -27,7 +27,7 @@ main{padding:20px 24px 40px;max-width:1400px;margin:auto}
 .stat span{color:var(--sub);font-size:13px}
 .stat b{font-size:30px;font-weight:800;letter-spacing:-1px;color:var(--acc)}
 .stat.sm b{font-size:14px;font-weight:600;color:var(--ink);letter-spacing:0}
-.stat.sm{margin-left:auto;display:block}.ur{display:flex;align-items:center;gap:8px}.cyn{margin:5px 0 0;text-align:right;font-size:12px;color:var(--sub)}.upd{font:inherit;font-size:14px;font-weight:700;color:var(--ink);border:1px solid var(--line);border-radius:4px;padding:5px 8px;background:#fff;max-width:100%}.ur>span{white-space:nowrap}.au{flex-wrap:wrap;gap:6px 14px;justify-content:flex-end;margin-top:7px;font-size:13px;color:var(--sub)}.au label{display:flex;align-items:center;gap:8px;white-space:nowrap}.au select{width:auto;padding:4px 8px;font-size:13px;font-weight:700;color:var(--ink)}.au select.on{border-color:var(--acc);background:var(--soft);color:var(--acc2)}.stats{align-items:center}.stats .info{margin:0}
+.stat.sm{margin-left:auto;display:block}.ur{display:flex;align-items:center;gap:8px}.cyn{margin:5px 0 0;text-align:right;font-size:12px;color:var(--sub)}.upd{font:inherit;font-size:14px;font-weight:700;color:var(--ink);border:1px solid var(--line);border-radius:4px;padding:5px 8px;background:#fff;max-width:100%}.ur>span{white-space:nowrap}.au{flex-wrap:wrap;gap:6px 14px;justify-content:flex-end;margin-top:7px;font-size:13px;color:var(--sub)}.au label{display:flex;align-items:center;gap:8px;white-space:nowrap}.au select{width:auto;padding:4px 8px;font-size:13px;font-weight:700;color:var(--ink)}.acu{display:flex;align-items:center;gap:6px;white-space:nowrap}.acu[hidden]{display:none}.au input{width:64px;padding:4px 8px;font:inherit;font-size:13px;font-weight:700;color:var(--ink);border:1px solid var(--acc);border-radius:4px;background:#fff}.au select.on{border-color:var(--acc);background:var(--soft);color:var(--acc2)}.stats{align-items:center}.stats .info{margin:0}
 .card{background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:14px 18px;margin-bottom:16px}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:7px 0}
 .row label.t{width:64px;color:var(--sub);font-size:13px;font-weight:600}
@@ -297,7 +297,7 @@ body.closed .clhd{display:block}body.closed :is(#faq,#news,#prog,.stat.sm,.full-
  <b id="sCount" hidden>-</b>
  <div class="info" id="info"></div>
  <div class="stat sm"><div class="ur"><span>마지막 갱신</span><select id="upd" class="upd" title="갱신 시각을 고르면 그때 새로 들어온 가게만 보여요"></select><span class="muted" id="sCyc"></span></div><p class="cyn">저녁 8시~새벽 6시는 2시간마다 받아서, 밤에 들어온 가게는 최대 2시간쯤 늦게 보여요.</p>
-  <div class="ur au"><span id="auS"></span><label title="고른 간격마다 새 자료가 있는지 보고, 있으면 화면을 저절로 바꿔요">자동 새로 고침 <select id="auto"><option value="0">끄기</option><option value="5">5초마다</option><option value="10">10초마다</option></select></label><label title="고른 지역에 새 가게가 들어오면 알려 줘요. 사이트를 켜 둔 동안만 돼요">새 가게 알림 <select id="bell"><option value="0">끄기</option><option value="1">소리와 알림 창</option><option value="2">알림 창만</option></select></label></div></div>
+  <div class="ur au"><span id="auS"></span><label title="고른 간격마다 새 자료가 있는지 보고, 있으면 화면을 저절로 바꿔요">자동 새로 고침 <select id="auto"><option value="0">끄기</option><option value="5">5초마다</option><option value="10">10초마다</option><option value="60">1분마다</option><option value="180">3분마다</option><option value="300">5분마다</option><option value="600">10분마다</option><option value="1200">20분마다</option><option value="1800">30분마다</option><option value="3600">1시간마다</option><option value="c">직접 설정</option></select></label><span class="acu" id="acu" hidden><input type="number" id="acN" min="1" step="1" inputmode="numeric" aria-label="새로 고침 간격 숫자"><select id="acU" aria-label="단위"><option value="1">초</option><option value="60">분</option><option value="3600">시간</option></select>마다</span><label title="고른 지역에 새 가게가 들어오면 알려 줘요. 사이트를 켜 둔 동안만 돼요">새 가게 알림 <select id="bell"><option value="0">끄기</option><option value="1">소리와 알림 창</option><option value="2">알림 창만</option></select></label></div></div>
 </div>
 <section class="faq" id="faq"><h2>자료 안내<button type="button" id="faqClose">펼치기</button></h2>
 <div class="qs"><details><summary>아래 목록은 무엇인가요?</summary><p><b>인허가번호는 그대로인데 대표자(사장님)가 바뀐 음식점</b>만 모은 목록이에요. 가게를 넘겨받는 영업자 지위승계가 여기에 해당해요. 새로 문을 연 가게는 들어가지 않아요. 정부 자료는 최근 7일 것까지 받을 수 있고, 받은 건 계속 쌓여요.</p></details>
@@ -311,7 +311,11 @@ body.closed .clhd{display:block}body.closed :is(#faq,#news,#prog,.stat.sm,.full-
 <!-- 지운 번호(다시 쓰지 말 것): 20261222-29 -->
 <!-- 업데이트 소식: 고칠 때마다 새 <details data-id="YYYYMMDD-번호">를 맨 위에 따로 추가(같은 날도 따로) -->
 <section class="faq news open" id="news"><h2><span>업데이트 소식 <span class="nnew" hidden>NEW</span></span><button type="button" id="newsClose">접기</button></h2>
-<div class="nl"><details data-id="20261222-30"><summary><span class="nd">12.22</span><span class="nt">자동 새로 고침과 새 가게 알림이 생겼어요</span><span class="nnew" hidden>NEW</span></summary>
+<div class="nl"><details data-id="20261222-31"><summary><span class="nd">12.22</span><span class="nt">자동 새로 고침 시간을 더 다양하게 고를 수 있어요</span><span class="nnew" hidden>NEW</span></summary>
+<ul><li><b>1분·3분·5분·10분·20분·30분·1시간</b>이 새로 생겼어요. 5초와 10초도 그대로 있어요.</li>
+<li><b>직접 설정</b>을 고르면 원하는 시간을 숫자로 넣을 수 있어요(5초~24시간).</li></ul>
+<div class="ncaut"><b>⚠ 주의</b><ul><li><b>새 가게 알림</b>도 고른 시간마다 확인해요. 1시간으로 두면 알림이 최대 1시간 늦을 수 있어요.</li></ul></div></details>
+<details data-id="20261222-30"><summary><span class="nd">12.22</span><span class="nt">자동 새로 고침과 새 가게 알림이 생겼어요</span><span class="nnew" hidden>NEW</span></summary>
 <ul><li>'마지막 갱신' 아래 <b>자동 새로 고침</b>에서 5초나 10초를 고르면, 새 자료가 올라왔을 때 화면이 저절로 바뀌어요.</li>
 <li><b>새 가게 알림</b>을 켜면, 고른 지역에 새 가게가 들어올 때 소리와 알림 창으로 알려 줘요.</li></ul>
 <div class="ncaut"><b>⚠ 주의</b><ul><li>알림은 <b>사이트를 켜 둔 동안</b>에만 와요.</li></ul></div></details>
@@ -523,19 +527,27 @@ function keepPlace(f){
 }
 // 자동 새로 고침: 고른 간격마다 자료가 올라온 시각만 물어보고(내용은 안 받음), 더 새것일 때만 자료를 받음. 화면을 안 볼 때는 쉼(알림을 켰으면 계속 봄)
 let AT=null,ABUSY=false;
-function autoNext(){clearTimeout(AT);const n=+$('auto').value;if(n&&PW)AT=setTimeout(autoTick,n*1000)}
+// 고른 간격(초). 직접 설정은 5초~24시간
+const autoSec=()=>$('auto').value==='c'?Math.min(86400,Math.max(5,Math.round((+$('acN').value||0)*$('acU').value))):+$('auto').value;
+function autoPut(n){// 초 → 메뉴. 목록에 없는 값이면 직접 설정 칸에
+  $('auto').value=String(n);if($('auto').selectedIndex>=0)return;
+  $('auto').value='c';const u=n%3600===0?3600:n%60===0?60:1;$('acU').value=u;$('acN').value=n/u}
+function autoNext(){clearTimeout(AT);const n=autoSec();if(n&&PW)AT=setTimeout(autoTick,n*1000)}
 async function autoTick(){
   clearTimeout(AT);
-  if(ABUSY||!PW||!+$('auto').value||(document.visibilityState!=='visible'&&$('bell').value==='0'))return;
+  if(ABUSY||!PW||!autoSec()||(document.visibilityState!=='visible'&&$('bell').value==='0'))return;
   ABUSY=true;let m;
   try{const r=await fetch('data.enc.json',{method:'HEAD',cache:'no-store'});if(!r.ok)throw new Error();
     m=upAt(r)>LM&&await pull()?'새 자료로 바꿨어요':'새 자료 없음'}catch(e){m='연결이 안 돼요. 다시 해 볼게요'}
-  ABUSY=false;if(+$('auto').value)$('auS').textContent=new Date().toLocaleTimeString('ko-KR',{hour12:false})+' 확인 · '+m;
+  ABUSY=false;if(autoSec())$('auS').textContent=new Date().toLocaleTimeString('ko-KR',{hour12:false})+' 확인 · '+m;
   autoNext();
 }
-function autoSet(){const v=$('auto').value;$('auto').classList.toggle('on',v!=='0');$('auS').textContent='';
+function autoSet(){const c=$('auto').value==='c';$('acu').hidden=!c;
+  if(c){if(!$('acN').value){$('acN').value=2;$('acU').value=60}const n=autoSec();if(n!==$('acN').value*$('acU').value){const u=n===86400?3600:1;$('acU').value=u;$('acN').value=n/u}}
+  const v=autoSec();$('auto').classList.toggle('on',v>0);$('auS').textContent='';
   try{localStorage.setItem('ow_auto',v)}catch(e){}
-  if(+v)autoTick();else{clearTimeout(AT);$('bell').value='0';bellSet()}}
+  if(v)autoTick();else{clearTimeout(AT);$('bell').value='0';bellSet()}}
+$('acN').onchange=$('acU').onchange=autoSet;
 // 새 가게 알림: 자동 새로 고침이 찾은 새 가게를 화면 안 알림 창(+소리)으로, 다른 창을 보고 있으면 컴퓨터 알림으로도 알려 줌
 let AC=null,NEWS=[];const TITLE=document.title;
 function ding(){try{AC=AC||new AudioContext();AC.resume();
@@ -546,7 +558,7 @@ function bellSet(){const v=$('bell').value;$('bell').classList.toggle('on',v!=='
 document.addEventListener('pointerdown',()=>{if($('bell').value==='1'){try{AC=AC||new AudioContext();AC.resume()}catch(e){}}});
 $('bell').onchange=()=>{const v=$('bell').value;bellSet();if(v==='0')return;
   if(v==='1')ding();if(window.Notification&&Notification.permission==='default')Notification.requestPermission();
-  if($('auto').value==='0'){$('auto').value='10';autoSet()}};
+  if($('auto').value==='0'){autoPut(10);autoSet()}};
 function ring(rows){
   if($('bell').value==='0')return;const t=today().replace(/-/g,'');
   rows=oneRow(rows.filter(r=>!r.gone&&!r.closed_dt&&(!on.size||on.has(r.region))&&($('fut').checked||(r.chng_dt||'')<=t)));if(!rows.length)return;
@@ -664,7 +676,7 @@ function start(){
   if(DATA.edition){MODE='full';document.querySelector('.modes').style.display='none';
     if(DATA.edition==='simple')$('note').textContent='기존 대표자 이름은 이 프로그램이 전에 확인해 둔 가게만 보여요(처음엔 대부분 비어 있고 점점 채워져요).'}
   reqStart();
-  try{$('auto').value=localStorage.getItem('ow_auto')||'0'}catch(e){}if($('auto').selectedIndex<0)$('auto').value='0';
+  {let n=0;try{n=+localStorage.getItem('ow_auto')||0}catch(e){}autoPut(n)}
   try{$('bell').value=localStorage.getItem('ow_bell')||'0'}catch(e){}if($('bell').selectedIndex<0)$('bell').value='0';bellSet();
   $('auto').onchange=autoSet;
   setMode(MODE);$('mSimple').onclick=()=>setMode('simple',draw);$('mFull').onclick=()=>setMode('full',draw);
