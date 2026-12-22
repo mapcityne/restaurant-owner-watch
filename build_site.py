@@ -109,6 +109,15 @@ def md(t):
     return "%d/%d" % (t.month, t.day) if t else ""
 
 
+def recheck_end(r):
+    """다시 확인이 끝날 때(예상). 처음 확인 20시간 뒤, 그 1일 뒤, 그 2일 뒤까지 3번이고 변경일이 7일 지나면 그만 봄(owner_watch.py run_poll)."""
+    p = lambda v: dt.datetime.strptime(v, "%Y-%m-%d %H:%M:%S") if v else dt.datetime.now()
+    n = r.get("recheck_n") or 0
+    end = p(r.get("checked_at")) + dt.timedelta(hours=92) if n == 0 else (
+        p(r.get("rechecked_at")) + dt.timedelta(hours=72 if n == 1 else 48))
+    return min(end, dt.datetime.strptime(r["chng_dt"], "%Y%m%d") + dt.timedelta(days=7, hours=23))
+
+
 def progress_items(rows):
     """화면 '지금 진행 중' 칸: 진행 중인 일만 담고, 끝나면 빠져서 칸이 저절로 사라짐."""
     out = []
@@ -133,14 +142,11 @@ def progress_items(rows):
                         format(fs.get("saved", 0), ","), min(fs.get("i", 0) + 1, n), n),
                     "eta": md(eta)})
     # 변경 대표자 다시 확인(옛 사장 이름이 남았을 수 있는 건)
-    p = lambda v: dt.datetime.strptime(v, "%Y-%m-%d %H:%M:%S") if v else now
     left, last = 0, None
     for r in rows:
         if r.get("rck"):
             left += 1
-            n = r.get("_n") or 0
-            end = (p(r.get("checked_at")) + dt.timedelta(hours=92)) if n == 0 else (
-                p(r.get("rechecked_at")) + dt.timedelta(hours=72 if n == 1 else 48))
+            end = recheck_end(r)
             last = max(last, end) if last else end
     if left:
         out.append({"t": "변경 대표자 다시 확인 중", "n": left,
@@ -242,7 +248,8 @@ def main():
         if (r.get("checked_at") and r.get("owner_now") and n < ow.RECHECK_MAX and (r.get("chng_dt") or "") >= old_d
                 and (not r.get("owner_prev") or ow.norm_owner(r["owner_prev"]) == ow.norm_owner(r["owner_now"]))):
             o["rck"] = 1
-            r["rck"], r["_n"] = 1, n
+            o["rck_end"] = recheck_end(r).strftime("%Y%m%d")  # 이름표에 보일 끝나는 날(예상)
+            r["rck"] = 1
         # 정부 변경 목록에서 여러 번 연속 사라짐 → 취소·정정 의심
         if (r.get("missing_n") or 0) >= GONE_RUNS:
             o["gone"] = 1
