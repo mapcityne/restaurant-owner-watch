@@ -250,7 +250,7 @@ header{padding:10px 14px 0;row-gap:4px}header .brand{flex:1 1 0;min-width:0;flex
 </div>
 <div class="login"><div class="brand"><b><em class="pre">못다 이룬</em>모두의 <i>점빵</i></b></div>
 <form id="lf"><input type="password" id="pw" placeholder="비밀번호" autocomplete="current-password" autofocus><button class="pri" id="lbtn">들어가기</button>
-<label class="rm"><input type="checkbox" id="remember"> 이 기기에서 기억하기</label><div id="lerr" class="err"></div><div id="lnote" class="lnote" hidden>보안을 위해 접속 기록(IP·접속 시각·이용 내용)을 6개월 동안 보관해요.</div></form></div>
+<label class="rm"><input type="checkbox" id="remember"> 이 기기에서 기억하기</label><div id="lerr" class="err"></div><div id="lnote" class="lnote" hidden>보안을 위해 접속 기록(IP·접속 시각·이용 내용·기기 정보)을 6개월 동안 보관해요.</div></form></div>
 <div class="foot"><span>모두의 점빵 · 음식점 대표자 변경 조회</span><span>자료 출처: 식품의약품안전처 식품안전나라 공공데이터(OpenAPI)</span></div>
 </div>
 
@@ -289,7 +289,11 @@ header{padding:10px 14px 0;row-gap:4px}header .brand{flex:1 1 0;min-width:0;flex
 </section>
 <!-- 업데이트 소식: 고칠 때마다 새 <details data-id="YYYYMMDD-번호">를 맨 위에 따로 추가(같은 날도 따로) -->
 <section class="faq news open" id="news"><h2><span>업데이트 소식 <span class="nnew" hidden>NEW</span></span><button type="button" id="newsClose">접기</button></h2>
-<div class="nl"><details data-id="20261222-19"><summary><span class="nd">12.22</span><span class="nt">의견에 사진과 문서를 붙일 수 있어요</span><span class="nnew" hidden>NEW</span></summary>
+<div class="nl"><details data-id="20261222-20"><summary><span class="nd">12.22</span><span class="nt">접속 기록에 기기 정보가 함께 남아요</span><span class="nnew" hidden>NEW</span></summary>
+<ul><li>IP는 자주 바뀌어서, 같은 기기인지 알아볼 수 있게 <b>기기 번호</b>와 <b>기기 정보</b>(운영체제·브라우저·기종·화면 크기)를 접속 기록에 함께 남겨요.</li>
+<li>기기 번호는 이 사이트가 브라우저에 저장해 두는 <b>무작위 번호</b>예요. 전화번호나 이름은 들어 있지 않아요.</li></ul>
+<div class="ncaut"><b>⚠ 주의</b><ul><li>보안을 위한 기록이라 <b>담당자만</b> 볼 수 있고 6개월 뒤 지워져요.</li></ul></div></details>
+<details data-id="20261222-19"><summary><span class="nd">12.22</span><span class="nt">의견에 사진과 문서를 붙일 수 있어요</span><span class="nnew" hidden>NEW</span></summary>
 <ul><li>의견 보내기에서 <b>사진·문서 첨부</b>를 누르면 돼요. PC에서는 캡처를 <b>Ctrl+V</b>로 붙여 넣어도 돼요.</li>
 <li>png, jpg, webp, pdf, docx, xlsx, pptx, hwp, hwpx를 <b>3개까지, 하나에 5MB까지</b> 올릴 수 있어요.</li></ul>
 <div class="ncaut"><b>⚠ 주의</b><ul><li>붙인 파일은 <b>담당자만</b> 볼 수 있고 6개월 뒤 지워져요.</li><li>실행 파일(exe 등)과 매크로가 든 문서는 올릴 수 없어요. 주민등록증 같은 <b>개인정보</b>는 올리지 마세요.</li></ul></div></details>
@@ -346,8 +350,13 @@ window.LOG=(()=>{const U=window.LOG_URL;if(!U)return()=>{};
  const rid=()=>Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-4);
  let did='',sid='';try{did=localStorage.getItem('ow_did')||'';if(!did){did=rid();localStorage.setItem('ow_did',did)}}catch(e){}
  try{sid=sessionStorage.getItem('ow_sid')||'';if(!sid){sid=rid();sessionStorage.setItem('ow_sid',sid)}}catch(e){}
- let q=[],t=null;
- const flush=()=>{clearTimeout(t);t=null;if(!q.length)return;const b=JSON.stringify({did,sid,page:'main',items:q.splice(0,20)});
+ // 기기 정보: 운영체제·기종·화면 크기만. 열 때 한 번 보냄
+ const ua=navigator.userAgent,ud=navigator.userAgentData,m=(r)=>(ua.match(r)||['',''])[1].replace(/_/g,'.');
+ let dev={os:/iPhone/.test(ua)?'아이폰':/iPad/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1)?'아이패드':/Android/.test(ua)?'안드로이드 '+m(/Android ([\d.]+)/):/Windows/.test(ua)?'윈도우':/Macintosh/.test(ua)?'맥':'',model:'',scr:screen.width+'×'+screen.height};
+ if(ud&&ud.getHighEntropyValues)ud.getHighEntropyValues(['platformVersion','model']).then(h=>{const v=parseInt(h.platformVersion)||0;
+  if(h.platform==='Windows'&&v)dev={...dev,os:v>=13?'윈도우 11':'윈도우 10'};else if(h.platform==='Android'&&v)dev={...dev,os:'안드로이드 '+v,model:h.model||''};sent=null}).catch(()=>{});
+ let q=[],t=null,sent=null;
+ const flush=()=>{clearTimeout(t);t=null;if(!q.length)return;const b=JSON.stringify({did,sid,page:'main',dev:sent===dev?undefined:dev,items:q.splice(0,20)});sent=dev;
   try{if(!(navigator.sendBeacon&&navigator.sendBeacon(U+'/log',new Blob([b],{type:'text/plain'}))))fetch(U+'/log',{method:'POST',body:b,keepalive:true}).catch(()=>{})}catch(e){}};
  addEventListener('pagehide',flush);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')flush()});
  const f=(ev,detail)=>{q.push({ev,detail:String(detail??'').slice(0,300)});if(q.length>=20)flush();else if(!t)t=setTimeout(flush,1500)};

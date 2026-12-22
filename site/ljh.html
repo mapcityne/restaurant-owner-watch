@@ -25,7 +25,7 @@ main{max-width:1300px;margin:auto;padding:18px 20px 40px}
 .filters label{font-size:13px;color:var(--sub);display:flex;align-items:center;gap:6px}
 .filters .grow{flex:1;min-width:180px}.filters .grow input{width:100%}
 .quick button{padding:5px 9px;font-size:12.5px}
-.tiles{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin:14px 0}
+.tiles{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;margin:14px 0}
 .tile{background:#fff;border:1px solid var(--line);border-radius:8px;padding:12px 14px}.tile span{display:block;color:var(--sub);font-size:12.5px}
 .tile b{font-size:26px;font-weight:800;letter-spacing:-1px;color:var(--acc)}.tile.bad b{color:var(--bad)}
 .tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:10px;flex-wrap:wrap}
@@ -46,7 +46,7 @@ td.nw{white-space:nowrap}td.ip a{color:var(--acc);cursor:pointer;text-decoration
 td.ip a b{font-weight:700}td.ip .ipsm{color:var(--sub);font-size:11.5px;margin-left:5px;text-decoration:none;font-weight:400}
 #memo{display:none;position:fixed;inset:0;background:rgba(0,0,0,.25);z-index:20;place-items:center;padding:16px}
 #memo .mbox{background:#fff;border:1px solid var(--line);border-top:4px solid var(--acc);border-radius:10px;padding:18px 18px 16px;width:min(360px,100%)}
-#memo h3{margin:0 0 2px;font-size:16px}#memo .mip{color:var(--sub);font-size:13px;margin-bottom:12px}
+#memo h3{margin:0 0 2px;font-size:16px}#memo .mip{color:var(--sub);font-size:13px;margin-bottom:12px;line-height:1.6;overflow-wrap:anywhere}
 #memo input{width:100%;padding:10px 11px;font-size:15px}#memo .mrow{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
 #memo .mrow button{flex:1}#memo .mrow .wide{flex-basis:100%}#memo .err{margin-top:6px}
 .note{margin-top:14px;font-size:12px;color:var(--sub);line-height:1.6}
@@ -64,7 +64,7 @@ main{padding:12px}header{padding:0 12px}
 .filters{padding:10px;gap:6px}.filters label{white-space:nowrap}.filters label:first-child{width:100%}.filters input[type=date]{flex:1;min-width:0;padding:7px 6px}
 .quick{display:flex;gap:4px;width:100%}.quick button{flex:1}
 .filters label:nth-of-type(2){flex:0 0 auto}.filters .grow{min-width:0;flex:1}#btnGo{width:100%;padding:10px}
-.tiles{grid-template-columns:repeat(5,1fr);gap:5px;margin:10px 0}.tile{padding:8px 4px;text-align:center;border-radius:6px}
+.tiles{grid-template-columns:repeat(6,1fr);gap:4px;margin:10px 0}.tile{padding:8px 4px;text-align:center;border-radius:6px}
 .tile .l{display:none}.tile .s{display:block;font-size:11px}.tile b{font-size:19px}
 .tabs{flex-wrap:nowrap;overflow-x:auto;gap:0}.tabs button{white-space:nowrap;padding:9px 10px;font-size:13.5px}
 .scroll{background:none;border:0;overflow:visible}
@@ -74,7 +74,7 @@ td{display:block;border:0;padding:1px 0}
 td[data-l]::before{content:attr(data-l)' ';color:var(--sub);font-size:12px}
 .card-all{display:grid;grid-template-columns:1fr auto;column-gap:8px}
 .card-all td.c-ts{grid-column:1;color:var(--sub);font-size:12px}.card-all td.c-ev{grid-column:2;grid-row:1;text-align:right}
-.card-all td.c-ip{grid-column:1/-1;font-size:13px}.card-all td.c-dt{grid-column:1/-1;font-size:13.5px;margin-top:3px}
+.card-all td.c-who{grid-column:1/-1;font-size:14px}.card-all td.c-ip{grid-column:1/-1;font-size:13px}.card-all td.c-dt{grid-column:1/-1;font-size:13.5px;margin-top:3px}
 .card-all td.c-dev,.card-all td.c-co{display:none}
 tr.card-ip td[data-n],tr.card-ip td[data-t]{display:inline-block;margin-right:12px;font-size:13px}tr.card-ip td[data-l="나라"]{display:none}tr.card-ip td.ip{font-size:15px;font-weight:600;margin-bottom:2px}
 td.c-ipdev{color:var(--sub);font-size:12px}
@@ -97,11 +97,12 @@ td.c-ipdev{color:var(--sub);font-size:12px}
  <label>종류 <select id="kind">
   <option value="">전체</option><option value="in">접속·로그인</option><option value="bad">비밀번호 틀림</option>
   <option value="click">버튼·메뉴</option><option value="search">검색</option><option value="xl">엑셀 받기</option><option value="ad">관리자</option></select></label>
- <label class="grow"><input type="text" id="q" placeholder="IP·내용·기기로 찾기"></label>
+ <label class="grow"><input type="text" id="q" placeholder="이름·기기·IP·내용으로 찾기"></label>
  <button class="pri" id="btnGo">조회</button>
 </div>
 
 <div class="tiles">
+ <div class="tile"><span class="l">접속한 기기</span><span class="s">기기</span><b id="tDev">-</b></div>
  <div class="tile"><span class="l">접속한 IP</span><span class="s">IP</span><b id="tIp">-</b></div>
  <div class="tile"><span class="l">사이트 열람</span><span class="s">열람</span><b id="tVisit">-</b></div>
  <div class="tile"><span class="l">들어가기 성공</span><span class="s">들어가기</span><b id="tIn">-</b></div>
@@ -109,7 +110,7 @@ td.c-ipdev{color:var(--sub);font-size:12px}
  <div class="tile"><span class="l">엑셀 받기</span><span class="s">엑셀</span><b id="tXl">-</b></div>
 </div>
 
-<div class="tabs"><button type="button" data-t="all" class="on">전체 기록</button><button type="button" data-t="ip">IP별 요약</button><button type="button" data-t="xl">엑셀 받기 이력</button><button type="button" data-t="ad">관리자 접속 이력</button></div>
+<div class="tabs"><button type="button" data-t="all" class="on">전체 기록</button><button type="button" data-t="did">기기별 요약</button><button type="button" data-t="ip">IP별 요약</button><button type="button" data-t="xl">엑셀 받기 이력</button><button type="button" data-t="ad">관리자 접속 이력</button></div>
 <div class="bar"><div>총 <b id="tot">0</b>건 <span class="muted" id="ipf"></span></div><button type="button" class="csv" id="btnCsv">엑셀 받기</button></div>
 <div class="scroll"><table><thead id="th"></thead><tbody id="tb"></tbody></table></div>
 <div class="pager" id="pager"></div>
@@ -117,7 +118,7 @@ td.c-ipdev{color:var(--sub);font-size:12px}
 </main></div>
 
 <div id="memo"><div class="mbox">
- <h3>IP 이름 메모</h3><div class="mip" id="mIp"></div>
+ <h3 id="mT">IP 이름 메모</h3><div class="mip" id="mIp"></div>
  <form id="mf"><input type="text" id="mName" maxlength="30" placeholder="예: 홍길동, 형욱 회사 PC">
  <div class="err" id="mErr"></div>
  <div class="mrow"><button type="submit" class="pri" id="mSave">저장</button><button type="button" id="mDel">메모 지우기</button><button type="button" id="mX">닫기</button>
@@ -131,18 +132,22 @@ const $=id=>document.getElementById(id);
 const U=window.LOG_URL||'';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const day=n=>{const d=new Date(Date.now()+9*3600e3-n*86400e3);return d.toISOString().slice(0,10)};
-let PW='',ROWS=[],TAB='all',PG=0,IPF='',RET=180,NAMES={},MIP='';
-let did='';try{did=localStorage.getItem('ow_did')||''}catch(e){}
+let PW='',ROWS=[],TAB='all',PG=0,IPF='',DF='',RET=180,NAMES={},DEVS={},MIP='',MK='ip';
+let did='';try{did=localStorage.getItem('ow_did')||'';if(!did){did=Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-4);localStorage.setItem('ow_did',did)}}catch(e){}
 
 const EV={visit:['사이트 열림','in'],login_ok:['들어가기','in'],auto_login:['자동 들어가기','in'],login_fail:['비밀번호 틀림','bad'],
  logout:['나가기',''],refresh:['새로 고침','click'],click:['버튼·메뉴','click'],search:['검색','search'],excel:['엑셀 받기','xl'],
- admin_view:['관리자 조회','ad'],admin_excel:['관리자 엑셀','ad'],admin_memo:['IP 메모','ad'],admin_req:['의견 답변','ad'],admin_news:['업데이트 소식','ad'],req_fail:['의견 확인 실패','bad'],priv_fail:['비공개 비밀번호 틀림','bad'],admin_login_fail:['관리자 비밀번호 틀림','bad']};
+ admin_view:['관리자 조회','ad'],admin_excel:['관리자 엑셀','ad'],admin_memo:['이름 메모','ad'],admin_req:['의견 답변','ad'],admin_news:['업데이트 소식','ad'],req_fail:['의견 확인 실패','bad'],priv_fail:['비공개 비밀번호 틀림','bad'],admin_login_fail:['관리자 비밀번호 틀림','bad']};
 const kindOf=e=>{const k=(EV[e]||['',''])[1];return k==='click'?'click':k};
 const evName=e=>(EV[e]||[e])[0];
 function device(ua){ua=ua||'';
  const os=/Android/i.test(ua)?'안드로이드':/iPhone|iPad|iPod/i.test(ua)?'아이폰':/Windows/i.test(ua)?'윈도우 PC':/Mac OS X/i.test(ua)?'맥':/Linux/i.test(ua)?'리눅스':'기타';
  const br=/SamsungBrowser/i.test(ua)?'삼성 인터넷':/NAVER/i.test(ua)?'네이버앱':/KAKAOTALK/i.test(ua)?'카카오톡':/Whale/i.test(ua)?'웨일':/Edg\//i.test(ua)?'엣지':/Firefox/i.test(ua)?'파이어폭스':/CriOS|Chrome/i.test(ua)?'크롬':/Safari/i.test(ua)?'사파리':'';
  return os+(br?' · '+br:'')}
+// 기기 정보가 있으면 자세히(윈도우 11 · 크롬 · 1920×1080), 없으면 접속할 때 온 브라우저 이름표로만
+const devText=r=>{const d=DEVS[r.did]||{},[os,br]=device(r.ua).split(' · ');return [d.os||os,br,d.model,d.scr].filter(Boolean).join(' · ')};
+const code=d=>'기기 '+d.slice(0,4).toUpperCase();
+const dName=d=>(DEVS[d]||{}).name||'';
 
 async function api(path,opt={}){
  if(!U)throw new Error('기록 서버가 아직 준비되지 않았어요. (설치 안내를 따라 Cloudflare 연결을 먼저 해 주세요.)');
@@ -153,10 +158,10 @@ async function api(path,opt={}){
 async function load(){
  $('btnGo').disabled=true;
  try{const j=await api('/admin/logs?from='+$('from').value+'&to='+$('to').value+'&limit=20000&did='+encodeURIComponent(did));
-  ROWS=j.rows||[];RET=j.retention||180;NAMES=j.names||{};draw()}
+  ROWS=j.rows||[];RET=j.retention||180;NAMES=j.names||{};DEVS=j.devs||{};draw()}
  catch(e){alertBox(e.message)}
  $('btnGo').disabled=false}
-const alertBox=m=>{$('tb').innerHTML='<tr><td colspan="6" class="muted">'+esc(m)+'</td></tr>'};
+const alertBox=m=>{$('tb').innerHTML='<tr><td colspan="7" class="muted">'+esc(m)+'</td></tr>'};
 
 function filtered(){
  const k=$('kind').value,q=$('q').value.trim().toLowerCase();
@@ -164,13 +169,13 @@ function filtered(){
   if(TAB==='xl'&&r.ev!=='excel')return false;
   if(TAB==='ad'&&!(r.ev||'').startsWith('admin'))return false;
   if(TAB==='all'&&k&&kindOf(r.ev)!==k)return false;
-  if(IPF&&r.ip!==IPF)return false;
-  if(q&&![r.ip,NAMES[r.ip],r.detail,device(r.ua),evName(r.ev),r.country].join(' ').toLowerCase().includes(q))return false;
+  if(IPF&&r.ip!==IPF||DF&&r.did!==DF)return false;
+  if(q&&![r.ip,NAMES[r.ip],r.did?code(r.did)+' '+dName(r.did):'',r.detail,devText(r),evName(r.ev),r.country].join(' ').toLowerCase().includes(q))return false;
   return true})}
 
-function byIp(rows){const m={};
- rows.forEach(r=>{const g=m[r.ip]||(m[r.ip]={ip:r.ip,country:r.country,dev:new Set(),first:r.ts,last:r.ts,visit:0,login:0,bad:0,act:0,xl:0});
-  g.dev.add(device(r.ua));if(r.ts<g.first)g.first=r.ts;if(r.ts>g.last)g.last=r.ts;
+function sumBy(rows,key){const m={};
+ rows.forEach(r=>{const k=r[key]||'',g=m[k]||(m[k]={did:r.did||'',ip:r.ip,ips:new Set(),dids:new Set(),country:r.country,dev:new Set(),first:r.ts,last:r.ts,visit:0,login:0,bad:0,act:0,xl:0});
+  g.dev.add(devText(r));g.ips.add(r.ip);if(r.did)g.dids.add(r.did);if(r.ts<g.first)g.first=r.ts;if(r.ts>g.last)g.last=r.ts;
   if(r.ev==='visit')g.visit++;else if(r.ev==='login_ok'||r.ev==='auto_login')g.login++;else if(r.ev.endsWith('login_fail'))g.bad++;else if(r.ev==='excel')g.xl++;
   if(['click','search','refresh','excel'].includes(r.ev))g.act++});
  return Object.values(m).sort((a,b)=>b.last.localeCompare(a.last))}
@@ -179,22 +184,27 @@ function byIp(rows){const m={};
 const ipLink=ip=>{const n=NAMES[ip];return '<a data-ip="'+esc(ip)+'" title="'+esc(ip)+(n?' · 누르면 메모 고치기':' · 누르면 이름 메모 달기')+'">'+
  (n?'<b>'+esc(n)+'</b><span class="ipsm">'+esc(ip)+'</span>':esc(ip||'-'))+'</a>'};
 const ipName=ip=>NAMES[ip]?NAMES[ip]+' ('+ip+')':ip;
+// 기기 자리: 이름이 있으면 이름, 없으면 기기 번호 앞 4글자. 누르면 이름 메모
+const didLink=d=>{const n=d&&dName(d);return !d?'<span class="muted">번호 없음</span>':'<a data-did="'+esc(d)+'" title="누르면 이름 메모 달기">'+(n?'<b>'+esc(n)+'</b><span class="ipsm">'+esc(code(d))+'</span>':esc(code(d)))+'</a>'};
+const didName=d=>dName(d)?dName(d)+' ('+code(d)+')':code(d);
+const someIps=s=>{const a=[...s];return a.slice(0,3).map(ipLink).join('<br>')+(a.length>3?'<br><span class="muted">외 '+(a.length-3)+'개</span>':'')};
 const ipCell=ip=>'<td class="ip nw">'+ipLink(ip)+'</td>';
 function draw(keep){
  if(keep!==true)PG=0;
  const rows=filtered();
  // 요약 숫자 (기간·IP 필터 기준)
- const base=ROWS.filter(r=>!IPF||r.ip===IPF);
+ const base=ROWS.filter(r=>(!IPF||r.ip===IPF)&&(!DF||r.did===DF));
+ $('tDev').textContent=new Set(base.filter(r=>r.did&&!r.ev.startsWith('admin')).map(r=>r.did)).size.toLocaleString();
  $('tIp').textContent=new Set(base.filter(r=>!r.ev.startsWith('admin')).map(r=>r.ip)).size.toLocaleString();
  const cnt=f=>base.filter(f).length.toLocaleString();
  $('tVisit').textContent=cnt(r=>r.ev==='visit');$('tIn').textContent=cnt(r=>r.ev==='login_ok'||r.ev==='auto_login');
  $('tBad').textContent=cnt(r=>r.ev==='login_fail'||r.ev==='admin_login_fail');$('tXl').textContent=cnt(r=>r.ev==='excel');
- $('ipf').innerHTML=IPF?'· '+esc(ipName(IPF))+'만 보는 중 <button type="button" id="ipClear" style="padding:2px 8px;font-size:12px">전체 IP</button>':'';
+ $('ipf').innerHTML=IPF||DF?'· '+esc(DF?didName(DF):ipName(IPF))+'만 보는 중 <button type="button" id="ipClear" style="padding:2px 8px;font-size:12px">전체 보기</button>':'';
  let head,list,row;
- if(TAB==='ip'){list=byIp(rows);head=['IP','나라','기기','처음 접속','마지막 접속','열람','들어가기','틀림','활동','엑셀'];
-  row=g=>'<tr class="card-ip">'+ipCell(g.ip)+'<td data-l="나라">'+esc(g.country)+'</td><td data-l="기기">'+esc([...g.dev].join(', '))+'</td><td class="nw" data-l="처음" data-t="1">'+esc(g.first)+'</td><td class="nw" data-l="마지막" data-t="1">'+esc(g.last)+'</td><td data-l="열람" data-n="1">'+g.visit+'</td><td data-l="들어가기" data-n="1">'+g.login+'</td><td data-l="틀림" data-n="1">'+(g.bad?'<b style="color:var(--bad)">'+g.bad+'</b>':0)+'</td><td data-l="활동" data-n="1">'+g.act+'</td><td data-l="엑셀" data-n="1">'+g.xl+'</td></tr>'}
- else{list=rows;head=['시각','IP','기기','종류','내용','나라'];
-  row=r=>'<tr class="card-all"><td class="nw c-ts">'+esc(r.ts)+'</td><td class="ip c-ip">'+ipLink(r.ip)+'<span class="mo muted"> · '+esc(device(r.ua))+'</span></td><td class="nw c-dev">'+esc(device(r.ua))+'</td><td class="c-ev"><span class="ev '+(EV[r.ev]||['',''])[1]+'">'+esc(evName(r.ev))+'</span></td><td class="c-dt">'+esc(r.detail)+'</td><td class="c-co">'+esc(r.country)+'</td></tr>'}
+ if(TAB==='ip'||TAB==='did'){const D=TAB==='did';list=sumBy(rows,TAB);head=[D?'기기':'IP',D?'쓴 IP':'나라',D?'기기 정보':'기기','처음 접속','마지막 접속','열람','들어가기','틀림','활동','엑셀'];
+  row=g=>'<tr class="card-ip">'+(D?'<td class="ip nw">'+didLink(g.did)+'</td><td class="ip nw" data-l="쓴 IP">'+someIps(g.ips)+'</td>':ipCell(g.ip)+'<td data-l="나라">'+esc(g.country)+'</td>')+'<td data-l="기기">'+esc([...g.dev].join(', '))+(D||g.dids.size<2?'':' <span class="muted">(기기 '+g.dids.size+'대)</span>')+'</td><td class="nw" data-l="처음" data-t="1">'+esc(g.first)+'</td><td class="nw" data-l="마지막" data-t="1">'+esc(g.last)+'</td><td data-l="열람" data-n="1">'+g.visit+'</td><td data-l="들어가기" data-n="1">'+g.login+'</td><td data-l="틀림" data-n="1">'+(g.bad?'<b style="color:var(--bad)">'+g.bad+'</b>':0)+'</td><td data-l="활동" data-n="1">'+g.act+'</td><td data-l="엑셀" data-n="1">'+g.xl+'</td></tr>'}
+ else{list=rows;head=['시각','기기','IP','기기 정보','종류','내용','나라'];
+  row=r=>'<tr class="card-all"><td class="nw c-ts">'+esc(r.ts)+'</td><td class="ip nw c-who">'+didLink(r.did)+'</td><td class="ip c-ip">'+ipLink(r.ip)+'<span class="mo muted"> · '+esc(devText(r))+'</span></td><td class="c-dev">'+esc(devText(r))+'</td><td class="c-ev"><span class="ev '+(EV[r.ev]||['',''])[1]+'">'+esc(evName(r.ev))+'</span></td><td class="c-dt">'+esc(r.detail)+'</td><td class="c-co">'+esc(r.country)+'</td></tr>'}
  $('th').innerHTML='<tr>'+head.map(h=>'<th>'+h+'</th>').join('')+'</tr>';
  const size=100,pages=Math.max(1,Math.ceil(list.length/size));if(PG>=pages)PG=pages-1;
  $('tot').textContent=list.length.toLocaleString();
@@ -202,36 +212,43 @@ function draw(keep){
  let h='';if(pages>1){const b=(p,t,dis,on)=>'<button type="button" data-p="'+p+'"'+(dis?' disabled':'')+(on?' class="on"':'')+'>'+t+'</button>';
   h+=b(PG-1,'‹ 이전',PG===0);let a=Math.max(0,PG-4),z=Math.min(pages,a+9);a=Math.max(0,z-9);for(let p=a;p<z;p++)h+=b(p,p+1,false,p===PG);h+=b(PG+1,'다음 ›',PG>=pages-1)}
  $('pager').innerHTML=h;
- $('note').innerHTML='· 시각은 한국 시간이에요. 기록은 <b>'+RET+'일</b> 보관 후 자동으로 지워져요.<br>· "기기"는 접속한 휴대폰·PC와 브라우저 종류예요. 같은 IP라도 기기가 다르면 다른 사람일 수 있어요(회사·카페 와이파이 등).<br>· IP를 누르면 이름 메모(예: 홍길동)를 달 수 있어요. 메모는 서버에 저장돼 다른 기기에서도 보이고, 원래 IP는 이름 옆에 작게 나와요.<br>· 관리자 화면을 연 기록도 "관리자 접속 이력"에 남아요.';
+ $('note').innerHTML='· 시각은 한국 시간이에요. 기록은 <b>'+RET+'일</b> 보관 후 자동으로 지워져요.<br>· <b>기기 번호</b>는 처음 들어올 때 그 브라우저에 저장해 둔 무작위 번호라 IP가 바뀌어도 그대로예요. 같은 IP라도 번호가 다르면 다른 기기예요.<br>· 다른 브라우저로 들어오거나 방문 기록을 지우면 새 번호가 생겨요. 그때는 새 번호에 같은 이름을 달아 주세요.<br>· 기기나 IP를 누르면 이름 메모(예: 홍길동)를 달 수 있어요. 메모는 서버에 저장돼 다른 기기에서도 보여요.<br>· 관리자 화면을 연 기록도 "관리자 접속 이력"에 남아요.';
 }
 
 $('pager').addEventListener('click',e=>{const b=e.target.closest('button[data-p]');if(!b||b.disabled)return;PG=+b.dataset.p;draw(true);scrollTo({top:0,behavior:'smooth'})});
-const memoOpen=ip=>{MIP=ip;$('mIp').textContent=ip;$('mName').value=NAMES[ip]||'';$('mErr').textContent='';$('mDel').style.display=NAMES[ip]?'':'none';
+// kind: ip 또는 did(기기). 이름 없는 기기는 그 기기가 쓴 IP의 메모를 미리 채워 줌
+const memoOpen=(id,kind)=>{MIP=id;MK=kind;const D=kind==='did',cur=D?dName(id):NAMES[id]||'';let info=id,hint='';
+ if(D){const rs=ROWS.filter(r=>r.did===id),ips=[...new Set(rs.map(r=>r.ip))];hint=ips.map(x=>NAMES[x]).find(Boolean)||'';
+  info=code(id)+(rs[0]?' · '+devText(rs[0]):'')+(ips.length?' · 쓴 IP '+ips.length+'개':'')+(!cur&&hint?' · IP에 달아 둔 이름을 미리 적어 뒀어요. 맞으면 저장을 눌러 주세요.':'')}
+ $('mT').textContent=D?'기기 이름 메모':'IP 이름 메모';$('mOnly').textContent=D?'이 기기 기록만 보기':'이 IP 기록만 보기';
+ $('mIp').textContent=info;$('mName').value=cur||hint;$('mErr').textContent='';$('mDel').style.display=cur?'':'none';
  $('memo').style.display='grid';setTimeout(()=>$('mName').focus(),30)};
 const memoClose=()=>{$('memo').style.display='none'};
 async function memoSave(name){
  $('mSave').disabled=$('mDel').disabled=true;$('mErr').textContent='';
- try{await api('/admin/ipname',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({did,ip:MIP,name})});
-  if(name)NAMES[MIP]=name;else delete NAMES[MIP];memoClose();draw(true)}
+ try{const D=MK==='did';await api(D?'/admin/didname':'/admin/ipname',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(D?{did,id:MIP,name}:{did,ip:MIP,name})});
+  if(D)DEVS[MIP]={...DEVS[MIP],name};else if(name)NAMES[MIP]=name;else delete NAMES[MIP];memoClose();draw(true)}
  catch(e){$('mErr').textContent=e.message==='없는 주소'?'기록 서버가 아직 새 기능으로 바뀌지 않았어요. 몇 분 뒤 다시 해 주세요.':e.message}
  $('mSave').disabled=$('mDel').disabled=false}
 $('mf').addEventListener('submit',e=>{e.preventDefault();memoSave($('mName').value.trim())});
 $('mDel').onclick=()=>memoSave('');$('mX').onclick=memoClose;
-$('mOnly').onclick=()=>{IPF=MIP;TAB='all';tabMark();memoClose();draw()};
+$('mOnly').onclick=()=>{const D=MK==='did';IPF=D?'':MIP;DF=D?MIP:'';TAB='all';tabMark();memoClose();draw()};
 $('memo').addEventListener('click',e=>{if(e.target.id==='memo')memoClose()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')memoClose()});
-document.addEventListener('click',e=>{const a=e.target.closest('a[data-ip]');if(a){memoOpen(a.dataset.ip);return}
- if(e.target.id==='ipClear'){IPF='';draw()}});
+document.addEventListener('click',e=>{const a=e.target.closest('a[data-ip],a[data-did]');if(a){a.dataset.did?memoOpen(a.dataset.did,'did'):memoOpen(a.dataset.ip,'ip');return}
+ if(e.target.id==='ipClear'){IPF=DF='';draw()}});
 const tabMark=()=>document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===TAB));
 document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;TAB=b.dataset.t;tabMark();draw()});
 document.querySelector('.quick').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;$('from').value=day(+b.dataset.d);$('to').value=day(0);load()});
 $('kind').addEventListener('change',()=>draw());$('q').addEventListener('input',()=>draw());$('btnGo').onclick=load;
 $('btnCsv').onclick=async()=>{
  const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';let head,body;
- if(TAB==='ip'){const g=byIp(filtered());head=['IP','이름 메모','나라','기기','처음 접속','마지막 접속','열람','들어가기','비밀번호 틀림','활동','엑셀 받기'];
+ if(TAB==='did'){const g=sumBy(filtered(),'did');head=['기기 번호','이름 메모','쓴 IP','기기 정보','처음 접속','마지막 접속','열람','들어가기','비밀번호 틀림','활동','엑셀 받기'];
+  body=g.map(x=>[x.did,x.did?dName(x.did):'',[...x.ips].map(ipName).join(', '),[...x.dev].join(', '),x.first,x.last,x.visit,x.login,x.bad,x.act,x.xl])}
+ else if(TAB==='ip'){const g=sumBy(filtered(),'ip');head=['IP','이름 메모','나라','기기','처음 접속','마지막 접속','열람','들어가기','비밀번호 틀림','활동','엑셀 받기'];
   body=g.map(x=>[x.ip,NAMES[x.ip]||'',x.country,[...x.dev].join(', '),x.first,x.last,x.visit,x.login,x.bad,x.act,x.xl])}
- else{head=['시각','IP','이름 메모','기기','종류','내용','나라'];body=filtered().map(r=>[r.ts,r.ip,NAMES[r.ip]||'',device(r.ua),evName(r.ev),r.detail,r.country])}
- const name={all:'전체기록',ip:'IP별요약',xl:'엑셀받기이력',ad:'관리자접속이력'}[TAB];
+ else{head=['시각','기기 번호','기기 이름','IP','IP 이름','기기 정보','종류','내용','나라'];body=filtered().map(r=>[r.ts,r.did,r.did?dName(r.did):'',r.ip,NAMES[r.ip]||'',devText(r),evName(r.ev),r.detail,r.country])}
+ const name={all:'전체기록',did:'기기별요약',ip:'IP별요약',xl:'엑셀받기이력',ad:'관리자접속이력'}[TAB];
  try{await api('/admin/note',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({did,detail:name+' '+body.length+'건 · '+$('from').value+' ~ '+$('to').value})})}catch(e){}
  const csv='\ufeff'+[head].concat(body).map(r=>r.map(q).join(',')).join('\r\n');
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='접속기록_'+name+'_'+day(0).replace(/-/g,'')+'.csv';a.click()};
@@ -289,7 +306,7 @@ $('nwL').addEventListener('click',async e=>{const b=e.target.closest('button');i
 async function enter(pw){PW=pw;$('from').value=day(6);$('to').value=day(0);
  const j=await api('/admin/logs?from='+$('from').value+'&to='+$('to').value+'&limit=20000&did='+encodeURIComponent(did));
  try{sessionStorage.setItem('ow_admin',pw)}catch(e){}
- $('login').style.display='none';$('app').style.display='block';ROWS=j.rows||[];RET=j.retention||180;NAMES=j.names||{};draw();reqLoad();newsLoad()}
+ $('login').style.display='none';$('app').style.display='block';ROWS=j.rows||[];RET=j.retention||180;NAMES=j.names||{};DEVS=j.devs||{};draw();reqLoad();newsLoad()}
 $('lf').addEventListener('submit',async ev=>{ev.preventDefault();$('lerr').textContent='';$('lbtn').disabled=true;
  try{await enter($('pw').value)}catch(e){$('lerr').textContent=e.message}$('lbtn').disabled=false});
 $('btnOut').onclick=()=>{try{sessionStorage.removeItem('ow_admin')}catch(e){}location.reload()};
