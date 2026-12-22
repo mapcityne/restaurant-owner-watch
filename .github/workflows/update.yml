@@ -97,13 +97,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: python archive.py
-      - name: 기록 저장
-        # 조회 단계가 돈 경우에만 저장(기록을 못 불러와 멈춘 회차의 빈 기록으로 덮어쓰지 않게)
-        if: ${{ always() && steps.build.outcome != 'skipped' }}
-        uses: actions/cache/save@v4
-        with:
-          path: state
-          key: state-${{ github.run_id }}
       - name: 접속 기록 주소 넣기
         if: steps.net.outputs.retry != '1'
         env:
@@ -118,6 +111,21 @@ jobs:
           fi
           echo "window.LOG_URL=\"$URL\";" > site/log-config.js
           cat site/log-config.js
+      # 무엇을 언제 몇 건 받았는지를 관리자 페이지 '수집 이력'으로 보냄. 보낸 줄을 기록(state)에 표시하므로 '기록 저장' 앞에 둠
+      - name: 수집 이력 보내기
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        continue-on-error: true
+        timeout-minutes: 2
+        env:
+          ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
+        run: python collect_log.py
+      - name: 기록 저장
+        # 조회 단계가 돈 경우에만 저장(기록을 못 불러와 멈춘 회차의 빈 기록으로 덮어쓰지 않게)
+        if: ${{ always() && steps.build.outcome != 'skipped' }}
+        uses: actions/cache/save@v4
+        with:
+          path: state
+          key: state-${{ github.run_id }}
       - uses: actions/configure-pages@v5
         if: steps.net.outputs.retry != '1'
       - uses: actions/upload-pages-artifact@v3

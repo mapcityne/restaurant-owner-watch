@@ -12,6 +12,7 @@ import os
 import sys
 
 os.environ.setdefault("DATA_DIR", os.path.join(os.path.dirname(os.path.abspath(__file__)), "state"))
+import collect_log  # noqa: E402
 import owner_watch as ow  # noqa: E402
 from cryptography.hazmat.primitives import hashes  # noqa: E402
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM  # noqa: E402
@@ -205,6 +206,7 @@ def main():
         os.environ["SKIP_ROSTER"] = "1"
         if not quick:
             ow.STATE["last_error"] = "컴퓨터를 바꿔 가며 4번 해 봐도 접속이 안 됨: timed out"
+            ow.collected(ow.SERVICE, ok=0, note="정부 서버 접속이 안 됨, 다음 회차에 다시")
     if os.environ.get("SKIP_ROSTER") != "1" and os.environ.get("QUICK") != "1" and ow.load_config().get("edition") != "simple":
         log.append(ow.run_roster_safe())
     if not no_gov:
@@ -217,6 +219,10 @@ def main():
         m = ow.run_fill_safe()
         if m:
             log.append(m)
+    try:
+        collect_log.add(ow.COLLECTED)
+    except Exception as ex:  # 이력을 못 남겨도 갱신은 그대로
+        print("::warning::수집 이력을 남기지 못함: %s" % ex)
     if ow.STATE.get("last_error"):
         log.append("오류: " + ow.STATE["last_error"])
     # 확인한 시각을 모두 남겨 둠(새 건이 0건인 회차도 화면 목록에 보이게)
