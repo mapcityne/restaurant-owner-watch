@@ -132,6 +132,7 @@ input[type=text]{min-width:0!important;width:100%}
 .cal .g button.has{font-weight:700;color:var(--ink);background:var(--soft)}
 .cal .g button.has:hover{border-color:var(--acc)}
 @media (max-width:900px){td.nod{text-align:left}td.nod span{position:sticky;left:8px;display:inline-block;max-width:calc(100vw - 48px);white-space:normal}}
+.newpg{position:fixed;left:12px;right:12px;bottom:14px;z-index:60;max-width:520px;margin:0 auto;background:#fff;border:1px solid var(--acc);border-radius:8px;box-shadow:0 6px 20px rgba(0,0,0,.12);padding:12px 14px;font-size:13.5px;display:flex;gap:10px;align-items:center;justify-content:space-between}.newpg[hidden]{display:none}.newpg button{flex:none}
 .cal .g button.tod{border-color:var(--acc);color:var(--ink);font-weight:700}
 .cal .g button.sel{background:var(--acc);color:#fff}
 .cal .g button.fut{color:var(--acc2);text-decoration:underline dotted}
@@ -194,6 +195,7 @@ select{border:1px solid var(--line);border-radius:4px;padding:8px 10px;font:inhe
 .q{display:inline-grid;place-items:center;width:15px;height:15px;border-radius:50%;border:1px solid var(--line);font-size:10px;color:var(--sub);cursor:help;margin-left:3px;vertical-align:1px;font-weight:600}
 .side .row label.t{font-weight:700}
 </style></head><body>
+<div class="newpg" id="newPg" hidden>화면이 새로 바뀌었어요. 새로 고치면 비밀번호를 다시 넣어야 해요. <button type="button" id="newPgBtn">새로 고침</button></div>
 <div id="login">
 <div class="poster">
 <div class="bubble l">우리 동네 가게<br>주인이 바뀌었나<br>늘 궁금했는데</div><div class="bubble r">인허가번호로<br>바로 찾아 주니<br>정말 편하네요!</div>
@@ -236,7 +238,7 @@ select{border:1px solid var(--line);border-radius:4px;padding:8px 10px;font:inhe
 <section class="faq open" id="faq"><h2>자료 안내<button type="button" id="faqClose">접기</button></h2>
 <div class="qs"><details><summary>아래 목록은 무엇인가요?</summary><p><b>인허가번호는 그대로인데 대표자(사장님)가 바뀐 음식점</b>만 모은 목록이에요. 가게를 넘겨받는 영업자 지위승계가 여기에 해당해요. 새로 문을 연 가게는 들어가지 않아요. 정부 자료는 최근 7일 것까지 받을 수 있고, 받은 건 계속 쌓여요.</p></details>
 <details><summary>어떻게 찾나요?</summary><p>1) 정부 공개 자료(식품안전나라 인허가 변경 목록)에서 <b>대표자가 바뀐 가게</b>를 전국에서 골라요.<br>2) 정부 자료에는 이름이 없어서 식품안전나라 사이트에 <b>지금 대표자 이름</b>을 물어봐요. 새 이름이 늦게 반영될 때가 있어 <b>다음 날 한 번 더</b> 확인해 고쳐요.</p></details>
-<details><summary>얼마나 자주 새로 바뀌나요?</summary><p><b>30분마다 자동</b>으로 새 자료를 받아요. 화면 위 <b>마지막 갱신</b> 맨 위 줄이 마지막으로 확인한 시각이에요. 그 아래 목록에는 <b>새로 들어온 가게가 있었던 시각만</b> 남고, 새 가게가 없던 확인은 목록에 나오지 않아요. 정부 자료는 몇 시간씩 모였다가 한꺼번에 들어오기도 해요. <b>모두의 점빵</b> 제목을 누르면 최신 자료로 바뀌어요.</p></details>
+<details><summary>얼마나 자주 새로 바뀌나요?</summary><p><b>30분마다 자동</b>으로 새 자료를 받아요. 화면 위 <b>마지막 갱신</b> 맨 위 줄이 마지막으로 확인한 시각이에요. 그 아래 목록에는 <b>새로 들어온 가게가 있었던 시각만</b> 남고, 새 가게가 없던 확인은 목록에 나오지 않아요. 정부 자료는 몇 시간씩 모였다가 한꺼번에 들어오기도 해요. <b>모두의 점빵</b> 제목을 누르면 최신 자료와 화면으로 바뀌어요.</p></details>
 <details><summary>"확인 중"은 왜 뜨나요?</summary><p>아직 이름을 물어보지 않은 가게예요. 사이트가 잦은 조회를 막아서 <b>30분마다 60곳씩</b>, 대구부터 확인해요. 자료가 한꺼번에 많이 들어온 날엔 다른 지역은 몇 시간 걸릴 수 있어요.</p></details>
 <details><summary>"예정" 표시는 무엇인가요?</summary><p>변경일이 아직 오지 않은 대표자 변경이에요(예: 구청이 "1월 5일부터 새 대표자"로 등록). 그날 전엔 이름이 <b>아직 옛 사장님일 수 있어</b> 그날이 지나면 다시 확인해요. 기본으로 숨겨 두었고, 왼쪽 <b>예정 건도 보기</b>를 켜면 보여요.</p></details>
 <details><summary>기존 대표자는 왜 비어 있나요?</summary><p>바뀌기 전 사장님 이름은 어디에도 공개되지 않아서, 이 프로그램이 <b>전에 확인해 둔 가게만</b> 나와요. 대구는 12월 18일에 받아 둔 이름이 있고, 다른 지역은 전국 가게 이름을 조금씩 받아 두는 중이라 점점 채워져요. 다만 <b>자료를 받아 둔 때 기준</b>이라, 그 뒤에 주인이 또 바뀌었으면 실제와 다를 수 있어요.</p></details></div>
@@ -286,6 +288,20 @@ window.LOG=(()=>{const U=window.LOG_URL;if(!U)return()=>{};
 {
 const $=id=>document.getElementById(id);
 let DATA=null,on=new Set(),PW=null;
+// 사이트 화면이 새로 바뀌었는지 확인: 열려 있던 옛 화면에 고친 내용이 안 보이는 일을 막음(자료만 바뀐 건 해당 없음)
+const pageSig=d=>[...d.querySelectorAll('style,script:not([src]),section,aside')].map(e=>e.textContent).join('\n');
+const MY_SIG=pageSig(document);
+async function newPage(){
+  try{const t=await fetch('./?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'');if(!t.includes('id="lf"'))return false;
+    const s=pageSig(new DOMParser().parseFromString(t,'text/html'));if(s===MY_SIG)return false;
+    let k=0;for(let i=0;i<s.length;i++)k=(k*31+s.charCodeAt(i))|0;
+    let saved=null;try{saved=localStorage.getItem('ow_pw');if(sessionStorage.getItem('ow_rl')===String(k))return false}catch(e){return false}
+    // 비밀번호를 기억해 둔 기기만 저절로 새로 고침. 아니면 다시 로그인해야 하니 안내만
+    if(PW?!saved:$('pw').value){$('newPg').hidden=false;return false}
+    try{sessionStorage.setItem('ow_rl',String(k))}catch(e){return false}
+    location.reload();return true}catch(e){return false}}
+let chkAt=Date.now();
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&Date.now()-chkAt>60000){chkAt=Date.now();newPage()}});
 const LIST_FROM='2026-12-20';// 갱신 시각 목록은 이날부터 기록(그 전 목록은 지움)
 let MODE='simple';try{MODE=localStorage.getItem('ow_mode')||'simple'}catch(e){}
 function setMode(m,redraw){MODE=m;document.body.classList.toggle('simple',m==='simple');
@@ -315,6 +331,7 @@ async function open_(pw){
 async function refresh(){
   if(!PW)return location.reload();
   const h=document.querySelector('header');h.classList.add('busy');
+  if(await newPage())return;
   try{await open_(PW);draw()}catch(e){location.reload()}
   setTimeout(()=>h.classList.remove('busy'),300);
 }
@@ -421,6 +438,7 @@ $('lf').addEventListener('submit',async ev=>{
   }catch(e){LOG('login_fail',e.message&&e.message.includes('데이터')?'데이터 없음':'비밀번호 틀림');$('lerr').textContent=e.message&&e.message.includes('데이터')?e.message:(!window.crypto||!crypto.subtle?'보안 주소(https://)로 접속해야 열려요. 주소 앞을 https:// 로 바꿔 주세요.':'비밀번호가 맞지 않습니다.')}
   $('lbtn').disabled=false;
 });
+$('newPgBtn').onclick=()=>location.reload();
 $('brand').onclick=e=>{e.preventDefault();LOG('refresh','제목 눌러 새로 고침');refresh()};
 const faqT=o=>{const f=$('faq');const v=o===undefined?!f.classList.contains('open'):o;f.classList.toggle('open',v);$('faqClose').textContent=v?'접기':'펼치기';try{localStorage.setItem('ow_faq',v?'1':'0')}catch(e){}};
 try{if(localStorage.getItem('ow_faq')==='0')faqT(false)}catch(e){}
