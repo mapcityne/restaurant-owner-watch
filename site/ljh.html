@@ -142,7 +142,7 @@ let did='';try{did=localStorage.getItem('ow_did')||'';if(!did){did=Math.random()
 
 const EV={visit:['사이트 열림','in'],login_ok:['들어가기','in'],auto_login:['자동 들어가기','in'],login_fail:['비밀번호 틀림','bad'],
  logout:['나가기',''],refresh:['새로 고침','click'],click:['버튼·메뉴','click'],search:['검색','search'],excel:['엑셀 받기','xl'],
- admin_view:['관리자 조회','ad'],admin_excel:['관리자 엑셀','ad'],admin_memo:['이름 메모','ad'],admin_req:['의견 답변','ad'],admin_news:['업데이트 소식','ad'],req_edit:['의견 수정·삭제','click'],req_fail:['의견 확인 실패','bad'],priv_fail:['의견 비밀번호 틀림','bad'],admin_login_fail:['관리자 비밀번호 틀림','bad']};
+ admin_view:['관리자 조회','ad'],admin_excel:['관리자 엑셀','ad'],admin_memo:['이름 메모','ad'],admin_req:['의견 답변','ad'],admin_news:['업데이트 소식','ad'],req_edit:['의견 수정·삭제','click'],ct_del:['연락 기록 지움','click'],req_fail:['의견 확인 실패','bad'],priv_fail:['의견 비밀번호 틀림','bad'],admin_login_fail:['관리자 비밀번호 틀림','bad']};
 const kindOf=e=>{const k=(EV[e]||['',''])[1];return k==='click'?'click':k};
 const evName=e=>(EV[e]||[e])[0];
 function device(ua){ua=ua||'';

@@ -232,6 +232,20 @@ header{padding:10px 14px 0;row-gap:4px}header .brand{flex:1 1 0;min-width:0;flex
 th.cl,td.cl{display:none}body.closed :is(th,td).cl{display:table-cell}
 .clhd{display:none;margin-bottom:14px}.clhd h2{margin:0 0 4px;font-size:20px}.clhd p{margin:0;color:var(--sub);font-size:14px}
 body.closed .clhd{display:block}body.closed :is(#faq,#news,#prog,.stat.sm,.full-only,label.ck:has(#op),label.t:has(#dtT) .q){display:none}
+.ctb{border:1px solid var(--line);border-radius:4px;background:#fff;padding:4px 9px;font-size:12.5px;line-height:1.5;color:var(--sub);cursor:pointer;white-space:nowrap}.ctb:hover{border-color:var(--ink);color:var(--ink)}
+.ctb.o{border-color:var(--acc);background:var(--soft);color:var(--acc2);font-weight:700}.ctb.b{border-color:#f59e0b;background:#fffbeb;color:#b45309;font-weight:700}.ctb.x{border-color:#fecaca;background:#fef2f2;color:#b91c1c;font-weight:700}
+td.ct .muted{margin-top:3px;white-space:nowrap}td.ct .ag{margin-top:3px;font-size:12px;font-weight:600;color:var(--ink);white-space:nowrap}td.ct .ag.due{color:#dc2626}
+body.closed .ctc,body.noct .ctc{display:none!important}
+.cts{display:grid;grid-template-columns:1fr 1fr;gap:5px}.cts button{padding:7px 6px;font-size:12.5px;white-space:nowrap}.cts button.on{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}.cts em{font-style:normal;font-weight:800;color:#dc2626}.cts .on em{color:#fff}
+.ctd{width:460px;max-width:calc(100vw - 24px);max-height:calc(100dvh - 24px);padding:0;border:1px solid var(--line);border-top:4px solid var(--acc);border-radius:12px;box-shadow:0 14px 40px rgba(0,0,0,.2);color:var(--ink)}.ctd::backdrop{background:rgba(28,25,23,.35)}
+.ctd .ch{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:14px 18px;border-bottom:1px solid var(--line)}.ctd .ch b{font-size:18px}.ctd .ch p{margin:3px 0 0;font-size:13px;color:var(--sub);line-height:1.6}.ctd .ch button{flex:none}
+.ctd .hs{padding:12px 18px;background:#fafaf9;border-bottom:1px solid var(--line);font-size:13.5px;max-height:190px;overflow:auto}.ctd .hs[hidden]{display:none}.ctd .hs>b{display:block;margin-bottom:4px}.ctd .hs .h1{padding:7px 0;line-height:1.6}.ctd .hs .h1+.h1{border-top:1px solid var(--line)}.ctd .hs .h1 p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}.ctd .hs .h1 button{padding:1px 8px;font-size:12px;color:#b42318;float:right}
+.ctd .hs i{font-style:normal;font-weight:700}.ctd .hs i.o{color:var(--acc2)}.ctd .hs i.b{color:#b45309}.ctd .hs i.x{color:#b91c1c}
+.ctd form{padding:16px 18px 18px}.ctd .al{display:block;margin:0 0 7px;font-size:13px;font-weight:700;color:var(--sub)}.ctd .g3,.ctd .g4{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:16px}.ctd .g4{grid-template-columns:repeat(4,1fr);margin-bottom:6px}
+.ctd .g3 button{padding:11px 4px;font-size:15px}.ctd .g4 button{padding:8px 2px;font-size:13px}.ctd .g3 button.on,.ctd .g4 button.on{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}
+.ctd input,.ctd textarea{width:100%;border:1px solid var(--line);border-radius:4px;padding:9px 11px;font:inherit;font-size:15px;color:inherit;background:#fff;margin-bottom:16px}.ctd textarea{display:block;height:76px;resize:vertical;line-height:1.6}.ctd form .pri{width:100%;padding:12px;font-size:15.5px;font-weight:700}.ctd .err{margin:0 0 10px}.ctd .err:empty{display:none}
+@media(max-width:900px){th.ct,td.ct{position:sticky;right:0;z-index:2;background:#fff;box-shadow:-1px 0 0 var(--line)}th.ct{background:#fafaf9}}
+@media(max-width:640px){.ctd input,.ctd textarea{font-size:16px}}
 </style></head><body>
 <div class="newpg" id="newPg" hidden>화면이 새로 바뀌었어요. 새로 고치면 비밀번호를 다시 넣어야 해요. <button type="button" id="newPgBtn">새로 고침</button></div>
 <div class="pop" id="pop" role="alert" hidden><h3 id="popT"></h3><ul id="popL"></ul><p class="pm" id="popM"></p><div class="pf"><button type="button" class="pri" id="popGo">새 가게만 보기</button><button type="button" id="popX">닫기</button></div></div>
@@ -261,6 +275,13 @@ body.closed .clhd{display:block}body.closed :is(#faq,#news,#prog,.stat.sm,.full-
 <div class="foot"><span>모두의 점빵 · 음식점 대표자 변경 조회</span><span>자료 출처: 식품의약품안전처 식품안전나라 공공데이터(OpenAPI)</span></div>
 </div>
 
+<dialog class="ctd" id="ctD" aria-labelledby="ctN"><div class="ch"><div><b id="ctN"></b><p id="ctI"></p></div><button type="button" id="ctX">닫기</button></div>
+<div class="hs" id="ctH" hidden></div>
+<form id="ctF"><span class="al">전화 결과</span><div class="g3" id="ctR"><button type="button" data-r="o">통화함</button><button type="button" data-r="b">부재중</button><button type="button" data-r="x">거절</button></div>
+<label class="al" for="ctA">다시 전화할 날 (안 정해도 돼요)</label><div class="g4" id="ctQ"><button type="button" data-d="">안 정함</button><button type="button" data-d="1">내일</button><button type="button" data-d="3">3일 뒤</button><button type="button" data-d="7">1주 뒤</button></div><input type="date" id="ctA">
+<label class="al" for="ctM">메모 (안 적어도 돼요)</label><textarea id="ctM" maxlength="300" placeholder="예: 오후 3시 이후에 통화 가능"></textarea>
+<label class="al" for="ctW">기록하는 사람 (이 기기에서 기억해요)</label><input type="text" id="ctW" maxlength="20" autocomplete="off" placeholder="이름이나 별명">
+<div class="err" id="ctE" role="alert"></div><button class="pri" id="ctS">기록 저장</button></form></dialog>
 <div id="app">
 <header><a class="brand" id="brand" title="눌러서 새로 고침"><b>모두의 <i>점빵</i></b><small>음식점 대표자 변경 조회</small><span class="ed" id="ed" hidden></span><span class="spin">새로 고치는 중…</span></a>
 <nav class="nav"><button type="button" id="btnList" class="on">대표자 변경</button><button type="button" id="btnClosed">폐업 가게</button><button type="button" id="btnBoard" hidden>의견 게시판<span class="nnew" id="rqNew" hidden>NEW</span></button><button type="button" id="btnNews">업데이트 소식</button></nav><button id="btnOut">나가기</button></header>
@@ -268,6 +289,7 @@ body.closed .clhd{display:block}body.closed :is(#faq,#news,#prog,.stat.sm,.full-
 <div class="board" id="nboard" hidden><h2>업데이트 소식</h2><p class="lead">이 사이트에서 바뀐 점을 모아 둔 곳이에요. 제목을 누르면 내용이 보여요.</p><div class="bl news nb" id="nbl"></div></div>
 <div class="layout"><aside class="side"><div class="card"><div class="sh">조건</div>
  <div class="row"><label class="t">지역</label><div id="regions" class="row" style="margin:0"></div></div>
+ <div class="row ctc"><label class="t">연락</label><div class="cts" id="ctC"><button type="button" data-c="">전체</button><button type="button" data-c="none">연락 안 한 가게</button><button type="button" data-c="due" title="오늘이거나 이미 지난 가게까지 모두 나와요">오늘 다시 전화 <em id="ctDue"></em></button><button type="button" data-c="all">기록한 가게</button></div></div>
  <div class="row"><label class="t">검색</label><input type="text" id="kw" placeholder="업체명·주소·인허가번호 (쉼표로 여러 개)" style="flex:1;min-width:220px"></div>
  <div class="row"><label class="t">업종</label><select id="ind"><option value="">전체 업종</option></select></div>
  <div class="row"><label class="t"><span id="dtT">변경일</span> <span class="q" title="정부에 대표자 변경이 등록된 날이에요. 달력에서 연두색 날은 자료가 있는 날이고, 오늘은 자료가 없어도 누를 수 있어요. 고른 날 이후 변경분이 나와요. 오늘 이후 날짜는 미리 등록된 변경 예정 건이에요.">?</span></label><input type="hidden" id="since"><div class="dp"><button type="button" id="dpBtn">-</button><div class="cal" id="cal"></div></div>
@@ -300,7 +322,12 @@ body.closed .clhd{display:block}body.closed :is(#faq,#news,#prog,.stat.sm,.full-
 <!-- 지운 번호(다시 쓰지 말 것): 20261222-29 -->
 <!-- 업데이트 소식: 고칠 때마다 새 <details data-id="YYYYMMDD-번호">를 맨 위에 따로 추가(같은 날도 따로) -->
 <section class="faq news open" id="news"><h2><span>업데이트 소식 <span class="nnew" hidden>NEW</span></span><button type="button" id="newsClose">접기</button></h2>
-<div class="nl"><details data-id="20261222-30"><summary><span class="nd">12.22</span><span class="nt">자동 새로 고침과 새 가게 알림이 생겼어요</span><span class="nnew" hidden>NEW</span></summary>
+<div class="nl"><details data-id="20261223-1"><summary><span class="nd">12.23</span><span class="nt">가게마다 전화한 기록을 남길 수 있어요</span><span class="nnew" hidden>NEW</span></summary>
+<ul><li>표 맨 오른쪽 <b>기록하기</b>를 누르면 통화함·부재중·거절, 다시 전화할 날, 메모를 남길 수 있어요.</li>
+<li>누가 언제 전화했는지 <b>모두에게 보여서</b> 같은 가게에 두 번 전화하는 일을 막아 줘요.</li>
+<li>왼쪽 조건의 <b>연락</b>에서 '연락 안 한 가게'나 '오늘 다시 전화'만 골라 볼 수 있어요. 엑셀에도 같이 들어가요.</li></ul>
+<div class="ncaut"><b>⚠ 주의</b><ul><li>메모는 사이트 비밀번호를 아는 <b>모든 사람</b>이 볼 수 있어요. 주민등록번호 같은 <b>개인정보</b>는 적지 마세요.</li><li>기록은 <b>남긴 기기에서만</b> 지울 수 있어요.</li></ul></div></details>
+<details data-id="20261222-30"><summary><span class="nd">12.22</span><span class="nt">자동 새로 고침과 새 가게 알림이 생겼어요</span><span class="nnew" hidden>NEW</span></summary>
 <ul><li>'마지막 갱신' 아래 <b>자동 새로 고침</b>에서 5초나 10초를 고르면, 새 자료가 올라왔을 때 화면이 저절로 바뀌어요.</li>
 <li><b>새 가게 알림</b>을 켜면, 고른 지역에 새 가게가 들어올 때 소리와 알림 창으로 알려 줘요.</li></ul>
 <div class="ncaut"><b>⚠ 주의</b><ul><li>알림은 <b>사이트를 켜 둔 동안</b>에만 와요.</li></ul></div></details>
@@ -365,10 +392,11 @@ body.closed .clhd{display:block}body.closed :is(#faq,#news,#prog,.stat.sm,.full-
 </section>
 <section class="prog" id="prog" hidden><h3><b>⏳ 지금 진행 중 <em id="progN"></em></b><span>끝나면 이 칸은 저절로 사라져요</span><button type="button" id="progT">펼치기</button></h3><div id="progList"></div></section>
 <div class="updnote" id="updNote" hidden></div>
+<div class="updnote ctc" id="ctNote" hidden></div>
 <div class="pvnote" id="pvNote" hidden>기존 대표자는 자료를 받아 둔 때 기준이라 실제와 다를 수 있어요. 확실한 건 <b>변경 대표자</b>예요.</div>
 <div class="bar"><div>총 <strong id="tot">0</strong>건이 검색되었습니다</div><span class="bar-r"><label class="ps">한 번에 <select id="pgSize"><option value="10">10개</option><option value="50">50개</option><option value="100">100개</option><option value="0">전체</option></select> 보기</label><button type="button" id="btnCsv" class="csv">엑셀 받기</button></span></div>
 <div class="scroll"><table id="tbl"><thead><tr><th>번호</th><th>인허가번호</th><th>업체명</th><th>업종</th>
-<th class="pv">기존 대표자</th><th id="thO">변경 대표자</th><th>소재지</th><th>인허가기관</th><th class="cl">허가일자</th><th>영업상태</th><th id="thD">변경일</th></tr></thead>
+<th class="pv">기존 대표자</th><th id="thO">변경 대표자</th><th>소재지</th><th>인허가기관</th><th class="cl">허가일자</th><th>영업상태</th><th id="thD">변경일</th><th class="ct ctc">연락</th></tr></thead>
 <tbody id="tb"></tbody></table></div>
 <div class="pager" id="pager"></div>
 </section></div></main></div>
@@ -552,7 +580,7 @@ function ring(rows){
 }
 function popClose(){$('pop').hidden=true;NEWS=[];document.title=TITLE}
 $('popX').onclick=popClose;
-$('popGo').onclick=async()=>{const u=$('popGo').dataset.u;popClose();if(CL)await setClosed(false);showView('list');$('upd').value=u;draw();document.querySelector('.bar').scrollIntoView({behavior:'smooth'})};
+$('popGo').onclick=async()=>{const u=$('popGo').dataset.u;popClose();if(CL)await setClosed(false);showView('list');CTF='';$('upd').value=u;draw();document.querySelector('.bar').scrollIntoView({behavior:'smooth'})};
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')autoTick()});
 async function refresh(){
   if(!PW)return location.reload();
@@ -566,24 +594,27 @@ function filtered(anyInd){
   const inds=anyInd?[]:$('ind').value.split(',').map(s=>s.trim()).filter(Boolean);
   const since=$('since').value.replace(/-/g,'');
   // 날짜 조건을 먼저 보고 한 가게 한 줄로 합친 뒤 나머지 조건을 봄(합치기 전에 상태를 보면 예전 줄이 되살아남)
+  const anyDay=!CL&&(CTF==='due'||CTF==='all');// 연락 기록으로 고를 때는 지역·날짜와 상관없이 다 보여 줌(다시 전화할 가게를 놓치지 않게)
   const inTime=src().filter(r=>{
+    if(anyDay)return ctHit(r);
     if(!$('fut').checked&&(r.chng_dt||'')>today().replace(/-/g,''))return false;
     const up=$('upd').value;if(up&&(r.detected_at||'').slice(0,16)!==up)return false;
     if(!up&&since&&(r.chng_dt||'')<since&&!((r.source||'').includes('명부')&&(r.detected_at||'').slice(0,10).replace(/-/g,'')>=since))return false;
     return true});
   return oneRow(inTime).filter(r=>{
-    if(on.size&&!on.has(r.region))return false;
+    if(!CL&&!ctHit(r))return false;
+    if(!anyDay&&on.size&&!on.has(r.region))return false;
     if(inds.length&&!inds.includes(r.induty||''))return false;
     const hay=[r.bssh_nm,r.addr,r.lcns_no,r.name_before].join(' ');
     if(kws.length&&!kws.some(s=>hay.includes(s)))return false;
-    if(!CL&&$('op').checked&&r.status&&r.status!=='정상')return false;
-    if(!CL&&MODE==='full'&&$('onlyPrev').checked&&!changed(r))return false;
+    if(!CL&&!anyDay&&$('op').checked&&r.status&&r.status!=='정상')return false;
+    if(!CL&&!anyDay&&MODE==='full'&&$('onlyPrev').checked&&!changed(r))return false;
     return true});
 }
 let PG=0;
 function draw(keep){
   if(keep!==true)PG=0;
-  fillInd();const rows=filtered();
+  ctMenu();fillInd();const rows=filtered();
   {const up=$('upd').value,nb=$('updNote');nb.hidden=!up;
    if(up){nb.innerHTML='지금은 <b>'+esc(up)+'</b> 갱신에 새로 들어온 가게만 보여요(변경일 조건은 적용 안 됨).<button type="button" id="updAll">전체 보기</button>';
     $('updAll').onclick=()=>{$('upd').value='';draw()}}}
@@ -605,8 +636,8 @@ function draw(keep){
     const nm=esc(e.bssh_nm)+(e.name_before?'<div class="muted">(종전 상호 '+esc(e.name_before)+')</div>':'');
     return `<tr><td>${n-i}</td><td>${esc(e.lcns_no)}</td><td class="nm">${nm}</td><td>${esc(e.induty)}</td>
     <td class="pv old">${old}</td><td class="cur">${cur}</td><td class="addr">${esc(e.addr)}</td><td>${esc(e.instt)||'-'}</td><td class="cl nw">${fmt(e.prms)||'-'}</td>
-    <td>${e.closed_dt?CL?'<b class="clsd nw">'+esc(e.kind||'폐업')+'</b>':'<b class="clsd">폐업</b><div class="muted nw">'+fmt(e.closed_dt)+'</div>':esc(e.status)||'-'}</td><td class="nw">${fmt(e.chng_dt)}${(e.chng_dt||'')>today().replace(/-/g,'')?'<span class="yet">예정</span>':''}${(h=>h?'<div><button type="button" class="rck hst" aria-expanded="false" data-l="'+esc(e.lcns_no)+'">변경 '+h.length+'회</button></div>':'')(hist(e))}</td></tr>`}).join('')||
-    '<tr><td colspan="10" class="muted nod"><span>'+(CL?'조건에 맞는 폐업한 가게가 없습니다.':!$('upd').value&&$('since').value===today()&&!DATA.rows.some(r=>r.chng_dt===today().replace(/-/g,''))?'오늘 변경된 자료는 아직 정부에서 들어오지 않았어요. 들어오면 다음 갱신 때 나와요.':'조건에 맞는 대표자 변경이 없습니다.')+'</span></td></tr>';
+    <td>${e.closed_dt?CL?'<b class="clsd nw">'+esc(e.kind||'폐업')+'</b>':'<b class="clsd">폐업</b><div class="muted nw">'+fmt(e.closed_dt)+'</div>':esc(e.status)||'-'}</td><td class="nw">${fmt(e.chng_dt)}${(e.chng_dt||'')>today().replace(/-/g,'')?'<span class="yet">예정</span>':''}${(h=>h?'<div><button type="button" class="rck hst" aria-expanded="false" data-l="'+esc(e.lcns_no)+'">변경 '+h.length+'회</button></div>':'')(hist(e))}</td><td class="ct ctc">${CL?'':ctCell(e)}</td></tr>`}).join('')||
+    '<tr><td colspan="11" class="muted nod"><span>'+(CL?'조건에 맞는 폐업한 가게가 없습니다.':!$('upd').value&&$('since').value===today()&&!DATA.rows.some(r=>r.chng_dt===today().replace(/-/g,''))?'오늘 변경된 자료는 아직 정부에서 들어오지 않았어요. 들어오면 다음 갱신 때 나와요.':'조건에 맞는 대표자 변경이 없습니다.')+'</span></td></tr>';
   {let h='';if(pages>1){const btn=(p,t,dis,on)=>'<button type="button" data-p="'+p+'"'+(dis?' disabled':'')+(on?' class="on"':'')+'>'+t+'</button>';
     h+=btn(PG-1,'‹ 이전',PG===0);let a=Math.max(0,PG-4),z=Math.min(pages,a+9);a=Math.max(0,z-9);
     if(a>0)h+=btn(0,'1')+(a>1?'<span class="muted">…</span>':'');for(let p=a;p<z;p++)h+=btn(p,p+1,false,p===PG);
@@ -614,6 +645,66 @@ function draw(keep){
    $('pager').innerHTML=h}
   try{localStorage.setItem('ow_f',JSON.stringify({r:[...on],kw:$('kw').value,ind:$('ind').value,op:$('op').checked,fut:$('fut').checked,sp:$('showPrev').checked,opv:$('onlyPrev').checked}))}catch(e){}
 }
+
+// 연락 기록(전화 결과·다시 전화할 날·메모): 기록 서버(LOG_URL)에 인허가번호로 저장해 비밀번호를 아는 사람끼리 함께 봄
+// CTS: 인허가번호 → 기록(최근 것부터), CTF: 왼쪽 '연락' 조건('' 전체, none 안 한 가게, due 오늘까지 다시 전화, all 기록한 가게)
+let CTS={},CTF='',CTV='',CTE=null,CTRES='',CTT=null;
+const CTN={o:'통화함',b:'부재중',x:'거절'};
+const ctLast=l=>CTS[l]&&CTS[l][0];
+const md=d=>+d.slice(5,7)+'.'+ +d.slice(8,10);
+const isDue=c=>!!(c&&c.again&&c.again<=today());
+const ctHit=r=>{const c=ctLast(r.lcns_no);return !CTF||(CTF==='none'?!c:CTF==='due'?isDue(c):!!c)};
+const ctDay=n=>{const d=new Date();d.setDate(d.getDate()+n);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const ctDid=()=>{try{return localStorage.getItem('ow_did')||''}catch(e){return ''}};
+// 기록한 뒤에 대표자가 또 바뀐 가게(예정 건은 그날이 지나야 해당)
+const ctOld=(e,c)=>!!c.chng&&(e.chng_dt||'')>c.chng&&e.chng_dt<=today().replace(/-/g,'');
+function ctCell(e){
+  if(!e.lcns_no)return '';const c=ctLast(e.lcns_no),b='<button type="button" class="ctb '+(c?c.res:'')+'" data-l="'+esc(e.lcns_no)+'">'+(c?CTN[c.res]:'기록하기')+'</button>';
+  return b+(c?'<div class="muted">'+md(c.ts)+' '+esc(c.who)+(CTS[e.lcns_no].length>1?' · 총 '+CTS[e.lcns_no].length+'번':'')+'</div>'+(c.again?'<div class="ag'+(isDue(c)?' due':'')+'">'+(c.again===today()?'오늘':md(c.again))+' 다시 전화</div>':'')+(ctOld(e,c)?'<div class="ag">그 뒤 대표자 또 바뀜</div>':''):'')}
+function ctCsv(e){const c=ctLast(e.lcns_no),safe=s=>/^[=+\-@\t\r]/.test(s)?"'"+s:s;// 메모가 엑셀 수식으로 실행되지 않게
+  return c?[CTN[c.res]+' '+c.ts.slice(0,16)+' '+c.who,c.again||'',safe(c.memo||'')]:['','','']}
+function ctMenu(){
+  const n=new Set(DATA.rows.filter(r=>isDue(ctLast(r.lcns_no))).map(r=>r.lcns_no)).size;$('ctDue').textContent=n||'';
+  $('ctC').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.c===CTF));
+  const o=$('ctNote');o.hidden=CTF!=='due'&&CTF!=='all';
+  if(!o.hidden){o.innerHTML=(CTF==='due'?'<b>오늘까지 다시 전화하기로 한 가게</b>':'<b>연락을 기록한 가게</b>')+'만 보여요(지역·변경일 조건은 적용 안 됨).<button type="button">전체 보기</button>';o.lastChild.onclick=()=>{CTF='';draw()}}}
+$('ctC').onclick=e=>{const b=e.target.closest('button');if(!b)return;CTF=b.dataset.c;if(CTF==='due'||CTF==='all')$('upd').value='';draw()};
+$('upd').addEventListener('change',()=>{if(CTF==='due'||CTF==='all')CTF=''});
+// 바뀐 게 없으면 서버가 목록을 안 보냄
+async function ctLoad(){
+  const j=await reqApi(null,'/ct?did='+encodeURIComponent(ctDid())+'&v='+CTV);if(j.same)return;
+  CTV=j.v;CTS={};j.rows.forEach(c=>(CTS[c.lcns]=CTS[c.lcns]||[]).push(c));
+  if(DATA)keepPlace(()=>draw(true));if(CTE)ctHist()}
+function ctStart(){
+  if(!window.LOG_URL){document.body.classList.add('noct');return}
+  const loop=()=>{clearTimeout(CTT);CTT=setTimeout(()=>{(document.visibilityState==='visible'?ctLoad().catch(()=>{}):Promise.resolve()).then(loop)},30000)};
+  ctLoad().catch(()=>{}).then(loop);
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')ctLoad().catch(()=>{})})}
+function ctHist(){
+  const h=CTS[CTE.lcns_no]||[];$('ctH').hidden=!h.length;
+  $('ctH').innerHTML='<b>이미 '+h.length+'번 연락한 가게예요</b>'+h.map(c=>'<div class="h1">'+(c.mine?'<button type="button" data-id="'+(+c.id)+'">지우기</button>':'')+'<i class="'+esc(c.res)+'">'+CTN[c.res]+'</i> · '+esc(c.ts.slice(0,16).replace(/-/g,'.'))+' · '+esc(c.who)+(c.again?' · '+md(c.again)+' 다시 전화':'')+(c.memo?'<p>'+esc(c.memo)+'</p>':'')+'</div>').join('')}
+const ctPick=()=>{$('ctR').querySelectorAll('button').forEach(b=>{b.classList.toggle('on',b.dataset.r===CTRES);b.setAttribute('aria-pressed',b.dataset.r===CTRES)});
+  $('ctQ').querySelectorAll('button').forEach(b=>b.classList.toggle('on',$('ctA').value===(b.dataset.d?ctDay(+b.dataset.d):'')))};
+function ctOpen(l){
+  CTE=oneRow(DATA.rows.filter(r=>r.lcns_no===l))[0];if(!CTE)return;CTRES='';
+  $('ctN').textContent=CTE.bssh_nm;$('ctI').textContent=[CTE.induty,'대표자 '+hname(CTE),'변경일 '+fmt(CTE.chng_dt)].join(' · ')+'\n'+(CTE.addr||'');$('ctI').style.whiteSpace='pre-line';
+  $('ctA').value=$('ctM').value=$('ctE').textContent='';$('ctA').min=today();try{$('ctW').value=localStorage.getItem('ow_me')||''}catch(e){}
+  ctPick();ctHist();$('ctD').showModal();$('ctD').scrollTop=0;
+  ctLoad().catch(()=>{$('ctE').textContent='최근 기록을 불러오지 못했어요. 다른 사람이 이미 전화했을 수 있어요.'})}// 열 때 한 번 더 받아 방금 다른 사람이 남긴 기록도 보이게
+$('tb').addEventListener('click',e=>{const b=e.target.closest('.ctb');if(b)ctOpen(b.dataset.l)});
+$('ctX').onclick=()=>$('ctD').close();$('ctD').addEventListener('close',()=>{CTE=null});
+$('ctR').onclick=e=>{const b=e.target.closest('button');if(b){CTRES=b.dataset.r;ctPick()}};
+$('ctQ').onclick=e=>{const b=e.target.closest('button');if(b){$('ctA').value=b.dataset.d?ctDay(+b.dataset.d):'';ctPick()}};$('ctA').onchange=ctPick;
+$('ctH').onclick=async e=>{const b=e.target.closest('button');if(!b)return;
+  if(!b.dataset.ok){b.dataset.ok=1;b.textContent='정말 지우기';return}
+  b.disabled=true;try{await reqApi({id:+b.dataset.id,did:ctDid()},'/ct/del');await ctLoad()}catch(x){$('ctE').textContent=x.message;b.disabled=false}};
+$('ctF').onsubmit=async e=>{e.preventDefault();const who=$('ctW').value.trim(),er=$('ctE');
+  if(!CTRES){er.textContent='전화 결과를 골라 주세요.';return}
+  if(!who){er.textContent='기록하는 사람 이름을 적어 주세요.';$('ctW').focus();return}
+  try{localStorage.setItem('ow_me',who)}catch(x){}
+  $('ctS').disabled=true;er.textContent='';
+  try{await reqApi({lcns:CTE.lcns_no,res:CTRES,again:$('ctA').value,memo:$('ctM').value,who,chng:CTE.chng_dt||'',did:ctDid()},'/ct');$('ctD').close();await ctLoad().catch(()=>{})}
+  catch(x){er.textContent=x.message}$('ctS').disabled=false};
 
 let CM=null;
 function setSince(v){$('since').value=v;$('dpBtn').textContent=v?v.replace(/-/g,'.')+'. 이후':'전체 기간';$('cal').classList.remove('open');draw()}
@@ -652,7 +743,7 @@ function start(){
   ['kw','ind','op','fut','showPrev','onlyPrev'].forEach(id=>$(id).addEventListener('input',draw));$('ind').addEventListener('change',draw);
   if(DATA.edition){MODE='full';document.querySelector('.modes').style.display='none';
     if(DATA.edition==='simple')$('note').textContent='기존 대표자 이름은 이 프로그램이 전에 확인해 둔 가게만 보여요(처음엔 대부분 비어 있고 점점 채워져요).'}
-  reqStart();
+  reqStart();ctStart();
   try{$('auto').value=localStorage.getItem('ow_auto')||'0'}catch(e){}if($('auto').selectedIndex<0)$('auto').value='0';
   try{$('bell').value=localStorage.getItem('ow_bell')||'0'}catch(e){}if($('bell').selectedIndex<0)$('bell').value='0';bellSet();
   $('auto').onchange=autoSet;
@@ -713,13 +804,13 @@ $('btnOut').onclick=()=>{LOG('logout','나가기');LOG.flush&&LOG.flush();try{lo
 $('btnCsv').onclick=()=>{
   // 화면 표와 똑같은 칸·글자로 내보냄. 두 번 이상 바뀐 가게의 이력만 맨 끝 칸에 따로(변경일로 정렬되게)
   const pv=!CL&&MODE!=='simple'&&$('showPrev').checked,t0=today().replace(/-/g,'');
-  const head=['번호','인허가번호','업체명','업종'].concat(pv?['기존 대표자']:[],[CL?'대표자':'변경 대표자','소재지','인허가기관'],CL?['허가일자']:[],['영업상태',CL?'폐업일':'변경일'],CL?[]:['변경 이력']);
+  const head=['번호','인허가번호','업체명','업종'].concat(pv?['기존 대표자']:[],[CL?'대표자':'변경 대표자','소재지','인허가기관'],CL?['허가일자']:[],['영업상태',CL?'폐업일':'변경일'],CL?[]:['변경 이력'].concat(window.LOG_URL?['연락 결과','다시 전화할 날','연락 메모']:[]));
   const rows=filtered(),n=rows.length;LOG('excel',n.toLocaleString()+'건 받음 · '+condText());
   const body=rows.map((e,i)=>{const fut=(e.chng_dt||'')>t0;
     const cur=CL?oshow(e.owner_now)||'-':(e.owner_now?oshow(e.owner_now)+(fut?' (예정일 지나면 다시 확인)':''):(e.check_tries>=5?'사이트에 없음':'확인 중'))+(e.gone?' (정부 목록에서 빠짐, 취소 의심)':'')+(e.rck?' (다시 확인 중)':'');
     const old=e.owner_prev&&okey(e.owner_prev)!==okey(e.owner_now)?oshow(e.owner_prev):e.same?oshow(e.owner_prev)+' (변경 대표자와 가린 이름이 같아요)':'-';
     const nm=(e.bssh_nm||'')+(e.name_before?' (종전 상호 '+e.name_before+')':'');
-    return [n-i,e.lcns_no?'="'+e.lcns_no+'"':'',nm,e.induty].concat(pv?[old]:[],[cur,e.addr,e.instt||'-'].concat(CL?[fmt(e.prms)||'-']:[],[CL?e.kind||'폐업':e.closed_dt?'폐업 '+fmt(e.closed_dt):e.status||'-',fmt(e.chng_dt)+(fut?' 예정':'')],CL?[]:[(h=>h?'변경 '+h.length+'회: '+h.map(r=>fmt(r.chng_dt)+' '+hname(r)).join(', '):'')(hist(e))]))});
+    return [n-i,e.lcns_no?'="'+e.lcns_no+'"':'',nm,e.induty].concat(pv?[old]:[],[cur,e.addr,e.instt||'-'].concat(CL?[fmt(e.prms)||'-']:[],[CL?e.kind||'폐업':e.closed_dt?'폐업 '+fmt(e.closed_dt):e.status||'-',fmt(e.chng_dt)+(fut?' 예정':'')],CL?[]:[(h=>h?'변경 '+h.length+'회: '+h.map(r=>fmt(r.chng_dt)+' '+hname(r)).join(', '):'')(hist(e))].concat(window.LOG_URL?ctCsv(e):[])))});
   const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
   const csv='\ufeff'+[head].concat(body).map(r=>r.map(q).join(',')).join('\r\n');
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='대표자변경_'+today().replace(/-/g,'')+'.csv';a.click();

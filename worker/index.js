@@ -8,6 +8,8 @@
 // - GET  /admin/file  : 첨부 파일 받기 (관리자만. 파일 그대로가 아니라 글자(base64)로만 내보냄)
 // - GET  /req         : 의견 게시판 목록 (REQ_TOKEN 필요, IP는 안 내보냄)
 // - /admin/reqs, /admin/req : 관리자가 의견을 보고 답변을 달거나 지움
+// - GET  /ct        : 연락 기록(전화 결과·다시 전화할 날·메모) 목록 (REQ_TOKEN 필요, IP·기기 번호는 안 내보냄)
+// - POST /ct, /ct/del : 연락 기록 남기기, 내가(같은 기기) 남긴 기록 지우기
 // - GET  /news        : 관리자가 삭제한 업데이트 소식 번호 목록 (사이트가 이 글들을 안 보여 줌)
 // - POST /admin/news  : 업데이트 소식 글 삭제·되살리기 (글 자체는 site/index.html에 있음)
 // - POST /admin/didname : 기기 번호에 이름 메모 달기 (IP가 바뀌어도 같은 기기를 알아보는 용도)
@@ -139,6 +141,13 @@ async function init(db) {
     db.prepare(`CREATE TABLE IF NOT EXISTS req_files (id TEXT PRIMARY KEY, req_id INTEGER, ts TEXT NOT NULL, ip TEXT, name TEXT NOT NULL, ext TEXT NOT NULL, size INTEGER NOT NULL)`),
     db.prepare("CREATE INDEX IF NOT EXISTS req_files_req ON req_files(req_id)"),
     db.prepare("CREATE TABLE IF NOT EXISTS req_parts (fid TEXT NOT NULL, n INTEGER NOT NULL, data TEXT NOT NULL, PRIMARY KEY (fid, n))"),
+    // 가게별 연락 기록. lcns=인허가번호, res: o=통화함 b=부재중 x=거절, again=다시 전화할 날, chng=기록할 때의 대표자 변경일
+    db.prepare(`CREATE TABLE IF NOT EXISTS contacts (id INTEGER PRIMARY KEY AUTOINCREMENT, ts TEXT NOT NULL, lcns TEXT NOT NULL,
+      res TEXT NOT NULL, again TEXT, memo TEXT, who TEXT NOT NULL, chng TEXT, did TEXT, ip TEXT)`),
+    db.prepare("CREATE INDEX IF NOT EXISTS contacts_ts ON contacts(ts)"),
+    // 연락 기록이 바뀔 때마다 1씩 커지는 번호: 그대로면 목록을 다시 읽지 않음
+    db.prepare("CREATE TABLE IF NOT EXISTS ct_ver (k INTEGER PRIMARY KEY, v INTEGER NOT NULL)"),
+    db.prepare("INSERT OR IGNORE INTO ct_ver (k, v) VALUES (1, 1)"),
     // 관리자가 삭제한 업데이트 소식 (id는 index.html의 data-id)
     db.prepare("CREATE TABLE IF NOT EXISTS news_hidden (id TEXT PRIMARY KEY, ts TEXT NOT NULL)"),
   ]);
@@ -217,6 +226,42 @@ async function guessNames(db, names, devs) {
   }
 }
 
+// 연락 기록: 사이트 비밀번호를 통과한 사람끼리 함께 봄. 지우기는 남긴 기기에서만
+const CT_IP_HOUR = 300, CT_DAY = 3000, CT_MEMO = 300;
+async function contacts(env, req, url, ip, h) {
+  const db = env.DB, bump = db.prepare("UPDATE ct_ver SET v=v+1 WHERE k=1");
+  if (req.method === "GET") {
+    const v = String(await db.prepare("SELECT v FROM ct_ver WHERE k=1").first("v"));
+    if (url.searchParams.get("v") === v) return json({ ok: true, same: true }, 200, h);
+    const did = cut(url.searchParams.get("did"), 40);
+    const { results } = await db.prepare("SELECT id, ts, lcns, res, again, memo, who, chng, (?1<>'' AND did=?1) mine FROM contacts ORDER BY id DESC LIMIT 20000").bind(did).all();
+    return json({ ok: true, v, rows: results }, 200, h);
+  }
+  const text = await req.text();
+  if (text.length > 3000) return json({ ok: false, error: "내용이 너무 길어요." }, 413, h);
+  let b; try { b = JSON.parse(text) || {}; } catch { return json({ ok: false, error: "내용을 읽지 못했어요." }, 400, h); }
+  const did = typeof b.did === "string" && DID.test(b.did) ? b.did : "";
+  if (url.pathname === "/ct/del") {
+    if (!Number.isInteger(b.id) || !did) return json({ ok: false, error: "지울 기록을 찾지 못했어요." }, 400, h);
+    const r = await db.prepare("DELETE FROM contacts WHERE id=? AND did=?").bind(b.id, did).run();
+    if (!r.meta.changes) return json({ ok: false, error: "이 기기에서 남긴 기록만 지울 수 있어요." }, 403, h);
+    await bump.run();
+    await insert(env, req, "ct_del", `연락 기록 ${b.id}번 지움`, { page: "main", did });
+    return json({ ok: true }, 200, h);
+  }
+  const lcns = String(b.lcns ?? ""), who = String(b.who ?? "").trim(), memo = String(b.memo ?? "").trim(), again = String(b.again ?? ""), chng = String(b.chng ?? "");
+  if (!/^[0-9A-Za-z-]{5,30}$/.test(lcns)) return json({ ok: false, error: "가게를 다시 골라 주세요." }, 400, h);
+  if (!["o", "b", "x"].includes(b.res)) return json({ ok: false, error: "전화 결과를 골라 주세요." }, 400, h);
+  if (!who || who.length > 20) return json({ ok: false, error: "기록하는 사람 이름을 20자까지 적어 주세요." }, 400, h);
+  if (memo.length > CT_MEMO) return json({ ok: false, error: `메모는 ${CT_MEMO}자까지 적을 수 있어요.` }, 400, h);
+  if (again && (!/^\d{4}-\d\d-\d\d$/.test(again) || isNaN(Date.parse(again)) || again < kst().slice(0, 10))) return json({ ok: false, error: "다시 전화할 날은 오늘이나 그 뒤로 골라 주세요." }, 400, h);
+  const c = await db.prepare("SELECT COUNT(*) day, COUNT(CASE WHEN ip=?1 AND ts>=?2 THEN 1 END) mine FROM contacts WHERE ts>=?3").bind(ip, kst(Date.now() - 3600e3), kst(Date.now() - 86400e3)).first();
+  if (c.mine >= CT_IP_HOUR || c.day >= CT_DAY) return json({ ok: false, error: "기록이 너무 많이 들어왔어요. 나중에 다시 해 주세요." }, 429, h);
+  await db.batch([db.prepare("INSERT INTO contacts (ts, lcns, res, again, memo, who, chng, did, ip) VALUES (?,?,?,?,?,?,?,?,?)")
+    .bind(kst(), lcns, b.res, again || null, memo || null, who, /^\d{8}$/.test(chng) ? chng : null, did, ip), bump]);
+  return json({ ok: true }, 200, h);
+}
+
 // 새 의견을 텔레그램으로 알림. 실패해도 의견은 게시판에 남아 있음
 async function telegram(env, r) {
   if (!env.TELEGRAM_BOT_TOKEN || !env.TELEGRAM_CHAT_ID) return;
@@ -251,7 +296,7 @@ export default {
       return json({ ok: true }, 200, h);
     }
 
-    if ((url.pathname === "/req" && req.method === "GET") || (["/req", "/req/open", "/req/file", "/req/edit"].includes(url.pathname) && req.method === "POST")) {
+    if ((["/req", "/ct"].includes(url.pathname) && req.method === "GET") || (["/req", "/req/open", "/req/file", "/req/edit", "/ct", "/ct/del"].includes(url.pathname) && req.method === "POST")) {
       if (!allowed(env, req.headers.get("Origin") || "")) return json({ ok: false, error: "허용되지 않은 접속이에요." }, 403, h);
       if (!env.REQ_TOKEN) return json({ ok: false, error: "의견 게시판이 아직 준비되지 않았어요." }, 503, h);
       const ip = req.headers.get("CF-Connecting-IP") || "";
@@ -263,6 +308,7 @@ export default {
         await insert(env, req, "req_fail", "의견 게시판 확인 실패", { page: "main" });
         return json({ ok: false, error: "비밀번호 확인이 안 됐어요. 나갔다가 다시 들어와 주세요." }, 401, h);
       }
+      if (url.pathname.startsWith("/ct")) return contacts(env, req, url, ip, h);
       if (req.method === "GET") {
         const { results } = await env.DB.prepare(
           "SELECT id, ts, kind, body, status, reply, reply_ts, priv, edit_ts, pwh IS NOT NULL pw, (SELECT COUNT(*) FROM req_files f WHERE f.req_id=reqs.id) files FROM reqs ORDER BY id DESC LIMIT 300").all();
@@ -448,5 +494,7 @@ export default {
     await dropFiles(env.DB, "ts < ? OR (req_id IS NULL AND ts < ?)", old, kst(Date.now() - 86400e3));
     // 의견 글은 이력으로 남기고, 보관 기간이 지난 IP·기기 번호만 지움
     await env.DB.prepare("UPDATE reqs SET ip=NULL, did=NULL WHERE ts < ? AND (ip IS NOT NULL OR did IS NOT NULL)").bind(old).run();
+    // 연락 기록도 이력으로 남기고 보관 기간이 지난 IP만 지움(기기 번호는 남긴 사람이 지울 때 필요해서 둠)
+    await env.DB.prepare("UPDATE contacts SET ip=NULL WHERE ts < ? AND ip IS NOT NULL").bind(old).run();
   },
 };
