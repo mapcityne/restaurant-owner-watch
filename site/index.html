@@ -28,7 +28,7 @@ main{padding:14px 24px 16px;max-width:1400px;margin:auto}
 .stat.sm b{font-size:14px;font-weight:600;color:var(--ink);letter-spacing:0}
 .stat.sm{margin-left:auto;align-items:center;gap:14px}.ul{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--sub);white-space:nowrap}.upd{width:auto;font-size:13px;font-weight:700;color:var(--ink);padding:5px 8px;max-width:100%;min-width:0}
 .cb{position:relative}.cb>button{padding:5px 11px;font-size:13px;font-weight:700;white-space:nowrap}.cb>button:after{content:"▾";margin-left:7px}.cb>button.on{border-color:var(--acc);background:var(--soft);color:var(--acc2)}
-.cp{position:absolute;right:0;top:calc(100% + 6px);z-index:30;width:330px;max-width:calc(100vw - 24px);padding:14px 16px;border:1px solid var(--line);border-radius:8px;background:#fff;box-shadow:0 10px 28px rgba(0,0,0,.14)}.cp[hidden]{display:none}.cp label{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:10px;font-size:13.5px;font-weight:600;white-space:nowrap}.cp select,.cp input{padding:6px 9px;font-size:13.5px;font-weight:700}.cp label select{width:155px}.cp p{margin:0;padding-top:10px;border-top:1px solid var(--line);font-size:12.5px;line-height:1.6;color:var(--sub);word-break:keep-all}.stat.sm .cp p span{display:block;font-size:inherit}.stat.sm .cp p span:empty{display:none}
+.cp{white-space:normal;position:absolute;right:0;top:calc(100% + 6px);z-index:30;width:330px;max-width:calc(100vw - 24px);padding:14px 16px;border:1px solid var(--line);border-radius:8px;background:#fff;box-shadow:0 10px 28px rgba(0,0,0,.14)}.cp[hidden]{display:none}.cp label{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:10px;font-size:13.5px;font-weight:600;white-space:nowrap}.cp select,.cp input{padding:6px 9px;font-size:13.5px;font-weight:700}.cp label select{width:155px}.cp p{margin:0;padding-top:10px;border-top:1px solid var(--line);font-size:12.5px;line-height:1.6;color:var(--sub);word-break:keep-all}.stat.sm .cp p span{display:block;font-size:inherit}.stat.sm .cp p span:empty{display:none}
 .acu{display:flex;justify-content:flex-end;align-items:center;gap:6px;margin:-2px 0 10px;white-space:nowrap}.acu[hidden]{display:none}.cp .acu input{width:70px;border:1px solid var(--acc);border-radius:4px;font-family:inherit}.cp .acu select{width:auto}
 .card{background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:14px 18px;margin-bottom:16px}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:7px 0}
@@ -428,7 +428,8 @@ async function backView(){
   PG=k.p;draw(true);scrollTo(0,k.y)}
 // 글을 쓰거나 고치는 중, 소식 창을 보는 중, 알림 창을 아직 안 닫았을 때, 방금 무언가 누르거나 친 때(10초)는 새 화면으로 바꾸지 않고 다음 차례로 미룸
 let ACTAT=0;['pointerdown','keydown','wheel','touchmove'].forEach(t=>addEventListener(t,()=>{ACTAT=Date.now()},{passive:true,capture:true}));
-const midWork=()=>!$('ask').hidden||!!$('atx').value||rqBusy||!!EDT||!!ASKPW||!$('pop').hidden||!$('nwP').hidden||!$('setP').hidden||(document.visibilityState==='visible'&&Date.now()-ACTAT<10000);
+const inWork=()=>!$('ask').hidden||!!$('atx').value||rqBusy||!!EDT||!!ASKPW||!$('pop').hidden||!$('nwP').hidden||!$('setP').hidden;
+const midWork=()=>inWork()||(document.visibilityState==='visible'&&Date.now()-ACTAT<10000);
 let chkAt=Date.now();
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&Date.now()-chkAt>60000){chkAt=Date.now();comeBack()}});
 const LIST_FROM='2026-12-20';// 갱신 시각 목록은 이날부터 기록(그 전 목록은 지움)
@@ -516,7 +517,7 @@ function hist(e){
 const hname=r=>oshow(r.owner_now)||(r.check_tries>=5?'사이트에 없음':'확인 중');
 // 다른 앱에 있다가 돌아왔을 때: 새 화면이면 새로 고침, 아니면 새 자료만 받아 바꿈(그대로면 아무것도 안 함)
 async function comeBack(){
-  if(await newPage()||!PW)return;
+  if(!inWork()&&await newPage()||!PW)return;// 떠 있는 알림 창이나 쓰던 글이 돌아온 순간 사라지지 않게
   await pull().catch(()=>{});
 }
 // 새 자료가 있으면 받아서 바꿈(고른 조건·쪽·보던 자리는 그대로). 바꿨으면 true
@@ -525,9 +526,8 @@ async function pull(){
   let lm=0;const enc=await fetch('data.enc.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw new Error();lm=upAt(r);return r.json()});
   if(lm&&lm<LM)return false;// 올린 직후에는 옛 자료가 잠깐 섞여 올 수 있음
   LM=lm;if(enc.iv===IV)return false;
-  const d=await decrypt(enc,PW),had=new Set(DATA.rows.map(rid));
-  DATA=d;IV=enc.iv;if(CL)await loadClosed().catch(()=>{});
-  keepPlace(()=>{fillMenus();draw(true)});ring(DATA.rows.filter(r=>!had.has(rid(r))));return true;
+  DATA=await decrypt(enc,PW);IV=enc.iv;if(CL)await loadClosed().catch(()=>{});
+  keepPlace(()=>{fillMenus();draw(true)});tellNew();return true;
 }
 // 표를 내려 보던 중이면 위에 새 줄이 끼어도 보던 가게가 제자리에 있게
 function keepPlace(f){
@@ -579,11 +579,19 @@ document.addEventListener('pointerdown',()=>{if($('bell').value==='1'){try{AC=AC
 $('bell').onchange=()=>{const v=$('bell').value;bellSet();if(v==='0')return;
   if(v==='1')ding();if(window.Notification&&Notification.permission==='default')Notification.requestPermission();
   if($('auto').value==='0'){autoPut(300);autoSet()}};
+// 이 창에서 이미 본 가게를 적어 두고, 거기 없는 가게만 알림. 화면이 통째로 새로 열리면서 새 자료가 같이 들어와도 놓치지 않게
+// 창을 닫으면 지워짐(닫혀 있던 동안 들어온 가게는 알리지 않음)
+function tellNew(opened){
+  let had=null,left='';try{had=sessionStorage.getItem('ow_seen');left=opened&&sessionStorage.getItem('ow_alert')||''}catch(e){}
+  try{sessionStorage.setItem('ow_seen',DATA.rows.map(rid).join())}catch(e){}
+  if(had!==null){had=new Set(had.split(','));left.split(',').forEach(k=>had.delete(k));// 안 닫은 알림은 화면이 새로 열려도 다시 띄움
+    ring(DATA.rows.filter(r=>!had.has(rid(r))))}}
 function ring(rows){
   if($('bell').value==='0')return;const t=today().replace(/-/g,'');
   rows=oneRow(rows.filter(r=>!r.gone&&isOpen(r)&&(!on.size||on.has(r.region))&&($('fut').checked||(r.chng_dt||'')<=t)));if(!rows.length)return;
   // 아직 안 닫은 알림이 있으면 합쳐서 보여 줌(그 사이 확인된 이름도 새로 넣음)
   const now=new Map(DATA.rows.map(r=>[rid(r),r]));NEWS=[...rows,...NEWS.map(r=>now.get(rid(r))).filter(Boolean)];
+  try{sessionStorage.setItem('ow_alert',NEWS.map(rid).join())}catch(e){}
   const n=NEWS.length,c={};NEWS.forEach(r=>c[r.region]=(c[r.region]||0)+1);
   const top=Object.keys(c).sort((x,y)=>c[y]-c[x]),wh=top.slice(0,3).map(k=>k+' '+c[k]+'곳').join(', ')+(top.length>3?' 등':''),ttl='새 가게 '+n+'곳이 들어왔어요';
   $('popT').textContent=ttl;$('popL').innerHTML=NEWS.slice(0,4).map(r=>'<li><b>'+esc(r.bssh_nm)+'<small>'+esc(r.region)+' · '+esc(r.induty)+'</small></b>'+(r.owner_now?'<span>'+esc(oshow(r.owner_now))+'</span>':'<span class="w">이름 확인 중</span>')+'</li>').join('');
@@ -593,7 +601,7 @@ function ring(rows){
   $('pop').hidden=false;document.title='('+n+') '+TITLE;if($('bell').value==='1')ding();
   if(!document.hasFocus()&&window.Notification&&Notification.permission==='granted')try{const o=new Notification(ttl,{body:wh,tag:'new-shop',renotify:true,silent:true});o.onclick=()=>{window.focus();o.close()}}catch(e){}
 }
-function popClose(){$('pop').hidden=true;NEWS=[];document.title=TITLE}
+function popClose(){$('pop').hidden=true;NEWS=[];document.title=TITLE;try{sessionStorage.removeItem('ow_alert')}catch(e){}}
 $('popX').onclick=popClose;
 $('popGo').onclick=async()=>{const u=$('popGo').dataset.u;popClose();if(CL)await setClosed(false);showView('list');$('upd').value=u;draw();document.querySelector('.bar').scrollIntoView({behavior:'smooth'})};
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')autoTick()});
@@ -601,7 +609,7 @@ async function refresh(){
   if(!PW)return location.reload();
   const h=document.querySelector('header');h.classList.add('busy');
   if(await newPage())return;
-  try{await open_(PW);if(CL)await loadClosed().catch(()=>{});fillMenus();draw()}catch(e){location.reload()}
+  try{await open_(PW);if(CL)await loadClosed().catch(()=>{});fillMenus();draw();tellNew()}catch(e){location.reload()}
   setTimeout(()=>h.classList.remove('busy'),300);
 }
 // 대표자 변경 목록에는 영업 중인 가게만. 폐업한 가게는 '폐업 가게' 메뉴에서 봄(12/23 사용자 결정으로 체크 칸을 없앰)
@@ -728,7 +736,7 @@ function start(){
   $('auto').onchange=autoSet;
   addEventListener('pageshow',e=>{if(e.persisted)draw(true)});
   setMode(MODE);$('mSimple').onclick=()=>setMode('simple',draw);$('mFull').onclick=()=>setMode('full',draw);
-  draw();autoSet();backView();
+  draw();autoSet();backView();tellNew(true);
 }
 $('lf').addEventListener('submit',async ev=>{
   ev.preventDefault();$('lerr').textContent='';$('lbtn').disabled=true;
