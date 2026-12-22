@@ -175,6 +175,7 @@ def main():
         log.append(ow.run_roster_safe())
     if not no_gov:
         log.append(ow.run_poll_safe())
+        log.append(ow.closures_once(ow.load_config()))
     # 간편판: 기존 대표자 이름 확보용 전국 명부를 뒤에서 조금씩 채움(화면 목록엔 안 나옴)
     if os.environ.get("QUICK") != "1" and os.environ.get("SKIP_ROSTER") != "1" and ow.load_config().get("edition") == "simple":
         m = ow.run_fill_safe()
@@ -198,7 +199,7 @@ def main():
         json.dump(runs, f)
     rows = ow.query_events({})
     keep = ["lcns_no", "chng_dt", "bssh_nm", "induty", "addr", "owner_prev", "owner_now", "status",
-            "instt", "name_before", "detected_at", "is_new", "region", "check_tries", "source"]
+            "instt", "name_before", "detected_at", "is_new", "region", "check_tries", "source", "closed_dt"]
     old_d = (dt.date.today() - dt.timedelta(days=7)).strftime("%Y%m%d")
     out_rows = []
     for r in rows:

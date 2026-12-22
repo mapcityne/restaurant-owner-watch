@@ -169,6 +169,8 @@ def db():
         CREATE TABLE IF NOT EXISTS owner_hist(
             lcns_no TEXT, owner TEXT, first_seen TEXT, last_seen TEXT,
             PRIMARY KEY(lcns_no, owner));
+        CREATE TABLE IF NOT EXISTS closures(
+            lcns_no TEXT PRIMARY KEY, closed_dt TEXT, kind TEXT, seen_at TEXT);
         CREATE TABLE IF NOT EXISTS meta(k TEXT PRIMARY KEY, v TEXT);
         """
     )
@@ -335,6 +337,66 @@ def prev_from_hist(con, lcns_no, owner, chng_dt):
 
 def is_owner_change(row):
     return OWNER_CHANGE_WORD in (row.get("LCNS_LEDG_CI_CDNM") or "")
+
+
+# ---------------------------------------------------------------- 폐업한 가게 (OpenAPI I2819 식품접객업 폐업정보)
+CLOSED_SERVICE = "I2819"
+CLOSED_EVERY_H = 6       # 이만큼 지나야 다시 받음(하루 4번, 한 번에 4~5쪽)
+CLOSED_ALERT_H = 24      # 이만큼 계속 못 받으면 알림
+CLOSED_MAX_PAGES = 15
+
+
+def closures_once(cfg):
+    """최근 7일 사이 폐업으로 등록된 가게(인허가번호·폐업일)를 받아 closures 표에 쌓는다.
+    표에 합치는 일은 query_events가 함. 정부 OpenAPI만 쓰고 업체검색 사이트 요청은 늘지 않음.
+    못 받아도 대표자 변경 갱신은 그대로 진행하고 다음 회차에 다시 시도한다."""
+    key = (cfg.get("api_key") or "").strip()
+    now = dt.datetime.now()
+    fmt = "%Y-%m-%d %H:%M:%S"
+    con = db()
+    try:
+        meta = {r["k"]: r["v"] for r in con.execute("SELECT k, v FROM meta WHERE k IN ('closed_at','closed_fail')")}
+        last = meta.get("closed_at")
+        if not key or (last and now - dt.datetime.strptime(last, fmt) < dt.timedelta(hours=CLOSED_EVERY_H)):
+            return ""
+        since = (dt.date.today() - dt.timedelta(days=6)).strftime("%Y%m%d")
+        try:
+            got = 0
+            for i in range(CLOSED_MAX_PAGES):
+                url = "%s/%s/%s/json/%d/%d/CHNG_DT=%s" % (
+                    API_BASE, urllib.parse.quote(key), CLOSED_SERVICE, i * 1000 + 1, (i + 1) * 1000, since)
+                res = http_get_json(url)
+                data = res.get(CLOSED_SERVICE) or res
+                code = (data.get("RESULT") or {}).get("CODE", "")
+                if code == "INFO-200":
+                    break
+                if code != "INFO-000":
+                    raise RuntimeError("API 답 %s" % (code or "없음"))
+                part = data.get("row") or []
+                con.executemany("INSERT OR REPLACE INTO closures VALUES(?,?,?,?)", [
+                    (r["LCNS_NO"], r["CLSBIZ_DT"], r.get("CLSBIZ_DVS_CD_NM") or "", now.strftime(fmt))
+                    for r in part if r.get("LCNS_NO") and re.fullmatch(r"\d{8}", r.get("CLSBIZ_DT") or "")])
+                got += len(part)
+                if len(part) < 1000:
+                    break
+                time.sleep(0.3)
+        except Exception as ex:
+            con.rollback()
+            first = meta.get("closed_fail") or now.strftime(fmt)
+            con.execute("INSERT OR REPLACE INTO meta VALUES('closed_fail', ?)", (first,))
+            con.commit()
+            log("폐업 목록을 이번엔 못 받음(다음 회차에 다시):", type(ex).__name__, str(ex)[:80])
+            if now - dt.datetime.strptime(first, fmt) >= dt.timedelta(hours=CLOSED_ALERT_H):
+                return "폐업 목록 받기 실패가 하루 넘게 이어지고 있어요. 새로 폐업한 가게가 표에 남아 있을 수 있어요."
+            return ""
+        con.execute("DELETE FROM meta WHERE k='closed_fail'")
+        con.execute("INSERT OR REPLACE INTO meta VALUES('closed_at', ?)", (now.strftime(fmt),))
+        con.commit()
+    finally:
+        con.close()
+    msg = "폐업 목록: 최근 7일 %d곳 받음" % got
+    log(msg)
+    return msg
 
 
 # ---------------------------------------------------------------- 과다 호출 방지 (식품안전나라 차단 예방)
@@ -802,8 +864,10 @@ def poll_once(cfg, verbose=False):
                             (alt, now, e["lcns_no"], e["chng_dt"]))
                 log("이름 기록으로 기존 대표자 되살림:", e["lcns_no"], alt)
             else:
-                con.execute("UPDATE events SET rechecked_at=?, recheck_n=? WHERE lcns_no=? AND chng_dt=?",
-                            (now, n_next, e["lcns_no"], e["chng_dt"]))
+                # 이름은 그대로여도 영업상태(휴업·폐업)는 바뀌었을 수 있어 새로 받은 값으로 고침
+                con.execute("UPDATE events SET rechecked_at=?, recheck_n=?, status=COALESCE(NULLIF(?,''), status) "
+                            "WHERE lcns_no=? AND chng_dt=?",
+                            (now, n_next, info["status"] if info else "", e["lcns_no"], e["chng_dt"]))
             con.commit()
             checked += 1
             time.sleep(site_delay(cfg))
@@ -916,9 +980,14 @@ def filter_events(rows, q):
 
 def query_events(q):
     con = db()
-    rows = [dict(r) for r in con.execute("SELECT * FROM events ORDER BY chng_dt DESC, detected_at DESC")]
+    # 폐업일이 지난 가게만 폐업으로 봄(미리 신고된 폐업 예정은 그날까지 영업 중)
+    rows = [dict(r) for r in con.execute(
+        "SELECT e.*, c.closed_dt FROM events e LEFT JOIN closures c ON c.lcns_no=e.lcns_no AND c.closed_dt<=? "
+        "ORDER BY e.chng_dt DESC, e.detected_at DESC", (dt.date.today().strftime("%Y%m%d"),))]
     con.close()
     for r in rows:
+        if r["closed_dt"]:
+            r["status"] = "폐업"
         r["region"] = region_of(r["addr"])
     return filter_events(rows, q)
 
