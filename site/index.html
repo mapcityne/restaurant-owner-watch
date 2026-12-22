@@ -131,6 +131,8 @@ input[type=text]{min-width:0!important;width:100%}
 .cal .g button:disabled{color:#cfcac2;cursor:default;background:#fff}
 .cal .g button.has{font-weight:700;color:var(--ink);background:var(--soft)}
 .cal .g button.has:hover{border-color:var(--acc)}
+@media (max-width:900px){td.nod{text-align:left}td.nod span{position:sticky;left:8px;display:inline-block;max-width:calc(100vw - 48px);white-space:normal}}
+.cal .g button.tod{border-color:var(--acc);color:var(--ink);font-weight:700}
 .cal .g button.sel{background:var(--acc);color:#fff}
 .cal .g button.fut{color:var(--acc2);text-decoration:underline dotted}
 .cal .ft{display:flex;justify-content:space-between;margin-top:8px}
@@ -216,7 +218,7 @@ select{border:1px solid var(--line);border-radius:4px;padding:8px 10px;font:inhe
  <div class="row"><label class="t">지역</label><div id="regions" class="row" style="margin:0"></div></div>
  <div class="row"><label class="t">검색</label><input type="text" id="kw" placeholder="업체명·주소·인허가번호 (쉼표로 여러 개)" style="flex:1;min-width:220px"></div>
  <div class="row"><label class="t">업종</label><select id="ind"><option value="">전체 업종</option></select></div>
- <div class="row"><label class="t">변경일 <span class="q" title="정부에 대표자 변경이 등록된 날이에요. 달력에서 진하게 보이는 날만 자료가 있고, 고른 날 이후 변경분이 나와요. 오늘 이후 날짜는 미리 등록된 변경 예정 건이에요.">?</span></label><input type="hidden" id="since"><div class="dp"><button type="button" id="dpBtn">-</button><div class="cal" id="cal"></div></div>
+ <div class="row"><label class="t">변경일 <span class="q" title="정부에 대표자 변경이 등록된 날이에요. 달력에서 연두색 날은 자료가 있는 날이고, 오늘은 자료가 없어도 누를 수 있어요. 고른 날 이후 변경분이 나와요. 오늘 이후 날짜는 미리 등록된 변경 예정 건이에요.">?</span></label><input type="hidden" id="since"><div class="dp"><button type="button" id="dpBtn">-</button><div class="cal" id="cal"></div></div>
   <label class="ck"><input type="checkbox" id="op" checked> 영업 중인 가게만</label>
   <label class="ck"><input type="checkbox" id="fut"> 예정 건도 보기</label></div>
  <div class="row full-only"><label class="t">대표자 <span class="q" title="기존 대표자 이름은 이 사이트가 전에 확인해 둔 가게만 보여요. 처음엔 대부분 비어 있고 점점 채워져요.">?</span></label>
@@ -242,10 +244,11 @@ select{border:1px solid var(--line);border-radius:4px;padding:8px 10px;font:inhe
 </section>
 <!-- 업데이트 소식: 새 소식은 맨 위에 <details data-id="YYYYMMDD">로 추가 -->
 <section class="faq news open" id="news"><h2><span>업데이트 소식 <span class="nnew" hidden>NEW</span></span><button type="button" id="newsClose">접기</button></h2>
-<div class="nl"><details data-id="20261222-11"><summary><span class="nd">12.22</span>이름 확인이 꼼꼼해지고 '지금 진행 중' 칸이 생겼어요<span class="nnew" hidden>NEW</span></summary>
+<div class="nl"><details data-id="20261222-12"><summary><span class="nd">12.22</span>이름 확인이 꼼꼼해지고 '지금 진행 중' 칸이 생겼어요<span class="nnew" hidden>NEW</span></summary>
 <ul><li>새 이름이 늦게 반영되는 가게는 <b>4일 동안 3번</b> 다시 확인해요. 확인 중인 가게엔 <b>"다시 확인 중"</b>이 붙어요.</li>
 <li>표 위 <b>지금 진행 중</b> 칸에 진행 상황과 끝날 날짜가 보이고, 끝나면 사라져요.</li>
-<li>종전 상호는 대표자 변경 <b>앞뒤 3일</b> 안의 상호 변경까지 붙어요.</li></ul>
+<li>종전 상호는 대표자 변경 <b>앞뒤 3일</b> 안의 상호 변경까지 붙어요.</li>
+<li>변경일 달력에서 <b>오늘</b>은 자료가 아직 없어도 누를 수 있어요.</li></ul>
 <div class="ncaut"><b>⚠ 주의</b><ul><li><b>"다시 확인 중"</b>인 가게는 아직 옛 사장 이름일 수 있어요.</li>
 <li><b>"취소 의심"</b>은 정부 목록에서 사라진 건이라 주인이 안 바뀌었을 수 있어요.</li>
 <li><b>"가린 이름이 같아요"</b>는 같은 사람인지 알 수 없다는 뜻이에요.</li></ul></div></details>
@@ -357,7 +360,7 @@ function draw(keep){
     return `<tr><td>${n-i}</td><td>${esc(e.lcns_no)}</td><td class="nm">${nm}</td><td>${esc(e.induty)}</td>
     <td class="pv old">${old}</td><td class="cur">${cur}</td><td class="addr">${esc(e.addr)}</td><td>${esc(e.instt)||'-'}</td>
     <td>${esc(e.status)||'-'}</td><td class="nw">${fmt(e.chng_dt)}${(e.chng_dt||'')>today().replace(/-/g,'')?'<span class="yet">예정</span>':''}</td></tr>`}).join('')||
-    '<tr><td colspan="10" class="muted">조건에 맞는 대표자 변경이 없습니다.</td></tr>';
+    '<tr><td colspan="10" class="muted nod"><span>'+(!$('upd').value&&$('since').value===today()&&!DATA.rows.some(r=>r.chng_dt===today().replace(/-/g,''))?'오늘 변경된 자료는 아직 정부에서 들어오지 않았어요. 들어오면 다음 갱신 때 나와요.':'조건에 맞는 대표자 변경이 없습니다.')+'</span></td></tr>';
   {let h='';if(pages>1){const btn=(p,t,dis,on)=>'<button type="button" data-p="'+p+'"'+(dis?' disabled':'')+(on?' class="on"':'')+'>'+t+'</button>';
     h+=btn(PG-1,'‹ 이전',PG===0);let a=Math.max(0,PG-4),z=Math.min(pages,a+9);a=Math.max(0,z-9);
     if(a>0)h+=btn(0,'1')+(a>1?'<span class="muted">…</span>':'');for(let p=a;p<z;p++)h+=btn(p,p+1,false,p===PG);
@@ -376,7 +379,7 @@ function initCal(){
     let h='<div class="hd"><button type="button" data-n="-1">‹</button>'+y+'년 '+(m+1)+'월<button type="button" data-n="1">›</button></div><div class="g">'+'일월화수목금토'.split('').map(d=>'<span>'+d+'</span>').join('');
     for(let i=0;i<first;i++)h+='<span></span>';
     for(let d=1;d<=n;d++){const k=y+String(m+1).padStart(2,'0')+String(d).padStart(2,'0');const c=has[k];
-      h+='<button type="button" '+(c?'class="has'+(k>t?' fut':'')+(k===sel?' sel':'')+'" data-d="'+k+'" title="'+c+'건"':'disabled')+'>'+d+'</button>'}
+      h+='<button type="button" '+(c||k===t?'class="'+(c?'has':'')+(k===t?' tod':'')+(k>t?' fut':'')+(k===sel?' sel':'')+'" data-d="'+k+'" title="'+(k===t?'오늘 · ':'')+(c?c+'건':'아직 들어온 자료 없음')+'"':'disabled')+'>'+d+'</button>'}
     h+='</div><div class="ft"><button type="button" data-all="1">전체 기간</button><button type="button" data-close="1">닫기</button></div>';
     $('cal').innerHTML=h};
   $('dpBtn').onclick=e=>{e.stopPropagation();render();$('cal').classList.toggle('open')};
