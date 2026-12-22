@@ -461,7 +461,7 @@ function setMode(m,redraw){MODE=m;document.body.classList.toggle('simple',m==='s
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const md=d=>+d.slice(4,6)+'/'+(+d.slice(6));// 20261230 → 12/30
 // 다시 확인이 끝날 날(예상). 순서가 밀려 그날이 지났으면 오늘로 보여 줌
-const rckT=e=>{const t=today().replace(/-/g,'');return e.rck_end?md(e.rck_end<t?t:e.rck_end)+'까지 재확인':'다시 확인 중'};
+const rckT=e=>{const t=today().replace(/-/g,'');return e.rck_end?md(e.rck_end<t?t:e.rck_end)+'까지 이름 확인':'다시 확인 중'};
 const fmt=d=>d&&d.length==8?d.slice(0,4)+'-'+d.slice(4,6)+'-'+d.slice(6):(d||'');
 // 대표자가 여러 명이면 '박*해 외 1명'처럼 보여 줌. 비교는 순서와 상관없이
 const onm=s=>[...new Set(String(s||'').split(',').map(x=>x.trim()).filter(Boolean))];
@@ -661,7 +661,7 @@ function draw(keep){
   const size=+$('pgSize').value,pages=size?Math.max(1,Math.ceil(n/size)):1;if(PG>=pages)PG=pages-1;const off=size?PG*size:0;
   $('tb').innerHTML=(size?rows.slice(off,off+size):rows).map((e,j)=>{const i=off+j;
     const fut=(e.chng_dt||'')>today().replace(/-/g,'');
-    const cur=CL?esc(oshow(e.owner_now))||'<span class="muted">-</span>':(e.owner_now?esc(oshow(e.owner_now)):'<span class="muted">'+(e.check_tries>=5?'사이트에 없음':'확인 중')+'</span>')+(fut?'<div><button type="button" class="rck yt" aria-expanded="false" data-d="'+fmt(e.chng_dt)+'">'+md(e.chng_dt)+' 변경 예정</button></div>':'')+(e.gone?'<div class="muted">정부 목록에서 빠짐(취소 의심)</div>':'')+(e.rck?'<div><button type="button" class="rck" aria-expanded="false">'+rckT(e)+'</button></div>':'');
+    const cur=CL?esc(oshow(e.owner_now))||'<span class="muted">-</span>':(e.owner_now?esc(oshow(e.owner_now)):'<span class="muted">'+(e.check_tries>=5?'사이트에 없음':'확인 중')+'</span>')+(fut?'<div><button type="button" class="rck yt" aria-expanded="false" data-d="'+fmt(e.chng_dt)+'">'+md(e.chng_dt)+' 새 사장 예정</button></div>':'')+(e.gone?'<div class="muted">정부 목록에서 빠짐(취소 의심)</div>':'')+(e.rck?'<div><button type="button" class="rck" aria-expanded="false">'+rckT(e)+'</button></div>':'');
     const old=e.owner_prev&&okey(e.owner_prev)!==okey(e.owner_now)?esc(oshow(e.owner_prev)):e.same?esc(oshow(e.owner_prev))+'<div class="muted">변경 대표자와 가린 이름이 같아요</div>':'<span class="muted">-</span>';
     const nm=esc(e.bssh_nm)+(e.name_before?'<div class="muted">(종전 상호 '+esc(e.name_before)+')</div>':'');
     return `<tr><td>${n-i}</td><td>${esc(e.lcns_no)}</td><td class="nm">${nm}</td><td>${esc(e.induty)}</td>
@@ -735,7 +735,7 @@ $('lf').addEventListener('submit',async ev=>{
 });
 $('newPgBtn').onclick=()=>location.reload();
 $('brand').onclick=e=>{e.preventDefault();LOG('refresh','제목 눌러 새로 고침');refresh()};
-// 표의 '다시 확인 중'·'12/30 예정'을 누르면 바로 아래에 뜻을 보여 줌(다시 누르거나 아무 곳이나 누르면 닫힘)
+// 표의 '12/26까지 이름 확인'·'12/30 새 사장 예정'을 누르면 바로 아래에 뜻을 보여 줌(다시 누르거나 아무 곳이나 누르면 닫힘)
 {const pop=document.createElement('div');pop.className='rpop';pop.hidden=true;pop.setAttribute('role','status');let cur=null;
  const RCK='<b>지금 식품안전나라에 나오는 현재 사장 이름이에요.</b>다만 정부 사이트에 새 이름이 늦게 올라오는 가게도 있어서, 혹시 바뀌는지 4일 동안 3번 더 확인해요. 이름이 바뀌면 저절로 고치고, 확인이 끝나면 이 표시는 사라져요.';
  document.body.append(pop);
@@ -781,7 +781,7 @@ $('btnCsv').onclick=()=>{
   const head=['번호','인허가번호','업체명','업종'].concat(pv?['기존 대표자']:[],[CL?'대표자':'변경 대표자','소재지','인허가기관'],CL?['허가일자']:[],['영업상태',CL?'폐업일':'변경일'],CL?[]:['변경 이력']);
   const rows=filtered(),n=rows.length;LOG('excel',n.toLocaleString()+'건 받음 · '+condText());
   const body=rows.map((e,i)=>{const fut=(e.chng_dt||'')>t0;
-    const cur=CL?oshow(e.owner_now)||'-':(e.owner_now?oshow(e.owner_now)+(fut?' (예정일 지나면 다시 확인)':''):(e.check_tries>=5?'사이트에 없음':'확인 중'))+(e.gone?' (정부 목록에서 빠짐, 취소 의심)':'')+(e.rck?' (다시 확인 중)':'');
+    const cur=CL?oshow(e.owner_now)||'-':(e.owner_now?oshow(e.owner_now)+(fut?' (예정일 지나면 다시 확인)':''):(e.check_tries>=5?'사이트에 없음':'확인 중'))+(e.gone?' (정부 목록에서 빠짐, 취소 의심)':'')+(e.rck?' ('+rckT(e)+')':'');
     const old=e.owner_prev&&okey(e.owner_prev)!==okey(e.owner_now)?oshow(e.owner_prev):e.same?oshow(e.owner_prev)+' (변경 대표자와 가린 이름이 같아요)':'-';
     const nm=(e.bssh_nm||'')+(e.name_before?' (종전 상호 '+e.name_before+')':'');
     return [n-i,e.lcns_no?'="'+e.lcns_no+'"':'',nm,e.induty].concat(pv?[old]:[],[cur,e.addr,e.instt||'-'].concat(CL?[fmt(e.prms)||'-']:[],[CL?e.kind||'폐업':e.closed_dt?'폐업 '+fmt(e.closed_dt):e.status||'-',fmt(e.chng_dt)+(fut?' 예정':'')],CL?[]:[(h=>h?'변경 '+h.length+'회: '+h.map(r=>fmt(r.chng_dt)+' '+hname(r)).join(', '):'')(hist(e))]))});

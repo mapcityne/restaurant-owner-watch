@@ -150,7 +150,7 @@ def progress_items(rows):
             last = max(last, end) if last else end
     if left:
         out.append({"t": "변경 대표자 다시 확인 중", "n": left,
-                    "d": "%s곳은 사이트에 새 이름이 늦게 반영됐을 수 있어 며칠 동안 다시 봐요. 이 가게들은 '다시 확인 중'이 붙어 있어요." % format(left, ","),
+                    "d": "%s곳은 사이트에 새 이름이 늦게 반영됐을 수 있어 며칠 동안 다시 봐요. 이 가게들은 이름 밑에 '○/○까지 이름 확인'이 붙어 있어요." % format(left, ","),
                     "eta": md(last)})
     return out
 
