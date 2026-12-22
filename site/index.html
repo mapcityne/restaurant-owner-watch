@@ -49,7 +49,6 @@ label.ck:has(input:checked){border-color:var(--acc);background:var(--soft);color
 .bar{display:flex;justify-content:space-between;align-items:end;margin:6px 0 8px;font-size:14px;color:var(--sub)}
 .bar strong{color:var(--ink);font-size:16px}
 .pvnote{margin:6px 0 4px;padding:7px 12px;border-radius:8px;background:#fef2f2;border:1px solid #fecaca;font-size:13px;color:#b91c1c}.pvnote[hidden]{display:none}
-.faq .warn{margin:0;padding:11px 18px;border-top:1px solid var(--line);color:#dc2626;font-weight:700;font-size:13.5px;line-height:1.6}.faq:not(.open) .warn{display:none}
 .prog{margin:10px 0 6px;padding:12px 16px;border:1px solid #fcd34d;border-left:4px solid #f59e0b;border-radius:8px;background:#fffbeb}.prog[hidden]{display:none}
 .prog h3{display:flex;align-items:center;gap:8px;margin:0;font-size:15px;color:#92400e}.prog h3 b{white-space:nowrap}.prog h3 em{font-style:normal}.prog h3 span{font-size:12px;font-weight:400;color:#a16207}.prog h3 button{flex:none;margin-left:auto;font-size:12px;font-weight:400;padding:4px 10px}.prog.open h3{margin-bottom:8px}.prog:not(.open) h3 span,.prog:not(.open) #progList{display:none}
 .prog .pi{padding:6px 0}.prog .pi+.pi{border-top:1px dashed #fde68a}.prog .pt{display:flex;justify-content:space-between;gap:10px;font-size:14px;font-weight:700;color:var(--ink)}
@@ -150,19 +149,6 @@ input[type=text]{min-width:0!important;width:100%}
 .yet{display:inline-block;white-space:nowrap;background:#fff;border:1px solid var(--acc);color:var(--acc2);border-radius:3px;padding:0 4px;font-size:11px;margin-left:4px}
 @media (max-width:640px){.dhint{margin-left:0}.cal{width:260px}}
 .kind{border:1px solid var(--acc);color:var(--acc2);border-radius:3px;padding:0 5px;font-size:11px;margin-left:6px;font-weight:600;white-space:nowrap}
-.faq{background:#fff;border:1px solid var(--line);border-radius:6px;margin-bottom:16px}.faq:not(.open) .qs,.faq:not(.open) .nl{display:none}.faq:not(.open) h2{border-bottom:0}
-.faq.open{display:block}
-.faq h2{font-size:15px;margin:0;padding:14px 18px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center}
-.faq h2 button{font-size:12px;padding:4px 10px}
-.faq details{border-bottom:1px solid var(--line);padding:0 18px}
-.faq details:last-child{border-bottom:0}
-.faq summary{cursor:pointer;padding:13px 0;font-weight:600;list-style:none;display:flex;gap:10px;align-items:baseline}
-.faq summary::-webkit-details-marker{display:none}
-.faq summary:before{content:"Q";color:var(--acc);font-weight:800}
-.faq summary:after{content:"+";margin-left:auto;color:var(--sub);font-weight:400}
-.faq details[open] summary:after{content:"−"}
-.faq details p{margin:0 0 14px 22px;color:#44403c;line-height:1.75;font-size:13.5px}
-.faq details p b{color:var(--ink)}
 main{max-width:1500px}
 .layout{display:grid;grid-template-columns:290px 1fr;gap:20px;align-items:start}
 .side{position:sticky;top:12px}
@@ -179,19 +165,12 @@ main{max-width:1500px}
 .side label.ck{font-size:13px}
 .side #note{margin-top:12px;font-size:11.5px}
 .content{min-width:0}
-.faq{margin-bottom:14px}
-.news summary:before{content:none}.news summary{align-items:center}.news .nt{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.news details[open] .nt{white-space:normal}.news summary .nnew{flex:none;margin-left:0}.news summary:hover .nt{color:var(--acc2)}
-.news .nd{flex:none;font-size:12px;font-weight:700;color:var(--acc);background:var(--soft);border:1px solid #bbf7d0;border-radius:999px;padding:1px 8px}
+.news .nt{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.news details[open] .nt{white-space:normal}.news summary .nnew{flex:none;margin-left:0}.news summary:hover .nt{color:var(--acc2)}
 .nnew{display:inline-block;margin-left:6px;font-size:10px;font-weight:800;color:#fff;background:#dc2626;border-radius:4px;padding:1px 5px;vertical-align:2px}.nnew[hidden]{display:none}
 .news ul{margin:0 0 10px 0;padding-left:18px;color:#44403c;line-height:1.75;font-size:13.5px}.news ul b{color:var(--ink)}
 .news .ncaut{margin:0 0 12px;padding:10px 14px;background:#fef2f2;border:1px solid #fecaca;border-left:4px solid #dc2626;border-radius:6px;color:#991b1b;font-size:13.5px;line-height:1.6}.news .ncaut ul{margin:6px 0 0;padding-left:18px}.news .ncaut li{margin:3px 0}.news .ncw{color:#dc2626;font-weight:700}
 .news .nk{margin:0 0 14px;padding:8px 12px;background:var(--soft);border-radius:6px;font-size:13.5px;font-weight:600;color:var(--acc2)}
-.faq .qs{display:grid;grid-template-columns:1fr 1fr}
-.faq .qs details{border-bottom:1px solid var(--line)}
-.faq .qs details:nth-child(odd){border-right:1px solid var(--line)}
-.faq h2{padding:11px 18px}
-.faq summary{padding:11px 0;font-size:13.5px}
-@media (max-width:900px){.layout{grid-template-columns:1fr}.side{position:static}.faq .qs{grid-template-columns:1fr}.faq .qs details:nth-child(odd){border-right:0}}
+@media (max-width:900px){.layout{grid-template-columns:1fr}.side{position:static}}
 select{border:1px solid var(--line);border-radius:4px;padding:8px 10px;font:inherit;font-size:15px;background:#fff;width:100%;cursor:pointer}
 .bar .fn{margin-left:8px;padding:2px 8px;border-radius:4px;background:#f5f0ff;color:#6d28d9;font-size:12.5px;font-weight:600}.bar .fn[hidden]{display:none}
 .fc{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 10px}.fc button{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;font-size:12.5px;border-radius:999px;border-color:#bbf7d0;background:var(--soft);color:var(--acc2);font-weight:600;max-width:100%}.fc button:hover{border-color:var(--acc)}.fc button i{font-style:normal;font-size:14px;line-height:1;opacity:.7}.fc button span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fc .rs{border-color:var(--line);background:#fff;color:var(--sub);border-radius:4px}.fc .rs:hover{border-color:var(--ink);color:var(--ink)}
@@ -234,7 +213,7 @@ header{padding:10px 14px 0;row-gap:4px}header .brand{flex:1 1 0;min-width:0;flex
 .ask .ks{grid-template-columns:auto auto auto}.ask .ks button{white-space:nowrap;font-size:13px}.bf button{padding:6px 9px;font-size:12.5px}
 .bl summary{grid-template-columns:auto 1fr auto;gap:7px 10px;padding:13px 14px}.bl .no{display:none}.bl .ti{grid-column:1/-1;grid-row:2;font-size:14.5px}.bl .dt{grid-row:1;grid-column:2;text-align:left}.bl .sc{grid-row:1;grid-column:3}.bl .bb{padding:0 14px 16px}}
 .cbtn em{font-style:normal}
-.nmore{display:block;width:100%;border:0;border-top:1px solid var(--line);border-radius:0 0 6px 6px;padding:11px;color:var(--acc2);font-size:13.5px;font-weight:600}.nmore:hover{background:var(--soft)}.faq:not(.open) .nmore,.nmore[hidden]{display:none}.news .nl details:last-child{border-bottom:0}.news[hidden]{display:none}
+.fbar[hidden],.fsrc{display:none}
 .nb summary{grid-template-columns:40px minmax(0,1fr) 84px}.nb .ti{display:flex;align-items:center;gap:8px}.nb details[open] .ti{color:var(--ink);font-weight:600}
 @media(max-width:640px){.nb summary{grid-template-columns:minmax(0,1fr) auto}.nb .ti{grid-column:1;grid-row:1}.nb .dt{grid-column:2;grid-row:1}.nav button{padding-left:2px;padding-right:2px}}
 .pop{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);z-index:70;width:400px;max-height:calc(100vh - 24px);overflow:auto;max-width:calc(100vw - 24px);background:#fff;border:1px solid var(--acc);border-top:4px solid var(--acc);border-radius:10px;box-shadow:0 14px 40px rgba(0,0,0,.18);padding:14px 16px}.pop[hidden]{display:none}.pop h3{margin:0 0 4px;font-size:16.5px;color:var(--acc2)}.pop ul{margin:8px 0 0;padding:0;list-style:none}.pop li{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-top:1px solid var(--line);font-size:13.5px}.pop li b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pop li small{color:var(--sub);font-size:12px;font-weight:400;margin-left:6px}.pop li span{flex:none;color:#1d4ed8;font-weight:700}.pop li span.w{color:var(--sub);font-weight:400}.pop .pm{margin:4px 0 0;font-size:12.5px;color:var(--sub)}.pop .pf{display:flex;gap:8px;margin-top:12px}.pop .pf button{flex:1}
@@ -248,10 +227,16 @@ header{padding:10px 14px 0;row-gap:4px}header .brand{flex:1 1 0;min-width:0;flex
 .nws .bl .dt{grid-column:1;grid-row:1;font-size:12px;font-weight:700;color:var(--acc2);background:var(--soft);border-radius:999px;padding:3px 10px;font-variant-numeric:tabular-nums}.nws .bl .ti{grid-column:2;grid-row:1;font-size:15px}.nws .bl .bb{padding:2px 20px 18px}.nws .bl .bb .ncaut{margin-bottom:0}
 @keyframes nwf{from{opacity:0}}@keyframes nwu{from{opacity:0;transform:translateY(14px)}}@media(prefers-reduced-motion:reduce){.nwp,.nwc{animation:none}}
 @media(max-width:640px){.nwp{padding:12px}.nwh{padding:18px 14px 8px 20px}.nws{padding:6px 12px 14px}.nws .bl summary{grid-template-columns:minmax(0,1fr) 14px;gap:4px 10px;padding:12px 16px}.nws .bl .dt{justify-self:start}.nws .bl .ti{grid-column:1;grid-row:2}.nws .bl .nt{white-space:normal;word-break:keep-all}.nws .bl summary:after{grid-column:2;grid-row:1/3}.nws .bl .bb{padding:0 16px 14px}}
+.fbs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:12px}
+.fbar{display:flex;align-items:center;gap:10px;min-width:0;height:36px;padding:0 14px;border-radius:6px;background:#fff;text-align:left}.fbar:only-child,.fbar:has(+.fbar[hidden]){grid-column:1/-1}.fbar b{flex:none;font-size:14px}.fbar .nnew{flex:none;margin-left:-4px}.fbar .fl{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;color:var(--sub)}.fbar:after{content:"";flex:none;width:7px;height:7px;border:solid #a8a29e;border-width:2px 2px 0 0;transform:rotate(45deg)}.fbar:hover{border-color:var(--acc);background:var(--soft)}.fbar:hover b{color:var(--acc2)}
+.fqb details{border-radius:14px;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.08)}.fqb details+details{margin-top:9px}.fqb details[open]{box-shadow:0 8px 24px rgba(21,128,61,.14),inset 0 0 0 2px var(--acc)}
+.fqb summary{display:flex;align-items:center;gap:12px;padding:14px 18px;font-size:15px;font-weight:600;cursor:pointer;list-style:none}.fqb summary::-webkit-details-marker{display:none}.fqb summary:before{content:"Q";color:var(--acc);font-weight:800}.fqb summary:after{content:"";flex:none;margin-left:auto;width:8px;height:8px;border:solid #a8a29e;border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg);transition:transform .15s}.fqb details[open]>summary:after{transform:translateY(2px) rotate(225deg)}.fqb summary:hover{color:var(--acc2)}
+.fqb details p{margin:0;padding:0 20px 18px 41px;color:#44403c;line-height:1.75;font-size:13.5px}.fqb details p b{color:var(--ink)}.fqb .warn{margin:14px 4px 0;color:#dc2626;font-weight:700;font-size:13.5px;line-height:1.6}
+@media(max-width:640px){.fbs{gap:8px}.fbar{padding:0 11px}.fbar .fl{display:none}.fbar:after{margin-left:auto}.fqb details p{padding:0 16px 14px}}
 .clsd{color:#b91c1c}
 th.cl,td.cl{display:none}body.closed :is(th,td).cl{display:table-cell}
 .clhd{display:none;margin-bottom:14px}.clhd h2{margin:0 0 4px;font-size:20px}.clhd p{margin:0;color:var(--sub);font-size:14px}
-body.closed .clhd{display:block}body.closed :is(#faq,#news,#prog,.stat.sm,.full-only,.qh:has(#dtT) .q){display:none}
+body.closed .clhd{display:block}body.closed :is(.fbs,#prog,.stat.sm,.full-only,.qh:has(#dtT) .q){display:none}
 </style></head><body>
 <div class="newpg" id="newPg" hidden>화면이 새로 바뀌었어요. 새로 고치면 비밀번호를 다시 넣어야 해요. <button type="button" id="newPgBtn">새로 고침</button></div>
 <div class="pop" id="pop" role="alert" hidden><h3 id="popT"></h3><ul id="popL"></ul><p class="pm" id="popM"></p><div class="pf"><button type="button" class="pri" id="popGo">새 가게만 보기</button><button type="button" id="popX">닫기</button></div></div>
@@ -281,7 +266,7 @@ body.closed .clhd{display:block}body.closed :is(#faq,#news,#prog,.stat.sm,.full-
 <div class="foot"><span>모두의 점빵 · 음식점 대표자 변경 조회</span><span>자료 출처: 식품의약품안전처 식품안전나라 공공데이터(OpenAPI)</span></div>
 </div>
 
-<div class="nwp" id="nwP" hidden><div class="nwc" id="nwC" role="dialog" aria-modal="true" aria-labelledby="nwT" tabindex="-1"><div class="nwh"><div><h2 id="nwT">업데이트 소식</h2><p>모두 <b id="nwN"></b>개예요. 제목을 누르면 내용이 보여요.</p></div><button type="button" id="nwX" aria-label="소식 창 닫기" title="닫기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div class="nws" id="nwS"></div></div></div>
+<div class="nwp" id="nwP" hidden><div class="nwc" id="nwC" role="dialog" aria-modal="true" aria-labelledby="nwT" tabindex="-1"><div class="nwh"><div><h2 id="nwT"></h2><p id="nwM"></p></div><button type="button" id="nwX" aria-label="창 닫기" title="닫기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div class="nws" id="nwS"></div></div></div>
 <div id="app">
 <header><a class="brand" id="brand" title="눌러서 새로 고침"><b>모두의 <i>점빵</i></b><small>음식점 대표자 변경 조회</small><span class="ed" id="ed" hidden></span><span class="spin">새로 고치는 중…</span></a>
 <nav class="nav"><button type="button" id="btnList" class="on">대표자 변경</button><button type="button" id="btnClosed">폐업 가게</button><button type="button" id="btnBoard" hidden>의견 게시판<span class="nnew" id="rqNew" hidden>NEW</span></button><button type="button" id="btnNews">업데이트 소식</button></nav><button id="btnOut">나가기</button></header>
@@ -311,18 +296,19 @@ body.closed .clhd{display:block}body.closed :is(#faq,#news,#prog,.stat.sm,.full-
    <label title="고른 지역에 새 가게가 들어오면 알려 줘요. 사이트를 켜 둔 동안만 돼요">새 가게 알림 <select id="bell"><option value="0">끄기</option><option value="1">소리와 알림 창</option><option value="2">알림 창만</option></select></label>
    <p>새 자료는 낮에 30분, 밤(저녁 8시~새벽 6시)에 2시간마다 들어와요.<span id="auS"></span></p></div></div></div>
 </div>
-<section class="faq" id="faq"><h2>자료 안내<button type="button" id="faqClose">펼치기</button></h2>
-<div class="qs"><details><summary>아래 목록은 무엇인가요?</summary><p><b>인허가번호는 그대로인데 대표자(사장님)가 바뀐 음식점</b>만 모은 목록이에요. 가게를 넘겨받는 영업자 지위승계가 여기에 해당해요. 새로 문을 연 가게는 들어가지 않아요. 정부 자료는 최근 7일 것까지 받을 수 있고, 받은 건 계속 쌓여요.</p></details>
+<!-- 자료 안내·업데이트 소식: 누르면 창(#nwP)으로 열림. 아래 .fsrc는 창에 넣을 내용 -->
+<div class="fbs"><button type="button" class="fbar" id="faqB" aria-haspopup="dialog"><b>자료 안내</b><span class="fl">목록 보는 법, 갱신 시각, 이름표 뜻</span></button><button type="button" class="fbar" id="newsB" aria-haspopup="dialog"><b>업데이트 소식</b><span class="nnew" hidden>NEW</span><span class="fl" id="newsL"></span></button></div>
+<section class="fsrc" id="faq"><div class="fqb" id="fqb"><details><summary>아래 목록은 무엇인가요?</summary><p><b>인허가번호는 그대로인데 대표자(사장님)가 바뀐 음식점</b>만 모은 목록이에요. 가게를 넘겨받는 영업자 지위승계가 여기에 해당해요. 새로 문을 연 가게는 들어가지 않아요. 정부 자료는 최근 7일 것까지 받을 수 있고, 받은 건 계속 쌓여요.</p></details>
 <details><summary>어떻게 찾나요?</summary><p>1) 정부 공개 자료(식품안전나라 인허가 변경 목록)에서 <b>대표자가 바뀐 가게</b>를 전국에서 골라요.<br>2) 정부 자료에는 이름이 없어서 식품안전나라 사이트에 <b>지금 대표자 이름</b>을 물어봐요. 새 이름이 늦게 반영될 때가 있어 <b>다음 날 한 번 더</b> 확인해 고쳐요.</p></details>
 <details><summary>얼마나 자주 새로 바뀌나요?</summary><p>낮에는 <b>30분마다</b>, 저녁 8시부터 새벽 6시까지는 <b>2시간마다</b> 자동으로 새 자료를 받아요. 화면 위 <b>마지막 갱신</b> 맨 위 줄이 마지막으로 확인한 시각이에요. 그 아래 목록에는 <b>새로 들어온 가게가 있었던 시각만</b> 남고, 새 가게가 없던 확인은 목록에 나오지 않아요. 정부 자료는 몇 시간씩 모였다가 한꺼번에 들어오기도 해요. <b>모두의 점빵</b> 제목을 누르면 최신 자료와 화면으로 바뀌어요.</p></details>
 <details><summary>"확인 중"은 왜 뜨나요?</summary><p>아직 이름을 물어보지 않은 가게예요. 사이트가 잦은 조회를 막아서 <b>한 번 갱신할 때 60곳씩</b>, 대구부터 확인해요. 자료가 한꺼번에 많이 들어온 날엔 다른 지역은 몇 시간 걸릴 수 있어요.</p></details>
 <details><summary>"예정" 표시는 무엇인가요?</summary><p>변경일이 아직 오지 않은 대표자 변경이에요(예: 구청이 "1월 5일부터 새 대표자"로 등록). 그날 전엔 이름이 <b>아직 옛 사장님일 수 있어</b> 그날이 지나면 다시 확인해요. 기본으로 숨겨 두었고, 왼쪽 <b>예정 건도 보기</b>를 켜면 보여요.</p></details>
-<details><summary>기존 대표자는 왜 비어 있나요?</summary><p>바뀌기 전 사장님 이름은 어디에도 공개되지 않아서, 이 프로그램이 <b>전에 확인해 둔 가게만</b> 나와요. 대구는 12월 18일에 받아 둔 이름이 있고, 다른 지역은 전국 가게 이름을 조금씩 받아 두는 중이라 점점 채워져요. 다만 <b>자료를 받아 둔 때 기준</b>이라, 그 뒤에 주인이 또 바뀌었으면 실제와 다를 수 있어요.</p></details></div>
-<p class="warn">※ 기존 대표자는 자료를 받아 둔 때 기준이라 틀릴 때가 꽤 있어요. 웬만하면 조건의 '대표자'에서 <u>기존 대표자 함께 보기</u>, <u>기존 대표자 확인된 가게만</u> 체크를 끄고 보세요.</p>
+<details><summary>기존 대표자는 왜 비어 있나요?</summary><p>바뀌기 전 사장님 이름은 어디에도 공개되지 않아서, 이 프로그램이 <b>전에 확인해 둔 가게만</b> 나와요. 대구는 12월 18일에 받아 둔 이름이 있고, 다른 지역은 전국 가게 이름을 조금씩 받아 두는 중이라 점점 채워져요. 다만 <b>자료를 받아 둔 때 기준</b>이라, 그 뒤에 주인이 또 바뀌었으면 실제와 다를 수 있어요.</p></details>
+<p class="warn">※ 기존 대표자는 자료를 받아 둔 때 기준이라 틀릴 때가 꽤 있어요. 웬만하면 조건의 '대표자'에서 <u>기존 대표자 함께 보기</u>, <u>기존 대표자 확인된 가게만</u> 체크를 끄고 보세요.</p></div>
 </section>
 <!-- 지운 번호(다시 쓰지 말 것): 20261222-29, 20261222-33 -->
 <!-- 업데이트 소식: 고칠 때마다 새 <details data-id="YYYYMMDD-번호">를 맨 위에 따로 추가(같은 날도 따로) -->
-<section class="faq news open" id="news"><h2><span>업데이트 소식 <span class="nnew" hidden>NEW</span></span><button type="button" id="newsClose">접기</button></h2>
+<section class="fsrc" id="news">
 <div class="nl"><details data-id="20261222-32"><summary><span class="nd">12.22</span><span class="nt">사이트가 고쳐지면 화면도 저절로 바뀌어요</span><span class="nnew" hidden>NEW</span></summary>
 <ul><li><b>자동 새로 고침</b>을 켜 두면 새 자료뿐 아니라 <b>고친 화면</b>도 저절로 나와요. 고른 조건과 보던 자리는 그대로예요.</li>
 <li>의견을 쓰는 중이거나 알림 창이 떠 있으면, 끝날 때까지 기다렸다가 바꿔요.</li>
@@ -393,7 +379,6 @@ body.closed .clhd{display:block}body.closed :is(#faq,#news,#prog,.stat.sm,.full-
 <li>대표자가 여러 명이면 <b>'박*해 외 1명'</b>으로 보여요.</li></ul>
 <div class="ncaut"><b>⚠ 주의</b><ul><li><b>기존 대표자</b>는 자료를 받아 둔 때 기준이라 틀릴 수 있어요. 확실한 건 <b>변경 대표자</b>예요.</li></ul></div></details>
 </div>
-<button type="button" class="nmore" id="newsMore">지난 소식 모두 보기</button>
 </section>
 <section class="prog" id="prog" hidden><h3><b>⏳ 지금 진행 중 <em id="progN"></em></b><span>끝나면 이 칸은 저절로 사라져요</span><button type="button" id="progT">펼치기</button></h3><div id="progList"></div></section>
 <div class="fc" id="fc"></div><div class="updnote" id="updNote" hidden></div>
@@ -775,29 +760,27 @@ $('brand').onclick=e=>{e.preventDefault();LOG('refresh','제목 눌러 새로 �
   pop.style.left=scrollX+Math.max(12,Math.min(q.left+q.width/2-pop.offsetWidth/2,w-pop.offsetWidth-12))+'px';
   pop.style.top=scrollY+(up?ct-h:q.bottom+6)+'px'});
  document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});document.querySelector('.scroll').addEventListener('scroll',close);addEventListener('resize',close)}
-// 자료 안내·지금 진행 중: 사이트를 열 때는 늘 접혀 있음
+// 지금 진행 중: 사이트를 열 때는 늘 접혀 있음
 const foldT=(id,btn)=>{$(btn).onclick=()=>{$(btn).textContent=$(id).classList.toggle('open')?'접기':'펼치기'}};
-foldT('faq','faqClose');foldT('prog','progT');
-// 업데이트 소식: 첫 화면엔 최근 3개만(맨 위 새 글만 펼침), 전체는 위쪽 '업데이트 소식' 게시판에. 글은 위 <details>에만 추가하면 됨
-// 최근 글 중 이 기기에서 안 본 글엔 NEW(펼쳐 본 글만, '접기'를 누르면 모두 사라짐. 저절로 펼친 새 글은 접으면 본 것으로 침)
+foldT('prog','progT');
+// 업데이트 소식: 첫 화면엔 맨 위 글 제목 한 줄만, 누르면 창으로. 전체는 위쪽 '업데이트 소식' 게시판에도. 글은 위 <details>에만 추가하면 됨
+// 최근 글 3개 중 이 기기에서 안 본 글엔 NEW(펼쳐 본 글만, 창을 닫으면 모두 사라짐)
 // 관리자 페이지에서 삭제한 글은 기록 서버(/news)가 알려 주면 뺌. 지난번 목록을 기억해 두었다가 먼저 적용
-{const n=$('news'),nl=n.querySelector('.nl'),src=[...nl.querySelectorAll('details[data-id]')];let seen='',read=[],hid=[],items=[],brd=[],top=null,latest='';
+let newsSeen;
+{const src=[...$('news').querySelectorAll('details[data-id]')];let seen='',read=[],hid=[],rec=[],brd=[];
  try{seen=localStorage.getItem('ow_news_seen')||'';read=JSON.parse(localStorage.getItem('ow_news_read')||'[]');hid=JSON.parse(localStorage.getItem('ow_news_hid')||'[]')}catch(e){}
- const isNew=d=>items.some(x=>x.dataset.id===d.dataset.id)&&d.dataset.id>seen&&!read.includes(d.dataset.id);
- const paint=()=>{[...items,...brd].forEach(d=>{d.querySelector('.nnew').hidden=!isNew(d)});n.querySelector('h2 .nnew').hidden=!items.some(isNew)};
- const markSeen=()=>{if(latest>seen){seen=latest;read=[];try{localStorage.setItem('ow_news_seen',seen);localStorage.removeItem('ow_news_read')}catch(e){}paint()}};
- const build=()=>{const all=src.filter(d=>!hid.includes(d.dataset.id)).map(d=>d.cloneNode(true));items=all.slice(0,3);
+ const isNew=x=>rec.includes(x)&&x>seen&&!read.includes(x);
+ const paint=()=>{brd.forEach(d=>{d.querySelector('.nnew').hidden=!isNew(d.dataset.id)});$('newsB').querySelector('.nnew').hidden=!rec.some(isNew)};
+ newsSeen=()=>{const m=rec.reduce((m,x)=>x>m?x:m,'');if(m>seen){seen=m;read=[];try{localStorage.setItem('ow_news_seen',seen);localStorage.removeItem('ow_news_read')}catch(e){}paint()}};
+ const build=()=>{const all=src.filter(d=>!hid.includes(d.dataset.id));rec=all.slice(0,3).map(d=>d.dataset.id);
   brd=all.map((d,i)=>{const c=document.createElement('details'),x=d.dataset.id;c.dataset.id=x;
    c.innerHTML='<summary><span class="no">'+(all.length-i)+'</span><span class="ti"><span class="nt">'+d.querySelector('.nt').innerHTML+'</span><span class="nnew" hidden>NEW</span></span><span class="dt">'+x.slice(0,4)+'.'+x.slice(4,6)+'.'+x.slice(6,8)+'</span></summary><div class="bb"></div>';
    [...d.children].slice(1).forEach(e=>c.lastChild.append(e.cloneNode(true)));return c});
-  nl.replaceChildren(...items);$('nbl').replaceChildren(...brd);if(!all.length)$('nbl').innerHTML='<div class="emp">아직 소식이 없어요.</div>';
-  $('newsMore').hidden=all.length<=3;n.hidden=!all.length;
-  latest=items.reduce((m,d)=>d.dataset.id>m?d.dataset.id:m,'');top=items[0]&&isNew(items[0])?items[0]:null;if(top)top.open=true;
-  [...items,...brd].forEach(d=>d.addEventListener('toggle',()=>{if(d.open===(d===top||!!d.dataset.auto)||!isNew(d))return;read.push(d.dataset.id);
-   if(items.some(isNew)){try{localStorage.setItem('ow_news_read',JSON.stringify(read))}catch(e){}paint()}else markSeen()}));paint()};
- const nT=o=>{const v=o===undefined?!n.classList.contains('open'):o;n.classList.toggle('open',v);$('newsClose').textContent=v?'접기':'펼치기';if(!v)markSeen();try{localStorage.setItem('ow_news',v?'1':'0')}catch(e){}};
- build();try{if(localStorage.getItem('ow_news')==='0'&&!items.some(isNew))nT(false)}catch(e){}
- $('newsClose').onclick=()=>nT();
+  $('nbl').replaceChildren(...brd);if(!all.length)$('nbl').innerHTML='<div class="emp">아직 소식이 없어요.</div>';
+  $('newsB').hidden=!all.length;$('newsL').textContent=all.length?all[0].querySelector('.nt').textContent:'';
+  brd.forEach(d=>d.addEventListener('toggle',()=>{const x=d.dataset.id;if(!d.open||d.dataset.auto||!isNew(x))return;read.push(x);
+   if(rec.some(isNew)){try{localStorage.setItem('ow_news_read',JSON.stringify(read))}catch(e){}paint()}else newsSeen()}));paint()};
+ build();
  if(window.LOG_URL)fetch(window.LOG_URL+'/news').then(r=>r.json()).then(j=>{if(!j.ok||!Array.isArray(j.hidden)||j.hidden.join()===hid.join())return;
   hid=j.hidden;try{localStorage.setItem('ow_news_hid',JSON.stringify(hid))}catch(e){}build()}).catch(()=>{})}
 $('pgSize').addEventListener('change',()=>draw());$('pager').addEventListener('click',e=>{const b=e.target.closest('button[data-p]');if(!b||b.disabled)return;PG=+b.dataset.p;draw(true);document.querySelector('.bar').scrollIntoView({behavior:'smooth'})});
@@ -863,15 +846,20 @@ function showBoard(v){showView(v?'board':'list');
 function showAsk(v){$('ask').hidden=!v;$('btnAsk').hidden=v;if(v){$('af').hidden=false;$('aok').hidden=true;$('aerr').textContent=''}}
 function reqStart(){if(!window.LOG_URL)return;$('btnBoard').hidden=$('btnAsk').hidden=false;try{$('atx').value=sessionStorage.getItem('ow_ask')||''}catch(e){}reqLoad()}
 $('btnBoard').onclick=()=>showBoard(true);$('btnList').onclick=()=>showView('list');$('btnClosed').onclick=()=>showView('closed');$('btnNews').onclick=()=>showView('news');
-// 지난 소식 창: 게시판 목록(#nbl)을 잠시 창 안으로 옮겨 보여 주고, 닫으면 게시판에 돌려놓음. 맨 위 글은 펼친 채로 열림(data-auto: 저절로 펼친 글은 닫을 때 본 것으로 침). 새 가게 알림(.pop)은 이 창 위에 뜸
-function newsPop(v){if(v===!$('nwP').hidden)return;const l=$('nbl'),w=innerWidth-document.documentElement.clientWidth;
-  l.querySelectorAll('details[open]').forEach(d=>d.open=false);(v?$('nwS'):$('nboard')).append(l);
-  $('nwP').hidden=!v;$('app').inert=v;document.body.classList.toggle('nwo',v);document.body.style.paddingRight=v&&w?w+'px':'';
-  if(v){const f=l.querySelector('details');if(f){f.dataset.auto=1;f.open=true}$('nwN').textContent=l.querySelectorAll('details').length;$('nwS').scrollTop=0;$('nwC').focus()}else $('newsMore').focus({preventScroll:true})}
-$('newsMore').onclick=()=>newsPop(true);$('nwX').onclick=()=>newsPop(false);
+// 자료 안내·업데이트 소식 창: 내용(#fqb 또는 게시판 목록 #nbl)을 잠시 창 안으로 옮겨 보여 주고, 닫으면 제자리에 돌려놓음. 맨 위 글은 펼친 채로 열림(data-auto: 저절로 펼친 글). 새 가게 알림(.pop)은 이 창 위에 뜸
+let BX=null;
+const BOX={faq:{b:'faqB',l:'fqb',home:'faq',t:'자료 안내',m:()=>'궁금한 제목을 누르면 내용이 보여요.'},
+  news:{b:'newsB',l:'nbl',home:'nboard',t:'업데이트 소식',m:n=>'모두 '+n+'개예요. 제목을 누르면 내용이 보여요.',end:()=>newsSeen()}};
+function boxShow(k){if(k===BX)return;const o=BOX[k||BX],l=$(o.l),w=innerWidth-document.documentElement.clientWidth;BX=k;
+  l.querySelectorAll('details[open]').forEach(d=>d.open=false);$(k?'nwS':o.home).append(l);
+  $('nwP').hidden=!k;$('app').inert=!!k;document.body.classList.toggle('nwo',!!k);document.body.style.paddingRight=k&&w?w+'px':'';
+  if(!k){if(o.end)o.end();$(o.b).focus({preventScroll:true});return}
+  const d=l.querySelectorAll('details');if(d[0]){d[0].dataset.auto=1;d[0].open=true}
+  $('nwT').textContent=o.t;$('nwM').textContent=o.m(d.length);$('nwS').scrollTop=0;$('nwC').focus()}
+$('faqB').onclick=()=>boxShow('faq');$('newsB').onclick=()=>boxShow('news');$('nwX').onclick=()=>boxShow(null);
 // 바깥을 누르면 닫힘(안에서 글자를 끌다가 밖에서 놓은 것은 닫지 않음)
-{let dn=false;$('nwP').onpointerdown=e=>{dn=e.target===$('nwP')};$('nwP').onclick=e=>{if(dn&&e.target===$('nwP'))newsPop(false)}}
-document.addEventListener('keydown',e=>{if(e.key==='Escape')newsPop(false)});
+{let dn=false;$('nwP').onpointerdown=e=>{dn=e.target===$('nwP')};$('nwP').onclick=e=>{if(dn&&e.target===$('nwP'))boxShow(null)}}
+document.addEventListener('keydown',e=>{if(e.key==='Escape')boxShow(null)});
 $('brand').addEventListener('click',()=>{if(document.querySelector('.layout').hidden)showView('list')});
 $('btnAsk').onclick=()=>showAsk(true);$('askX').onclick=()=>showAsk(false);
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('ask').hidden)showAsk(false)});
