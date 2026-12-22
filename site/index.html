@@ -227,7 +227,8 @@ header{padding:10px 14px 0;row-gap:4px}header .brand{flex:1 1 0;min-width:0;flex
 .nb summary{grid-template-columns:40px minmax(0,1fr) 84px}.nb .ti{display:flex;align-items:center;gap:8px}.nb details[open] .ti{color:var(--ink);font-weight:600}
 @media(max-width:640px){.nb summary{grid-template-columns:minmax(0,1fr) auto}.nb .ti{grid-column:1;grid-row:1}.nb .dt{grid-column:2;grid-row:1}.nav button{padding-left:2px;padding-right:2px}}
 .clsd{color:#b91c1c}
-label.ck:has(input:disabled){opacity:.5;cursor:default}#clNote button{margin-left:8px}
+.clhd{display:none;margin-bottom:14px}.clhd h2{margin:0 0 4px;font-size:20px}.clhd p{margin:0;color:var(--sub);font-size:14px}
+body.closed .clhd{display:block}body.closed :is(#faq,#news,#prog,.stat.sm,.full-only,label.ck:has(#op),label.t:has(#dtT) .q){display:none}
 </style></head><body>
 <div class="newpg" id="newPg" hidden>화면이 새로 바뀌었어요. 새로 고치면 비밀번호를 다시 넣어야 해요. <button type="button" id="newPgBtn">새로 고침</button></div>
 <button type="button" class="cbtn" id="btnAsk" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-4.5L16.5 4l3.5 3.5L8.5 19z"/><path d="M14 6.5l3.5 3.5"/></svg><span>의견<em> 보내기</em></span></button>
@@ -258,7 +259,7 @@ label.ck:has(input:disabled){opacity:.5;cursor:default}#clNote button{margin-lef
 
 <div id="app">
 <header><a class="brand" id="brand" title="눌러서 새로 고침"><b>모두의 <i>점빵</i></b><small>음식점 대표자 변경 조회</small><span class="ed" id="ed" hidden></span><span class="spin">새로 고치는 중…</span></a>
-<nav class="nav"><button type="button" id="btnList" class="on">대표자 변경</button><button type="button" id="btnBoard" hidden>의견 게시판<span class="nnew" id="rqNew" hidden>NEW</span></button><button type="button" id="btnNews">업데이트 소식</button></nav><button id="btnOut">나가기</button></header>
+<nav class="nav"><button type="button" id="btnList" class="on">대표자 변경</button><button type="button" id="btnClosed">폐업 가게</button><button type="button" id="btnBoard" hidden>의견 게시판<span class="nnew" id="rqNew" hidden>NEW</span></button><button type="button" id="btnNews">업데이트 소식</button></nav><button id="btnOut">나가기</button></header>
 <main><div class="board" id="board" hidden><h2>의견 게시판</h2><p class="lead">보낸 의견과 답변을 모아 둔 곳이에요. 제목을 누르면 내용과 답변이 보여요.<br>담당자가 직접 검토한 뒤 진행해서 시간이 꽤 걸릴 수 있고, 모든 요청이 반영되지는 않아요.</p><div class="bf" id="bf"></div><div class="bl" id="bl"></div></div>
 <div class="board" id="nboard" hidden><h2>업데이트 소식</h2><p class="lead">이 사이트에서 바뀐 점을 모아 둔 곳이에요. 제목을 누르면 내용이 보여요.</p><div class="bl news nb" id="nbl"></div></div>
 <div class="layout"><aside class="side"><div class="card"><div class="sh">조건</div>
@@ -267,14 +268,15 @@ label.ck:has(input:disabled){opacity:.5;cursor:default}#clNote button{margin-lef
  <div class="row"><label class="t">업종</label><select id="ind"><option value="">전체 업종</option></select></div>
  <div class="row"><label class="t"><span id="dtT">변경일</span> <span class="q" title="정부에 대표자 변경이 등록된 날이에요. 달력에서 연두색 날은 자료가 있는 날이고, 오늘은 자료가 없어도 누를 수 있어요. 고른 날 이후 변경분이 나와요. 오늘 이후 날짜는 미리 등록된 변경 예정 건이에요.">?</span></label><input type="hidden" id="since"><div class="dp"><button type="button" id="dpBtn">-</button><div class="cal" id="cal"></div></div>
   <label class="ck"><input type="checkbox" id="op" checked> 영업 중인 가게만</label>
-  <label class="ck"><input type="checkbox" id="fut"> 예정 건도 보기</label>
-  <label class="ck"><input type="checkbox" id="cl"> 폐업한 가게 보기</label></div>
+  <label class="ck"><input type="checkbox" id="fut"> 예정 건도 보기</label></div>
  <div class="row full-only"><label class="t">대표자 <span class="q" title="기존 대표자 이름은 이 사이트가 전에 확인해 둔 가게만 보여요. 처음엔 대부분 비어 있고 점점 채워져요.">?</span></label>
   <label class="ck"><input type="checkbox" id="showPrev"> 기존 대표자 함께 보기</label>
   <label class="ck"><input type="checkbox" id="onlyPrev"> 기존 대표자 확인된 가게만</label></div>
  <div id="note" class="muted" hidden></div>
 </div>
 </aside><section class="content">
+<div class="clhd" id="clHd"><h2>폐업 가게</h2><p>폐업으로 등록된 음식점 목록이에요. 대표자가 바뀌지 않은 가게도 들어 있어요. 최근 60일치까지 보여요.</p></div>
+<div class="updnote" id="clErr" hidden></div>
 <div class="modes"><button type="button" id="mSimple" class="mode">변경된 가게만</button><button type="button" id="mFull" class="mode">기존·변경 대표자 비교</button></div>
 <div class="stats">
  <b id="sCount" hidden>-</b>
@@ -292,10 +294,14 @@ label.ck:has(input:disabled){opacity:.5;cursor:default}#clNote button{margin-lef
 </section>
 <!-- 업데이트 소식: 고칠 때마다 새 <details data-id="YYYYMMDD-번호">를 맨 위에 따로 추가(같은 날도 따로) -->
 <section class="faq news open" id="news"><h2><span>업데이트 소식 <span class="nnew" hidden>NEW</span></span><button type="button" id="newsClose">접기</button></h2>
-<div class="nl"><details data-id="20261222-24"><summary><span class="nd">12.22</span><span class="nt">폐업한 가게는 빠지고, 따로 볼 수 있어요</span><span class="nnew" hidden>NEW</span></summary>
+<div class="nl"><details data-id="20261222-25"><summary><span class="nd">12.22</span><span class="nt">'폐업 가게' 메뉴가 생겼어요</span><span class="nnew" hidden>NEW</span></summary>
+<ul><li>왼쪽 조건에 있던 <b>폐업한 가게 보기</b>를 위쪽 <b>폐업 가게</b> 메뉴로 옮겼어요.</li>
+<li>지역·업종·검색·폐업일과 <b>엑셀 받기</b>는 그대로 쓸 수 있어요.</li></ul>
+<div class="ncaut"><b>⚠ 주의</b><ul><li>대표자 변경 목록과는 <b>다른 목록</b>이에요. 대표자가 바뀌지 않은 가게도 들어 있어요.</li></ul></div></details>
+<details data-id="20261222-24"><summary><span class="nd">12.22</span><span class="nt">폐업한 가게는 빠지고, 따로 볼 수 있어요</span><span class="nnew" hidden>NEW</span></summary>
 <ul><li>대표자가 바뀐 뒤 문을 닫은 가게는 정부 폐업 목록과 맞춰 봐서 <b>목록에서 빠져요</b>.</li>
-<li>조건의 <b>폐업한 가게 보기</b>를 켜면 폐업한 음식점만 폐업일·폐업 종류와 함께 볼 수 있어요. 검색과 <b>엑셀 받기</b>도 돼요.</li></ul>
-<div class="ncaut"><b>⚠ 주의</b><ul><li>구청에 <b>폐업으로 등록된</b> 가게만 알 수 있고, <b>하루쯤 늦게</b> 반영될 수 있어요. 잠시 쉬는 가게는 남아 있을 수 있어요.</li><li><b>폐업한 가게 보기</b>에는 대표자가 바뀌지 않은 가게도 있어요. 12월 16일쯤부터 등록된 폐업만 있고, 최근 <b>60일치</b>까지 쌓여요.</li><li>폐업한 가게의 대표자 이름은 <b>전에 받아 둔 이름</b>이라 비어 있거나 다를 수 있어요.</li></ul></div></details>
+<li>위쪽 <b>폐업 가게</b> 메뉴에서 폐업한 음식점만 폐업일·폐업 종류와 함께 볼 수 있어요. 검색과 <b>엑셀 받기</b>도 돼요.</li></ul>
+<div class="ncaut"><b>⚠ 주의</b><ul><li>구청에 <b>폐업으로 등록된</b> 가게만 알 수 있고, <b>하루쯤 늦게</b> 반영될 수 있어요. 잠시 쉬는 가게는 남아 있을 수 있어요.</li><li><b>폐업 가게</b> 메뉴에는 대표자가 바뀌지 않은 가게도 있어요. 12월 16일쯤부터 등록된 폐업만 있고, 최근 <b>60일치</b>까지 쌓여요.</li><li>폐업한 가게의 대표자 이름은 <b>전에 받아 둔 이름</b>이라 비어 있거나 다를 수 있어요.</li></ul></div></details>
 <details data-id="20261222-22"><summary><span class="nd">12.22</span><span class="nt">보낸 의견을 고치거나 지울 수 있어요</span><span class="nnew" hidden>NEW</span></summary>
 <ul><li>의견을 보낼 때 <b>비밀번호</b>를 꼭 정해요. 비공개가 아니어도 필요해요.</li>
 <li>의견 게시판에서 글을 열고 <b>수정</b>이나 <b>삭제</b>를 누른 뒤 비밀번호를 넣으면 돼요.</li></ul>
@@ -346,7 +352,6 @@ label.ck:has(input:disabled){opacity:.5;cursor:default}#clNote button{margin-lef
 </section>
 <section class="prog" id="prog" hidden><h3><b>⏳ 지금 진행 중 <em id="progN"></em></b><span>끝나면 이 칸은 저절로 사라져요</span><button type="button" id="progT">펼치기</button></h3><div id="progList"></div></section>
 <div class="updnote" id="updNote" hidden></div>
-<div class="updnote" id="clNote" hidden></div>
 <div class="pvnote" id="pvNote" hidden>기존 대표자는 자료를 받아 둔 때 기준이라 실제와 다를 수 있어요. 확실한 건 <b>변경 대표자</b>예요.</div>
 <div class="bar"><div>총 <strong id="tot">0</strong>건이 검색되었습니다</div><span class="bar-r"><label class="ps">한 번에 <select id="pgSize"><option value="10">10개</option><option value="50">50개</option><option value="100">100개</option><option value="0">전체</option></select> 보기</label><button type="button" id="btnCsv" class="csv">엑셀 받기</button></span></div>
 <div class="scroll"><table id="tbl"><thead><tr><th>번호</th><th>인허가번호</th><th>업체명</th><th>업종</th>
@@ -427,14 +432,15 @@ async function loadClosed(){
   if(enc.iv===CIV)return;
   CROWS=(await decrypt(enc,PW,true)).map(a=>({lcns_no:a[0],chng_dt:a[1],closed_dt:a[1],kind:a[2],bssh_nm:a[3],induty:a[4],addr:a[5],instt:a[6],owner_now:a[7],region:a[8]}));CIV=enc.iv}
 const lastDay=()=>{const t=today().replace(/-/g,'');let m='';src().forEach(r=>{const d=r.chng_dt||'';if(d<=t&&d>m)m=d});return m?fmt(m):today()};
+let WANT=false;
 async function setClosed(v){
-  if(v){$('cl').disabled=true;try{await loadClosed()}catch(e){$('cl').checked=false;$('clNote').hidden=false;$('clNote').textContent='폐업한 가게 목록을 불러오지 못했어요. 잠시 뒤 다시 눌러 주세요.';return}finally{$('cl').disabled=false}}
+  WANT=v;$('clErr').hidden=true;
+  if(v){try{await loadClosed()}catch(e){if(!WANT)return;showView('list');$('clErr').hidden=false;$('clErr').textContent='폐업 가게 목록을 불러오지 못했어요. 잠시 뒤 다시 눌러 주세요.';return}
+    if(!WANT)return}// 불러오는 사이 다른 메뉴로 갔으면 그만둠
   if(v===CL)return;
-  if(v)CSAVE=$('since').value;CL=v;
-  ['op','showPrev','onlyPrev','upd'].forEach(id=>$(id).disabled=v);if(v)$('upd').value='';
+  if(v)CSAVE=$('since').value;CL=v;if(v)$('upd').value='';
+  document.body.classList.toggle('closed',v);
   $('dtT').textContent=$('thD').textContent=v?'폐업일':'변경일';$('thO').textContent=v?'대표자':'변경 대표자';
-  $('clNote').hidden=!v;$('clNote').innerHTML='지금은 <b>폐업한 가게</b>만 보여요. 대표자가 바뀌지 않은 가게도 들어 있어요.<button type="button" id="clOff">대표자 변경 목록으로</button>';
-  if(v)$('clOff').onclick=()=>{$('cl').checked=false;setClosed(false)};
   fillMenus();setSince(v?lastDay():CSAVE)}
 // 갱신 시각·업종 메뉴를 지금 자료로 다시 채움(고른 값은 그대로)
 function fillMenus(){
@@ -597,7 +603,6 @@ foldT('faq','faqClose');foldT('prog','progT');
   hid=j.hidden;try{localStorage.setItem('ow_news_hid',JSON.stringify(hid))}catch(e){}build()}).catch(()=>{})}
 $('pgSize').addEventListener('change',()=>draw());$('pager').addEventListener('click',e=>{const b=e.target.closest('button[data-p]');if(!b||b.disabled)return;PG=+b.dataset.p;draw(true);document.querySelector('.bar').scrollIntoView({behavior:'smooth'})});
 $('btnOut').onclick=()=>{LOG('logout','나가기');LOG.flush&&LOG.flush();try{localStorage.removeItem('ow_pw')}catch(e){};location.reload()};
-$('cl').addEventListener('change',()=>setClosed($('cl').checked));
 $('btnCsv').onclick=()=>{
   // 화면 표와 똑같은 칸·글자로 내보냄
   const pv=!CL&&MODE!=='simple'&&$('showPrev').checked,t0=today().replace(/-/g,'');
@@ -652,13 +657,13 @@ function reqDraw(){
     (u?(EDT&&EDT.id===x.id?'<form class="edf"><textarea maxlength="1000" aria-label="의견 고치기">\n'+esc(EDT.text)+'</textarea><div class="own"><button class="pri">고친 내용 저장</button><button type="button" data-o="no">취소</button><div class="err" role="alert"></div></div></form>':'<p>'+esc(u.body)+'</p>')+(x.files?'<span class="fcnt">첨부 파일 '+(+x.files)+'개 (담당자만 볼 수 있어요)</span>':'')+(r.reply?'<div class="rep"><b>답변 · '+esc((r.reply_ts||'').slice(5,16).replace('-','.'))+'</b><p>'+esc(r.reply)+'</p></div>':'<span class="muted">아직 답변이 없어요. 담당자가 직접 검토한 뒤 답변해서 시간이 꽤 걸릴 수 있어요.</span>')+ownBox(x,r)
       :'<form class="pvf"><label>보낼 때 정한 비밀번호 <input type="password" maxlength="30" autocomplete="off"></label><button class="pri">열기</button><div class="err" role="alert"></div></form>')+'</div></details>'}).join('')||
     '<div class="emp">아직 의견이 없어요.<br>오른쪽 아래 의견 버튼으로 보내 주세요.</div>'}
-function showView(k){$('board').hidden=k!=='board';$('nboard').hidden=k!=='news';document.querySelector('.layout').hidden=k!=='list';
-  [['btnList','list'],['btnBoard','board'],['btnNews','news']].forEach(([b,x])=>$(b).classList.toggle('on',x===k));scrollTo(0,0)}
+function showView(k){$('board').hidden=k!=='board';$('nboard').hidden=k!=='news';document.querySelector('.layout').hidden=k!=='list'&&k!=='closed';if(k==='closed'||k==='list')setClosed(k==='closed');
+  [['btnList','list'],['btnClosed','closed'],['btnBoard','board'],['btnNews','news']].forEach(([b,x])=>$(b).classList.toggle('on',x===k));scrollTo(0,0)}
 function showBoard(v){showView(v?'board':'list');
   if(v){if(!RQ.length)$('bl').innerHTML='<div class="emp">불러오는 중…</div>';rqMark(true);reqLoad()}}
 function showAsk(v){$('ask').hidden=!v;$('btnAsk').hidden=v;if(v){$('af').hidden=false;$('aok').hidden=true;$('aerr').textContent=''}}
 function reqStart(){if(!window.LOG_URL)return;$('btnBoard').hidden=$('btnAsk').hidden=false;try{$('atx').value=sessionStorage.getItem('ow_ask')||''}catch(e){}reqLoad()}
-$('btnBoard').onclick=()=>showBoard(true);$('btnList').onclick=()=>showView('list');$('btnNews').onclick=$('newsMore').onclick=()=>showView('news');
+$('btnBoard').onclick=()=>showBoard(true);$('btnList').onclick=()=>showView('list');$('btnClosed').onclick=()=>showView('closed');$('btnNews').onclick=$('newsMore').onclick=()=>showView('news');
 $('brand').addEventListener('click',()=>{if(document.querySelector('.layout').hidden)showView('list')});
 $('btnAsk').onclick=()=>showAsk(true);$('askX').onclick=()=>showAsk(false);
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('ask').hidden)showAsk(false)});
