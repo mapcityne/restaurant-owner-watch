@@ -194,7 +194,7 @@ select{border:1px solid var(--line);border-radius:4px;padding:8px 10px;font:inhe
 .pager button:disabled{opacity:.4;cursor:default}
 .q{display:inline-grid;place-items:center;width:15px;height:15px;border-radius:50%;border:1px solid var(--line);font-size:10px;color:var(--sub);cursor:help;margin-left:3px;vertical-align:1px;font-weight:600}
 .side .row label.t{font-weight:700}
-.nav[hidden],.cbtn[hidden],.ask[hidden],.board[hidden],.layout[hidden]{display:none}
+.nav button[hidden],.cbtn[hidden],.ask[hidden],.board[hidden],.layout[hidden]{display:none}
 header .brand{flex:none}header .spin{white-space:nowrap}header #btnOut{margin-left:auto;border:0;padding:8px 0 8px 12px;color:var(--sub)}header #btnOut:hover{color:var(--ink)}
 .nav{align-self:stretch;display:flex;gap:6px;margin-left:16px}.nav button{border:0;border-bottom:3px solid transparent;border-radius:0;background:none;padding:3px 14px 0;font-size:15.5px;font-weight:600;color:var(--sub);white-space:nowrap}.nav button:hover{color:var(--ink)}.nav button.on{color:var(--acc);border-bottom-color:var(--acc);font-weight:800}
 .cbtn{position:fixed;right:22px;bottom:22px;z-index:40;display:flex;align-items:center;gap:8px;padding:12px 18px;border-radius:999px;background:var(--acc);border-color:var(--acc);color:#fff;font-size:15px;font-weight:700;box-shadow:0 6px 18px rgba(21,128,61,.28)}
@@ -216,10 +216,13 @@ header .brand{flex:none}header .spin{white-space:nowrap}header #btnOut{margin-le
 .rst{white-space:nowrap;border-radius:4px;padding:2px 8px;font-size:12px;font-weight:700;background:#f5f5f4;color:#57534e}.rst.w{background:#fffbeb;color:#b45309}.rst.d{background:var(--soft);color:var(--acc2)}
 .bl .bb{padding:2px 16px 18px 68px;line-height:1.7;overflow-wrap:anywhere}.bl .bb p{margin:0 0 10px;white-space:pre-wrap}.bl .rep{background:var(--soft);border-radius:6px;padding:11px 14px}.bl .rep b{display:block;font-size:13px;color:var(--acc2)}.bl .rep p{margin:3px 0 0}
 @media(max-width:640px){.ask{left:0;right:0;bottom:0;width:auto;max-height:100dvh;border-radius:14px 14px 0 0;border-left:0;border-right:0;border-bottom:0}.cbtn{right:12px;bottom:12px;padding:10px 14px;font-size:14px}.cbtn em{display:none}main{padding-bottom:80px}
-header{padding:10px 14px 0;row-gap:4px}header .brand{flex:1 1 0;min-width:0;flex-wrap:nowrap;overflow:hidden}header .brand b{font-size:22px}header .spin{font-size:11px}header:has(.nav[hidden]){padding-bottom:10px}.nav{order:3;flex:1 1 100%;margin:0;gap:0}.nav button{flex:1;padding:9px 6px 8px;font-size:14.5px}
+header{padding:10px 14px 0;row-gap:4px}header .brand{flex:1 1 0;min-width:0;flex-wrap:nowrap;overflow:hidden}header .brand b{font-size:22px}header .spin{font-size:11px}.nav{order:3;flex:1 1 100%;margin:0;gap:0}.nav button{flex:1;padding:9px 6px 8px;font-size:14.5px}
 .ask .ks{grid-template-columns:auto auto auto}.ask .ks button{white-space:nowrap;font-size:13px}.bf button{padding:6px 9px;font-size:12.5px}
 .bl summary{grid-template-columns:auto 1fr auto;gap:7px 10px;padding:13px 14px}.bl .no{display:none}.bl .ti{grid-column:1/-1;grid-row:2;font-size:14.5px}.bl .dt{grid-row:1;grid-column:2;text-align:left}.bl .sc{grid-row:1;grid-column:3}.bl .bb{padding:0 14px 16px}}
 .cbtn em{font-style:normal}
+.nmore{display:block;width:100%;border:0;border-top:1px solid var(--line);border-radius:0 0 6px 6px;padding:11px;color:var(--acc2);font-size:13.5px;font-weight:600}.nmore:hover{background:var(--soft)}.faq:not(.open) .nmore,.nmore[hidden]{display:none}.news .nl details:last-child{border-bottom:0}
+.nb summary{grid-template-columns:40px minmax(0,1fr) 84px}.nb .ti{display:flex;align-items:center;gap:8px}.nb details[open] .ti{color:var(--ink);font-weight:600}
+@media(max-width:640px){.nb summary{grid-template-columns:minmax(0,1fr) auto}.nb .ti{grid-column:1;grid-row:1}.nb .dt{grid-column:2;grid-row:1}.nav button{padding-left:2px;padding-right:2px}}
 </style></head><body>
 <div class="newpg" id="newPg" hidden>화면이 새로 바뀌었어요. 새로 고치면 비밀번호를 다시 넣어야 해요. <button type="button" id="newPgBtn">새로 고침</button></div>
 <button type="button" class="cbtn" id="btnAsk" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-4.5L16.5 4l3.5 3.5L8.5 19z"/><path d="M14 6.5l3.5 3.5"/></svg><span>의견<em> 보내기</em></span></button>
@@ -249,8 +252,9 @@ header{padding:10px 14px 0;row-gap:4px}header .brand{flex:1 1 0;min-width:0;flex
 
 <div id="app">
 <header><a class="brand" id="brand" title="눌러서 새로 고침"><b>모두의 <i>점빵</i></b><small>음식점 대표자 변경 조회</small><span class="ed" id="ed" hidden></span><span class="spin">새로 고치는 중…</span></a>
-<nav class="nav" id="nav" hidden><button type="button" id="btnList" class="on">대표자 변경</button><button type="button" id="btnBoard">의견 게시판<span class="nnew" id="rqNew" hidden>NEW</span></button></nav><button id="btnOut">나가기</button></header>
+<nav class="nav"><button type="button" id="btnList" class="on">대표자 변경</button><button type="button" id="btnBoard" hidden>의견 게시판<span class="nnew" id="rqNew" hidden>NEW</span></button><button type="button" id="btnNews">업데이트 소식</button></nav><button id="btnOut">나가기</button></header>
 <main><div class="board" id="board" hidden><h2>의견 게시판</h2><p class="lead">보낸 의견과 답변을 모아 둔 곳이에요. 제목을 누르면 내용과 답변이 보여요.<br>담당자가 직접 검토한 뒤 진행해서 시간이 꽤 걸릴 수 있고, 모든 요청이 반영되지는 않아요.</p><div class="bf" id="bf"></div><div class="bl" id="bl"></div></div>
+<div class="board" id="nboard" hidden><h2>업데이트 소식</h2><p class="lead">이 사이트에서 바뀐 점을 모아 둔 곳이에요. 제목을 누르면 내용이 보여요.</p><div class="bl news nb" id="nbl"></div></div>
 <div class="layout"><aside class="side"><div class="card"><div class="sh">조건</div>
  <div class="row"><label class="t">지역</label><div id="regions" class="row" style="margin:0"></div></div>
  <div class="row"><label class="t">검색</label><input type="text" id="kw" placeholder="업체명·주소·인허가번호 (쉼표로 여러 개)" style="flex:1;min-width:220px"></div>
@@ -281,7 +285,11 @@ header{padding:10px 14px 0;row-gap:4px}header .brand{flex:1 1 0;min-width:0;flex
 </section>
 <!-- 업데이트 소식: 고칠 때마다 새 <details data-id="YYYYMMDD-번호">를 맨 위에 따로 추가(같은 날도 따로) -->
 <section class="faq news open" id="news"><h2><span>업데이트 소식 <span class="nnew" hidden>NEW</span></span><button type="button" id="newsClose">접기</button></h2>
-<div class="nl"><details data-id="20261222-16"><summary><span class="nd">12.22</span><span class="nt">업데이트 소식은 새 글만 펼쳐져요</span><span class="nnew" hidden>NEW</span></summary>
+<div class="nl"><details data-id="20261222-17"><summary><span class="nd">12.22</span><span class="nt">업데이트 소식은 최근 3개만 보여요</span><span class="nnew" hidden>NEW</span></summary>
+<ul><li>첫 화면에는 <b>최근 소식 3개</b>만 보여요.</li>
+<li>지난 소식은 위쪽 <b>업데이트 소식</b> 메뉴에 게시판으로 모았어요.</li></ul>
+<div class="ncaut"><b>⚠ 주의</b><ul><li><b>NEW</b>는 아직 안 본 글이에요. 글마다 <b>주의할 점</b>이 있으니 눌러서 확인해 주세요.</li></ul></div></details>
+<details data-id="20261222-16"><summary><span class="nd">12.22</span><span class="nt">업데이트 소식은 새 글만 펼쳐져요</span><span class="nnew" hidden>NEW</span></summary>
 <ul><li>새로 올라온 글만 펼쳐 두고, 지난 글은 <b>제목만 한 줄씩</b> 보여요. 제목을 누르면 펼쳐져요.</li></ul>
 <div class="ncaut"><b>⚠ 주의</b><ul><li><b>NEW</b>는 아직 안 본 글이에요. 글마다 <b>주의할 점</b>이 있으니 눌러서 확인해 주세요.</li></ul></div></details>
 <details data-id="20261222-15"><summary><span class="nd">12.22</span><span class="nt">의견 보내기와 의견 게시판이 생겼어요</span><span class="nnew" hidden>NEW</span></summary>
@@ -310,6 +318,7 @@ header{padding:10px 14px 0;row-gap:4px}header .brand{flex:1 1 0;min-width:0;flex
 <li>대표자가 여러 명이면 <b>'박*해 외 1명'</b>으로 보여요.</li></ul>
 <div class="ncaut"><b>⚠ 주의</b><ul><li><b>기존 대표자</b>는 자료를 받아 둔 때 기준이라 틀릴 수 있어요. 확실한 건 <b>변경 대표자</b>예요.</li></ul></div></details>
 </div>
+<button type="button" class="nmore" id="newsMore">지난 소식 모두 보기</button>
 </section>
 <section class="prog" id="prog" hidden><h3>⏳ 지금 진행 중 <span>끝나면 이 칸은 저절로 사라져요</span></h3><div id="progList"></div></section>
 <div class="updnote" id="updNote" hidden></div>
@@ -505,14 +514,19 @@ $('brand').onclick=e=>{e.preventDefault();LOG('refresh','제목 눌러 새로 �
 const faqT=o=>{const f=$('faq');const v=o===undefined?!f.classList.contains('open'):o;f.classList.toggle('open',v);$('faqClose').textContent=v?'접기':'펼치기';try{localStorage.setItem('ow_faq',v?'1':'0')}catch(e){}};
 try{if(localStorage.getItem('ow_faq')==='0')faqT(false)}catch(e){}
 $('faqClose').onclick=()=>faqT();
-// 업데이트 소식: 맨 위 새 글만 펼쳐 두고 나머지는 제목 한 줄. 이 기기에서 안 본 글엔 NEW(펼쳐 본 글만, '접기'를 누르면 모두 사라짐. 저절로 펼친 새 글은 접으면 본 것으로 침)
-{const n=$('news'),items=[...n.querySelectorAll('details[data-id]')];let seen='',read=[];try{seen=localStorage.getItem('ow_news_seen')||'';read=JSON.parse(localStorage.getItem('ow_news_read')||'[]')}catch(e){}
- const latest=items.reduce((m,d)=>d.dataset.id>m?d.dataset.id:m,'');
- const isNew=d=>d.dataset.id>seen&&!read.includes(d.dataset.id);
- const paint=()=>{items.forEach(d=>{d.querySelector('.nnew').hidden=!isNew(d)});n.querySelector('h2 .nnew').hidden=!items.some(isNew)};
+// 업데이트 소식: 첫 화면엔 최근 3개만(맨 위 새 글만 펼침), 전체는 위쪽 '업데이트 소식' 게시판에. 글은 위 <details>에만 추가하면 됨
+// 최근 글 중 이 기기에서 안 본 글엔 NEW(펼쳐 본 글만, '접기'를 누르면 모두 사라짐. 저절로 펼친 새 글은 접으면 본 것으로 침)
+{const n=$('news'),all=[...n.querySelectorAll('details[data-id]')],items=all.slice(0,3);let seen='',read=[];try{seen=localStorage.getItem('ow_news_seen')||'';read=JSON.parse(localStorage.getItem('ow_news_read')||'[]')}catch(e){}
+ const brd=all.map((d,i)=>{const c=document.createElement('details'),x=d.dataset.id;c.dataset.id=x;
+  c.innerHTML='<summary><span class="no">'+(all.length-i)+'</span><span class="ti"><span class="nt">'+d.querySelector('.nt').innerHTML+'</span><span class="nnew" hidden>NEW</span></span><span class="dt">'+x.slice(0,4)+'.'+x.slice(4,6)+'.'+x.slice(6,8)+'</span></summary><div class="bb"></div>';
+  [...d.children].slice(1).forEach(e=>c.lastChild.append(e.cloneNode(true)));return c});
+ $('nbl').append(...brd);all.slice(3).forEach(d=>d.remove());$('newsMore').hidden=all.length<=3;
+ const latest=items.reduce((m,d)=>d.dataset.id>m?d.dataset.id:m,''),newIds=new Set(items.map(d=>d.dataset.id));
+ const isNew=d=>newIds.has(d.dataset.id)&&d.dataset.id>seen&&!read.includes(d.dataset.id);
+ const paint=()=>{[...items,...brd].forEach(d=>{d.querySelector('.nnew').hidden=!isNew(d)});n.querySelector('h2 .nnew').hidden=!items.some(isNew)};
  const markSeen=()=>{if(latest>seen){seen=latest;read=[];try{localStorage.setItem('ow_news_seen',seen);localStorage.removeItem('ow_news_read')}catch(e){}paint()}};
  const top=items[0]&&isNew(items[0])?items[0]:null;if(top)top.open=true;
- items.forEach(d=>d.addEventListener('toggle',()=>{if(d.open===(d===top)||!isNew(d))return;read.push(d.dataset.id);
+ [...items,...brd].forEach(d=>d.addEventListener('toggle',()=>{if(d.open===(d===top)||!isNew(d))return;read.push(d.dataset.id);
   if(items.some(isNew)){try{localStorage.setItem('ow_news_read',JSON.stringify(read))}catch(e){}paint()}else markSeen()}));
  const nT=o=>{const v=o===undefined?!n.classList.contains('open'):o;n.classList.toggle('open',v);$('newsClose').textContent=v?'접기':'펼치기';if(!v)markSeen();try{localStorage.setItem('ow_news',v?'1':'0')}catch(e){}};
  try{if(localStorage.getItem('ow_news')==='0'&&!items.some(isNew))nT(false)}catch(e){}
@@ -569,12 +583,14 @@ function reqDraw(){
     (u?'<p>'+esc(u.body)+'</p>'+(r.reply?'<div class="rep"><b>답변 · '+esc((r.reply_ts||'').slice(5,16).replace('-','.'))+'</b><p>'+esc(r.reply)+'</p></div>':'<span class="muted">아직 답변이 없어요. 담당자가 직접 검토한 뒤 답변해서 시간이 꽤 걸릴 수 있어요.</span>')
       :'<form class="pvf"><label>보낼 때 정한 비밀번호 <input type="password" maxlength="30" autocomplete="off"></label><button class="pri">열기</button><div class="err" role="alert"></div></form>')+'</div></details>'}).join('')||
     '<div class="emp">아직 의견이 없어요.<br>오른쪽 아래 의견 버튼으로 보내 주세요.</div>'}
-function showBoard(v){$('board').hidden=!v;document.querySelector('.layout').hidden=v;$('btnBoard').classList.toggle('on',v);$('btnList').classList.toggle('on',!v);scrollTo(0,0);
+function showView(k){$('board').hidden=k!=='board';$('nboard').hidden=k!=='news';document.querySelector('.layout').hidden=k!=='list';
+  [['btnList','list'],['btnBoard','board'],['btnNews','news']].forEach(([b,x])=>$(b).classList.toggle('on',x===k));scrollTo(0,0)}
+function showBoard(v){showView(v?'board':'list');
   if(v){if(!RQ.length)$('bl').innerHTML='<div class="emp">불러오는 중…</div>';rqMark(true);reqLoad()}}
 function showAsk(v){$('ask').hidden=!v;$('btnAsk').hidden=v;if(v){$('af').hidden=false;$('aok').hidden=true;$('aerr').textContent=''}}
-function reqStart(){if(!window.LOG_URL)return;$('nav').hidden=$('btnAsk').hidden=false;try{$('atx').value=sessionStorage.getItem('ow_ask')||''}catch(e){}reqLoad()}
-$('btnBoard').onclick=()=>showBoard(true);$('btnList').onclick=()=>showBoard(false);
-$('brand').addEventListener('click',()=>{if(!$('board').hidden)showBoard(false)});
+function reqStart(){if(!window.LOG_URL)return;$('btnBoard').hidden=$('btnAsk').hidden=false;try{$('atx').value=sessionStorage.getItem('ow_ask')||''}catch(e){}reqLoad()}
+$('btnBoard').onclick=()=>showBoard(true);$('btnList').onclick=()=>showView('list');$('btnNews').onclick=$('newsMore').onclick=()=>showView('news');
+$('brand').addEventListener('click',()=>{if(document.querySelector('.layout').hidden)showView('list')});
 $('btnAsk').onclick=()=>showAsk(true);$('askX').onclick=()=>showAsk(false);
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('ask').hidden)showAsk(false)});
 $('bf').onclick=e=>{const b=e.target.closest('button');if(b){RQF=b.dataset.k;reqDraw()}};
@@ -607,6 +623,7 @@ function condText(){const r=on.size?[...on].join(','):'전국';const k=$('kw').v
   if(el.closest('#cal')){if(el.dataset.d)LOG('click','달력: '+el.dataset.d.replace(/(\d{4})(\d\d)(\d\d)/,'$1-$2-$3')+' 이후 고름');else if(el.dataset.all)LOG('click','달력: 전체 기간');return}
   if(el.closest('#pager'))return LOG('click','쪽 넘김: '+txt(el));
   if(el.closest('#bl'))return LOG('click','의견 게시판 글 열기: '+el.parentNode.dataset.id+'번');
+  if(el.closest('.news')&&el.tagName==='SUMMARY')return LOG('click','업데이트 소식 열기: '+txt(el.querySelector('.nt')));
   if(el.tagName==='SUMMARY')return LOG('click','자료 안내 열기: '+txt(el));
   if(el.classList.contains('chip'))return LOG('click','지역: '+txt(el));
   LOG('click','버튼: '+(txt(el)||el.id))},true);
