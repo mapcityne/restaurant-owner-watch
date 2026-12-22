@@ -3,7 +3,7 @@
 다음 갱신을 부를 때까지 기다리기 (GitHub Actions의 next 단계용).
   평소: 낮 18분, 저녁 8시~새벽 6시(한국 시간)는 다음 짝수 시 정각까지
   새 가게 이름이 남았으면(MODE=names): 밤에도 쉬지 않고 바로 다음 회차. 제한당한 뒤(slow)는 13분 간격
-  새 건이 몰리는 시간(owner_watch.WATCH_WINDOWS): 3분마다 정부 API에 오늘치만 1번 물어보고, 새 건이 보이면 바로 끝냄
+  새 건이 몰리는 시간(owner_watch.WATCH_WINDOWS): 3분마다 정부 API에 어제·오늘치만 물어보고, 새 건이 보이면 바로 끝냄
 업체검색 사이트에는 요청하지 않음.
 """
 import datetime as dt
@@ -36,11 +36,11 @@ def next_window_start(now):
     return min((t for t in starts if t > now), default=None)
 
 
-def count_today(key, now):
-    return len(ow.owner_keys(ow.fetch_changes(key, now.strftime("%Y%m%d"))))
+def count_recent(key, now):
+    return len(ow.owner_keys(ow.fetch_changes(key, ow.peek_since())))
 
 
-def wait(mode, seen, key, clock=dt.datetime.now, sleep=time.sleep, count=count_today):
+def wait(mode, seen, key, clock=dt.datetime.now, sleep=time.sleep, count=count_recent):
     """기다린 이유를 돌려줌."""
     end = clock() + dt.timedelta(seconds=rest_seconds(clock(), mode))
     fails = 0
@@ -74,7 +74,7 @@ def wait(mode, seen, key, clock=dt.datetime.now, sleep=time.sleep, count=count_t
 
 def main():
     mode, seen = os.environ.get("MODE", ""), os.environ.get("TODAY_SEEN", "")
-    print("다음 회차 방식: %s, 오늘 본 대표자 변경 %s건" % (mode or "평소", seen or "?"), flush=True)
+    print("다음 회차 방식: %s, 어제·오늘 대표자 변경 %s건" % (mode or "평소", seen or "?"), flush=True)
     print(wait(mode, int(seen) if seen.isdigit() else None, os.environ.get("FSK_API_KEY", "").strip()), flush=True)
 
 
