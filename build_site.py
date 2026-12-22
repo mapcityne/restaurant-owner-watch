@@ -194,8 +194,9 @@ def main():
     cfg["regions"] = [r.strip() for r in os.environ.get("REGIONS", "대구").split(",") if r.strip()]
     cfg["roster_regions"] = cfg["regions"]
     cfg["site_delay_sec"] = 2.0
-    # 화면만 빨리 바꿀 때: 사이트 이름 확인·명부 없이 정부 목록만 받아 바로 올림
-    cfg["site_lookup"] = os.environ.get("QUICK") != "1"
+    # 화면만 빨리 바꿀 때: 명부·다시 확인 없이 정부 목록만 받아 바로 올림. 이름을 안 물어본 새 가게가 있으면 20곳까지는 확인
+    cfg["site_lookup"] = True
+    ow.STATE["fresh_only"] = os.environ.get("QUICK") == "1"
     ow.save_config(cfg)  # run_* 함수들이 설정 파일을 다시 읽으므로 저장
     log = []
     # 정부 서버에 접속이 안 되는 회차(net_check.py): 조회를 건너뛰고 지난 기록으로 화면만 올림
@@ -274,7 +275,7 @@ def main():
     print("폐업한 가게 목록: %d곳 (%.0f KB)" % (len(closed), os.path.getsize(OUT_CLOSED) / 1024))
     # 이번 갱신에서 새로 들어온 건수 → 알림 단계(notify.py)로 넘김
     last = ow.STATE.get("last_poll") or ""
-    fresh = take_unsent(rows, last, quick)
+    fresh = take_unsent(rows, last, quick and not ow.STATE.get("names_done"))
     mine = [r for r in fresh if ow.region_of(r.get("addr")) in cfg["regions"]]
     named = [r for r in fresh if r.get("owner_now")]
     gh_out = os.environ.get("GITHUB_OUTPUT")
