@@ -176,7 +176,7 @@ select{border:1px solid var(--line);border-radius:4px;padding:8px 10px;font:inhe
 .bar .fn{margin-left:8px;padding:2px 8px;border-radius:4px;background:#f5f0ff;color:#6d28d9;font-size:12.5px;font-weight:600}.bar .fn[hidden]{display:none}
 .fc{display:flex;flex-wrap:wrap;align-items:center;gap:7px;margin:0 0 9px}.fc:empty{display:none}.fc button{display:inline-flex;align-items:center;gap:7px;padding:5px 12px;font-size:13.5px;border-radius:999px;border-color:#bbf7d0;background:var(--soft);color:var(--acc2);font-weight:600;max-width:100%}.fc button:hover{border-color:var(--acc)}.fc button i{font-style:normal;font-size:14px;line-height:1;opacity:.7}.fc button span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fc .rs{border-color:var(--line);background:#fff;color:var(--sub);border-radius:4px}.fc .rs:hover{border-color:var(--ink);color:var(--ink)}
 .bar{align-items:center}
-.bar-r{display:flex;align-items:center;gap:10px;white-space:nowrap}.bar{flex-wrap:wrap;gap:8px 16px}.bar-l{display:flex;flex-wrap:wrap;align-items:center;gap:6px;flex:1 1 320px}.bar-r{margin-left:auto}.bar-n{margin-right:8px;white-space:nowrap}@media(max-width:640px){.bar-l{flex-basis:100%}.bar-r{margin-left:0}}.csv{padding:5px 12px;font-size:13px;border-color:var(--acc);color:var(--acc);background:#fff;font-weight:600}.csv:hover{background:var(--soft)}
+.bar-r{display:flex;align-items:center;gap:10px;white-space:nowrap}.bar{flex-wrap:wrap;gap:8px 16px}.bar-l{display:flex;flex-wrap:wrap;align-items:center;gap:6px;flex:1 1 240px}.bar-r{margin-left:auto}.bar-n{margin-right:8px;white-space:nowrap}@media(max-width:640px){.bar-l{flex-basis:100%}.bar-r{margin-left:0}}.csv{padding:5px 12px;font-size:13px;border-color:var(--acc);color:var(--acc);background:#fff;font-weight:600}.csv:hover{background:var(--soft)}
 .ps{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--sub)}
 .ps select{width:auto;padding:5px 8px;font-size:13px}
 .pager{display:flex;justify-content:center;gap:4px;margin:16px 0 4px;flex-wrap:wrap}
@@ -377,7 +377,7 @@ body.closed .clhd{display:block}body.closed :is(.hb .fbar,.stat.sm,.full-only,.q
 <div class="pvnote" id="pvNote" hidden>기존 대표자는 자료를 받아 둔 때 기준이라 실제와 다를 수 있어요. 확실한 건 <b>변경 대표자</b>예요.</div>
 <div class="bar"><div class="bar-l"><div class="bar-n">총 <strong id="tot">0</strong>건이 검색되었습니다<span class="fn" id="futN" hidden></span></div></div><div class="bar-r"><div class="stat sm"><label class="ul">마지막 갱신 <select id="upd" class="upd" title="갱신 시각을 고르면 그때 새로 들어온 가게만 보여요"></select></label>
   <div class="cb"><button type="button" id="setB" aria-expanded="false" aria-controls="setP"></button><div class="cp" id="setP" hidden>
-   <label title="고른 간격마다 새 자료가 있는지 보고, 있으면 화면을 저절로 바꿔요">자동 새로 고침 <select id="auto"><option value="0">끄기</option><option value="5">5초마다</option><option value="10">10초마다</option><option value="60">1분마다</option><option value="180">3분마다</option><option value="300">5분마다</option><option value="600">10분마다</option><option value="1200">20분마다</option><option value="1800">30분마다</option><option value="3600">1시간마다</option><option value="c">직접 설정</option></select></label><span class="acu" id="acu" hidden><input type="number" id="acN" min="1" step="1" inputmode="numeric" aria-label="새로 고침 간격 숫자"><select id="acU" aria-label="단위"><option value="1">초</option><option value="60">분</option><option value="3600">시간</option></select>마다</span>
+   <label title="고른 간격마다 새 자료가 있는지 보고, 있으면 화면을 저절로 바꿔요">새로고침(자동) <select id="auto"><option value="0">끄기</option><option value="300">5분마다</option><option value="600">10분마다</option><option value="1200">20분마다</option><option value="1800">30분마다</option><option value="3600">1시간마다</option><option value="c">직접 설정</option></select></label><span class="acu" id="acu" hidden><input type="number" id="acN" min="1" step="1" inputmode="numeric" aria-label="새로 고침 간격 숫자"><select id="acU" aria-label="단위"><option value="1">초</option><option value="60">분</option><option value="3600">시간</option></select>마다</span>
    <label title="고른 지역에 새 가게가 들어오면 알려 줘요. 사이트를 켜 둔 동안만 돼요">새 가게 알림 <select id="bell"><option value="0">끄기</option><option value="1">소리와 알림 창</option><option value="2">알림 창만</option></select></label>
    <p>새 자료는 낮에 30분, 밤(저녁 8시~새벽 6시)에 2시간마다 들어와요.<span id="auS"></span></p></div></div></div><button type="button" id="btnCsv" class="csv">엑셀 받기</button></div></div>
 <div class="fc" id="fc"></div>
@@ -544,7 +544,7 @@ function keepPlace(f){
 }
 // 자동 새로 고침: 고른 간격마다 자료가 올라온 시각만 물어보고(내용은 안 받음), 더 새것일 때만 자료를 받음. 화면을 안 볼 때는 쉼(알림을 켰으면 계속 봄)
 let AT=null,ABUSY=false;
-// 고른 간격(초). 직접 설정은 5초~24시간
+// 고른 간격(초). 목록은 5분부터(12/23 결정), 더 짧게는 직접 설정으로. 직접 설정은 5초~24시간
 const autoSec=()=>$('auto').value==='c'?Math.min(86400,Math.max(5,Math.round((+$('acN').value||0)*$('acU').value))):+$('auto').value;
 function autoPut(n){// 초 → 메뉴. 목록에 없는 값이면 직접 설정 칸에
   $('auto').value=String(n);if($('auto').selectedIndex>=0)return;
@@ -563,13 +563,13 @@ async function autoTick(){
 }
 // 설정 버튼: 지금 고른 값을 버튼 글자로 보여 주고, 누르면 고르는 칸이 열림
 function setBtn(){const a=$('auto'),n=autoSec();$('setB').classList.toggle('on',n>0);
-  $('setB').textContent=n?'자동 '+(a.value==='c'?$('acN').value+$('acU').selectedOptions[0].text:a.selectedOptions[0].text.replace('마다',''))+' · 알림 '+($('bell').value==='0'?'끔':'켬'):'자동 새로 고침 끔'}
+  $('setB').textContent=n?'새로고침(자동) '+(a.value==='c'?$('acN').value+$('acU').selectedOptions[0].text:a.selectedOptions[0].text.replace('마다',''))+' · 알림 '+($('bell').value==='0'?'끔':'켬'):'새로고침(자동) 끔'}
 function setOpen(v){$('setP').hidden=!v;$('setB').setAttribute('aria-expanded',v)}
 $('setB').onclick=()=>setOpen($('setP').hidden);
 document.addEventListener('pointerdown',e=>{if(!e.target.closest('.cb'))setOpen(false)});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('setP').hidden){setOpen(false);$('setB').focus()}});
 function autoSet(){const c=$('auto').value==='c';$('acu').hidden=!c;
-  if(c){if(!$('acN').value){$('acN').value=2;$('acU').value=60}const n=autoSec();if(n!==$('acN').value*$('acU').value){const u=n===86400?3600:1;$('acU').value=u;$('acN').value=n/u}}
+  if(c){if(!$('acN').value){$('acN').value=5;$('acU').value=60}const n=autoSec();if(n!==$('acN').value*$('acU').value){const u=n===86400?3600:1;$('acU').value=u;$('acN').value=n/u}}
   setBtn();const v=autoSec();$('auto').classList.toggle('on',v>0);$('auS').textContent='';
   try{localStorage.setItem('ow_auto',v)}catch(e){}
   if(v)autoTick();else{clearTimeout(AT);$('bell').value='0';bellSet()}}
@@ -737,7 +737,8 @@ function start(){
     if(DATA.edition==='simple')$('note').textContent='기존 대표자 이름은 이 프로그램이 전에 확인해 둔 가게만 보여요(처음엔 대부분 비어 있고 점점 채워져요).'}
   reqStart();
   // 처음 쓰는 기기는 5분마다. 기본이 '끄기'이던 때 저장된 값(끄기·5초·10초)도 한 번만 5분으로 바꿈(12/22 결정)
-  {let n=300;try{const v=localStorage.getItem('ow_auto');if(v!==null&&(localStorage.getItem('ow_a5')||![0,5,10].includes(+v)))n=+v||0;localStorage.setItem('ow_a5','1')}catch(e){}autoPut(n)}
+  // 그 뒤에 5분보다 짧게 골라 둔 기기도 한 번만 5분으로 바꿈(ow_a6, 12/23 결정). 끄기와 5분 이상은 그대로
+  {let n=300;try{const v=localStorage.getItem('ow_auto');if(v!==null&&(localStorage.getItem('ow_a5')||![0,5,10].includes(+v)))n=+v||0;if(n>0&&n<300&&!localStorage.getItem('ow_a6'))n=300;localStorage.setItem('ow_a5','1');localStorage.setItem('ow_a6','1')}catch(e){}autoPut(n)}
   try{$('bell').value=localStorage.getItem('ow_bell')||'0'}catch(e){}if($('bell').selectedIndex<0)$('bell').value='0';bellSet();
   $('auto').onchange=autoSet;
   addEventListener('pageshow',e=>{if(e.persisted)draw(true)});
