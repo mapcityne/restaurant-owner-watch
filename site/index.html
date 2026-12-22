@@ -192,6 +192,8 @@ main{max-width:1500px}
 .faq summary{padding:11px 0;font-size:13.5px}
 @media (max-width:900px){.layout{grid-template-columns:1fr}.side{position:static}.faq .qs{grid-template-columns:1fr}.faq .qs details:nth-child(odd){border-right:0}}
 select{border:1px solid var(--line);border-radius:4px;padding:8px 10px;font:inherit;font-size:15px;background:#fff;width:100%;cursor:pointer}
+.bar .fn{margin-left:8px;padding:2px 8px;border-radius:4px;background:#f5f0ff;color:#6d28d9;font-size:12.5px;font-weight:600}.bar .fn[hidden]{display:none}
+.fc{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 10px}.fc button{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;font-size:12.5px;border-radius:999px;border-color:#bbf7d0;background:var(--soft);color:var(--acc2);font-weight:600;max-width:100%}.fc button:hover{border-color:var(--acc)}.fc button i{font-style:normal;font-size:14px;line-height:1;opacity:.7}.fc button span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fc .rs{border-color:var(--line);background:#fff;color:var(--sub);border-radius:4px}.fc .rs:hover{border-color:var(--ink);color:var(--ink)}
 .bar{align-items:center}
 .bar-r{display:flex;align-items:center;gap:10px;white-space:nowrap}.bar{flex-wrap:wrap;gap:8px}.bar>div{white-space:nowrap}.csv{padding:5px 12px;font-size:13px;border-color:var(--acc);color:var(--acc);background:#fff;font-weight:600}.csv:hover{background:var(--soft)}
 .ps{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--sub)}
@@ -200,7 +202,8 @@ select{border:1px solid var(--line);border-radius:4px;padding:8px 10px;font:inhe
 .pager button{min-width:34px;padding:6px 9px;font-size:13px}
 .pager button.on{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}
 .pager button:disabled{opacity:.4;cursor:default}
-.q{display:inline-grid;place-items:center;width:15px;height:15px;border-radius:50%;border:1px solid var(--line);font-size:10px;color:var(--sub);cursor:help;margin-left:3px;vertical-align:1px;font-weight:600}
+.qh{display:flex;align-items:center;gap:5px}.q{position:relative;flex:none;display:grid;place-items:center;width:17px;height:17px;padding:0;border-radius:50%;border:1px solid var(--line);background:#fff;font-size:11px;line-height:1;color:var(--sub);font-weight:600}.q:hover,.q[aria-expanded=true]{border-color:var(--acc);color:var(--acc2);background:var(--soft)}
+.q:after{content:"";position:absolute;inset:-16px -12px -8px}/* 보이는 크기는 그대로, 누르는 자리만 40px 넘게 */
 .side .row label.t{font-weight:700}
 .nav button[hidden],.cbtn[hidden],.ask[hidden],.board[hidden],.layout[hidden]{display:none}
 header .brand{flex:none}header .spin{white-space:nowrap}header #btnOut{margin-left:auto;border:0;padding:8px 0 8px 12px;color:var(--sub)}header #btnOut:hover{color:var(--ink)}
@@ -247,7 +250,7 @@ header{padding:10px 14px 0;row-gap:4px}header .brand{flex:1 1 0;min-width:0;flex
 .clsd{color:#b91c1c}
 th.cl,td.cl{display:none}body.closed :is(th,td).cl{display:table-cell}
 .clhd{display:none;margin-bottom:14px}.clhd h2{margin:0 0 4px;font-size:20px}.clhd p{margin:0;color:var(--sub);font-size:14px}
-body.closed .clhd{display:block}body.closed :is(#faq,#news,#prog,.stat.sm,.full-only,label.ck:has(#op),label.t:has(#dtT) .q){display:none}
+body.closed .clhd{display:block}body.closed :is(#faq,#news,#prog,.stat.sm,.full-only,label.ck:has(#op),.qh:has(#dtT) .q){display:none}
 </style></head><body>
 <div class="newpg" id="newPg" hidden>화면이 새로 바뀌었어요. 새로 고치면 비밀번호를 다시 넣어야 해요. <button type="button" id="newPgBtn">새로 고침</button></div>
 <div class="pop" id="pop" role="alert" hidden><h3 id="popT"></h3><ul id="popL"></ul><p class="pm" id="popM"></p><div class="pf"><button type="button" class="pri" id="popGo">새 가게만 보기</button><button type="button" id="popX">닫기</button></div></div>
@@ -284,15 +287,15 @@ body.closed .clhd{display:block}body.closed :is(#faq,#news,#prog,.stat.sm,.full-
 <main><div class="board" id="board" hidden><h2>의견 게시판</h2><p class="lead">보낸 의견과 답변을 모아 둔 곳이에요. 제목을 누르면 내용과 답변이 보여요.<br>담당자가 직접 검토한 뒤 진행해서 시간이 꽤 걸릴 수 있고, 모든 요청이 반영되지는 않아요.</p><div class="bf" id="bf"></div><div class="bl" id="bl"></div></div>
 <div class="board" id="nboard" hidden><h2>업데이트 소식</h2><p class="lead">이 사이트에서 바뀐 점을 모아 둔 곳이에요. 제목을 누르면 내용이 보여요.</p><div class="bl news nb" id="nbl"></div></div>
 <div class="layout"><aside class="side"><div class="card"><div class="sh">조건</div>
- <div class="row"><div class="rgh"><label class="t">지역</label><label class="mr" title="켜면 누르는 지역이 더해지고, 다시 누르면 빠져요. PC에서는 Ctrl을 누른 채 지역을 눌러도 더해져요."><input type="checkbox" id="multi"> 여러 지역 고르기</label></div><div id="regions" class="row" style="margin:0"></div></div>
- <div class="row"><label class="t">검색</label><input type="text" id="kw" placeholder="업체명·주소·인허가번호 (쉼표로 여러 개)" style="flex:1;min-width:220px"></div>
- <div class="row"><label class="t">업종</label><select id="ind"><option value="">전체 업종</option></select></div>
- <div class="row"><label class="t"><span id="dtT">변경일</span> <span class="q" title="정부에 대표자 변경이 등록된 날이에요. 달력에서 연두색 날은 자료가 있는 날이고, 오늘은 자료가 없어도 누를 수 있어요. 고른 날 이후 변경분이 나와요. 오늘 이후 날짜는 미리 등록된 변경 예정 건이에요.">?</span></label><input type="hidden" id="since"><div class="dp"><button type="button" id="dpBtn">-</button><div class="cal" id="cal"></div></div>
-  <label class="ck"><input type="checkbox" id="op" checked> 영업 중인 가게만</label>
-  <label class="ck"><input type="checkbox" id="fut"> 예정 건도 보기</label></div>
- <div class="row full-only"><label class="t">대표자 <span class="q" title="기존 대표자 이름은 이 사이트가 전에 확인해 둔 가게만 보여요. 처음엔 대부분 비어 있고 점점 채워져요.">?</span></label>
-  <label class="ck"><input type="checkbox" id="showPrev"> 기존 대표자 함께 보기</label>
-  <label class="ck"><input type="checkbox" id="onlyPrev"> 기존 대표자 확인된 가게만</label></div>
+ <div class="row"><div class="rgh"><label class="t">지역</label><label class="mr" title="켜면 누르는 지역이 더해지고, 다시 누르면 빠져요. PC에서는 Ctrl을 누른 채 지역을 눌러도 더해져요."><input type="checkbox" id="multi" autocomplete="off"> 여러 지역 고르기</label></div><div id="regions" class="row" style="margin:0"></div></div>
+ <div class="row"><label class="t">검색</label><input type="text" id="kw" autocomplete="off" placeholder="업체명·주소·인허가번호 (쉼표로 여러 개)" style="flex:1;min-width:220px"></div>
+ <div class="row"><label class="t">업종</label><select id="ind" autocomplete="off"><option value="">전체 업종</option></select></div>
+ <div class="row"><div class="qh"><label class="t" id="dtT">변경일</label><button type="button" class="q" aria-label="변경일 도움말" aria-expanded="false" data-h="정부에 대표자 변경이 등록된 날이에요. 달력에서 연두색 날은 자료가 있는 날이고, 오늘은 자료가 없어도 누를 수 있어요. 고른 날 이후 변경분이 나와요. 오늘 이후 날짜는 미리 등록된 변경 예정 건이에요.">?</button></div><input type="hidden" id="since"><div class="dp"><button type="button" id="dpBtn">-</button><div class="cal" id="cal"></div></div>
+  <label class="ck"><input type="checkbox" id="op" autocomplete="off" checked> 영업 중인 가게만</label>
+  <label class="ck"><input type="checkbox" id="fut" autocomplete="off"> 예정 건도 보기</label></div>
+ <div class="row full-only"><div class="qh"><label class="t">대표자</label><button type="button" class="q" aria-label="대표자 도움말" aria-expanded="false" data-h="기존 대표자 이름은 이 사이트가 전에 확인해 둔 가게만 보여요. 처음엔 대부분 비어 있고 점점 채워져요.">?</button></div>
+  <label class="ck"><input type="checkbox" id="showPrev" autocomplete="off"> 기존 대표자 함께 보기</label>
+  <label class="ck"><input type="checkbox" id="onlyPrev" autocomplete="off"> 기존 대표자 확인된 가게만</label></div>
  <div id="note" class="muted" hidden></div>
 </div>
 </aside><section class="content">
@@ -393,9 +396,9 @@ body.closed .clhd{display:block}body.closed :is(#faq,#news,#prog,.stat.sm,.full-
 <button type="button" class="nmore" id="newsMore">지난 소식 모두 보기</button>
 </section>
 <section class="prog" id="prog" hidden><h3><b>⏳ 지금 진행 중 <em id="progN"></em></b><span>끝나면 이 칸은 저절로 사라져요</span><button type="button" id="progT">펼치기</button></h3><div id="progList"></div></section>
-<div class="updnote" id="updNote" hidden></div>
+<div class="fc" id="fc"></div><div class="updnote" id="updNote" hidden></div>
 <div class="pvnote" id="pvNote" hidden>기존 대표자는 자료를 받아 둔 때 기준이라 실제와 다를 수 있어요. 확실한 건 <b>변경 대표자</b>예요.</div>
-<div class="bar"><div>총 <strong id="tot">0</strong>건이 검색되었습니다</div><span class="bar-r"><label class="ps">한 번에 <select id="pgSize"><option value="10">10개</option><option value="50" selected>50개</option><option value="100">100개</option><option value="0">전체</option></select> 보기</label><button type="button" id="btnCsv" class="csv">엑셀 받기</button></span></div>
+<div class="bar"><div>총 <strong id="tot">0</strong>건이 검색되었습니다<span class="fn" id="futN" hidden></span></div><span class="bar-r"><label class="ps">한 번에 <select id="pgSize"><option value="10">10개</option><option value="50" selected>50개</option><option value="100">100개</option><option value="0">전체</option></select> 보기</label><button type="button" id="btnCsv" class="csv">엑셀 받기</button></span></div>
 <div class="scroll"><table id="tbl"><thead><tr><th>번호</th><th>인허가번호</th><th>업체명</th><th>업종</th>
 <th class="pv">기존 대표자</th><th id="thO">변경 대표자</th><th>소재지</th><th>인허가기관</th><th class="cl">허가일자</th><th>영업상태</th><th id="thD">변경일</th></tr></thead>
 <tbody id="tb"></tbody></table></div>
@@ -623,13 +626,14 @@ async function refresh(){
   try{await open_(PW);if(CL)await loadClosed().catch(()=>{});fillMenus();draw()}catch(e){location.reload()}
   setTimeout(()=>h.classList.remove('busy'),300);
 }
-function filtered(anyInd){
+// anyInd: 업종 조건 빼고, addFut: '예정 건도 보기'를 켠 것처럼
+function filtered(anyInd,addFut){
   const kws=$('kw').value.split(',').map(s=>s.trim()).filter(Boolean);
   const inds=anyInd?[]:$('ind').value.split(',').map(s=>s.trim()).filter(Boolean);
   const since=$('since').value.replace(/-/g,'');
   // 날짜 조건을 먼저 보고 한 가게 한 줄로 합친 뒤 나머지 조건을 봄(합치기 전에 상태를 보면 예전 줄이 되살아남)
   const inTime=src().filter(r=>{
-    if(!$('fut').checked&&(r.chng_dt||'')>today().replace(/-/g,''))return false;
+    if(!addFut&&!$('fut').checked&&(r.chng_dt||'')>today().replace(/-/g,''))return false;
     const up=$('upd').value;if(up&&(r.detected_at||'').slice(0,16)!==up)return false;
     if(!up&&since&&(r.chng_dt||'')<since&&!((r.source||'').includes('명부')&&(r.detected_at||'').slice(0,10).replace(/-/g,'')>=since))return false;
     return true});
@@ -642,7 +646,25 @@ function filtered(anyInd){
     if(!CL&&MODE==='full'&&$('onlyPrev').checked&&!changed(r))return false;
     return true});
 }
-let PG=0;
+// 목록 위 '적용 중인 조건': 누르면 그 조건만 풀림. 초기화는 지역만 남기고 처음 상태로
+let FC=[],FCH='';
+function chips(){
+  const c=(t,f)=>FC.push([t,f]),put=(id,v)=>()=>{$(id).type==='checkbox'?$(id).checked=v:$(id).value=v;draw()};FC=[];
+  if(on.size)[...on].forEach(n=>c(n,()=>{on.delete(n);MARK();draw()}));
+  if($('kw').value.trim())c("검색 '"+$('kw').value.trim()+"'",put('kw',''));
+  if($('ind').value)c($('ind').value,put('ind',''));
+  if($('since').value&&!$('upd').value)c($('dtT').textContent+' '+$('dpBtn').textContent,()=>setSince(''));
+  if(!CL&&$('op').checked)c('영업 중인 가게만',put('op',false));
+  if(!CL&&$('fut').checked)c('예정 건도 보기',put('fut',false));
+  if(!CL&&MODE==='full'&&$('onlyPrev').checked)c('기존 대표자 확인된 가게만',put('onlyPrev',false));
+  const same=!$('kw').value.trim()&&!$('ind').value&&!$('upd').value&&$('since').value===lastDay()&&(CL||$('op').checked&&!$('fut').checked&&!$('onlyPrev').checked);
+  // 그대로면 다시 안 그림: 검색 칸에서 바로 칩을 누를 때 칩이 새로 그려져 누른 게 사라지는 일을 막음
+  const h=FC.map((x,i)=>'<button type="button" data-i="'+i+'" title="눌러서 이 조건 풀기"><span>'+esc(x[0])+'</span><i aria-hidden="true">×</i></button>').join('')+(same?'':'<button type="button" class="rs" title="지역은 그대로 두고 나머지 조건을 처음 상태로">조건 초기화</button>');
+  if(h!==FCH){FCH=h;$('fc').innerHTML=h}
+}
+$('fc').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.i)return FC[b.dataset.i][1]();
+  $('kw').value='';$('ind').value='';$('upd').value='';if(!CL){$('op').checked=true;$('fut').checked=$('onlyPrev').checked=false}setSince(lastDay())};
+let MARK=()=>{},PG=0;
 function draw(keep){
   if(keep!==true)PG=0;
   fillInd();const rows=filtered();
@@ -650,9 +672,11 @@ function draw(keep){
    if(up){nb.innerHTML='지금은 <b>'+esc(up)+'</b> 갱신에 새로 들어온 가게만 보여요(변경일 조건은 적용 안 됨).<button type="button" id="updAll">전체 보기</button>';
     $('updAll').onclick=()=>{$('upd').value='';draw()}}}
   $('sCount').textContent=rows.length.toLocaleString();$('tot').textContent=rows.length.toLocaleString();
+  {const t=today().replace(/-/g,''),n=CL?0:filtered(false,true).filter(r=>(r.chng_dt||'')>t).length;$('futN').hidden=!n;$('futN').textContent='예정 '+n.toLocaleString()+'건 '+($('fut').checked?'포함':'제외')}
+  chips();
   {const ds=src().map(r=>r.chng_dt).filter(Boolean).sort();
-   const t0=today().replace(/-/g,''),past=ds.filter(d=>d<=t0),fut=ds.filter(d=>d>t0);
-   $('info').innerHTML='자료 범위 <b>'+(past.length?fmt(past[0])+' ~ '+fmt(past[past.length-1]):'-')+'</b>'+(fut.length?' · <span title="변경일이 아직 오지 않은, 미리 등록된 건이에요">예정 <b>'+fut.length.toLocaleString()+'건</b></span>':'')}
+   const t0=today().replace(/-/g,''),past=ds.filter(d=>d<=t0);
+   $('info').innerHTML='자료 범위 <b>'+(past.length?fmt(past[0])+' ~ '+fmt(past[past.length-1]):'-')+'</b>'}
   $('tbl').classList.toggle('hidepv',CL||!$('showPrev').checked);
   {const pg=DATA.progress||[];$('prog').hidden=!pg.length;$('progN').textContent=pg.length+'건';
    $('progList').innerHTML=pg.map(p=>'<div class="pi"><div class="pt"><span>'+esc(p.t)+'</span>'+(p.eta?'<span class="pe">'+esc(p.eta)+'쯤 끝</span>':'')+'</div><div class="pd">'+esc(p.d)+'</div>'+(p.pct!=null?'<div class="pb"><i style="width:'+(+p.pct||0)+'%"></i></div>':'')+'</div>').join('')}
@@ -711,9 +735,9 @@ function start(){
     // 보통은 누른 지역 하나로 바뀜. '여러 지역 고르기'를 켰거나 Ctrl(맥은 Cmd)을 누른 채면 더하고 뺌
     c.onclick=e=>{if($('multi').checked||e.ctrlKey||e.metaKey)on.has(n)?on.delete(n):on.add(n);else on=new Set([n]);mark();draw()};return c});
   all.onclick=()=>{on.clear();mark();draw()};
-  const mark=()=>{all.classList.toggle('on',!on.size);chips.forEach(c=>c.classList.toggle('on',on.has(c.textContent)))};mark();
+  const mark=()=>{all.classList.toggle('on',!on.size);chips.forEach(c=>c.classList.toggle('on',on.has(c.textContent)))};MARK=mark;mark();
   $('note').textContent='기존 대표자는 '+(DATA.regions||[]).join(', ')+' 가게 목록을 저장해 둔 다음부터 대표자가 바뀐 가게는 기존 대표자 이름까지 보여 드려요.';
-  ['kw','ind','op','fut','showPrev','onlyPrev'].forEach(id=>$(id).addEventListener('input',draw));$('ind').addEventListener('change',draw);
+  ['kw','ind','op','fut','showPrev','onlyPrev'].forEach(id=>['input','change'].forEach(t=>$(id).addEventListener(t,draw)));
   if(DATA.edition){MODE='full';document.querySelector('.modes').style.display='none';
     if(DATA.edition==='simple')$('note').textContent='기존 대표자 이름은 이 프로그램이 전에 확인해 둔 가게만 보여요(처음엔 대부분 비어 있고 점점 채워져요).'}
   reqStart();
@@ -721,6 +745,7 @@ function start(){
   {let n=300;try{const v=localStorage.getItem('ow_auto');if(v!==null&&(localStorage.getItem('ow_a5')||![0,5,10].includes(+v)))n=+v||0;localStorage.setItem('ow_a5','1')}catch(e){}autoPut(n)}
   try{$('bell').value=localStorage.getItem('ow_bell')||'0'}catch(e){}if($('bell').selectedIndex<0)$('bell').value='0';bellSet();
   $('auto').onchange=autoSet;
+  addEventListener('pageshow',e=>{if(e.persisted)draw(true)});
   setMode(MODE);$('mSimple').onclick=()=>setMode('simple',draw);$('mFull').onclick=()=>setMode('full',draw);
   draw();autoSet();backView();
 }
@@ -740,11 +765,11 @@ $('brand').onclick=e=>{e.preventDefault();LOG('refresh','제목 눌러 새로 �
  const RCK='<b>지금 식품안전나라에 나오는 현재 사장 이름이에요.</b>다만 정부 사이트에 새 이름이 늦게 올라오는 가게도 있어서, 혹시 바뀌는지 4일 동안 3번 더 확인해요. 이름이 바뀌면 저절로 고치고, 확인이 끝나면 이 표시는 사라져요.';
  document.body.append(pop);
  const close=()=>{pop.hidden=true;if(cur)cur.setAttribute('aria-expanded','false');cur=null};
- document.addEventListener('click',e=>{const b=e.target.closest('.rck');if(!b){close();return}
+ document.addEventListener('click',e=>{const b=e.target.closest('.rck,.q');if(!b){close();return}
   const again=b===cur;close();if(again)return;cur=b;b.setAttribute('aria-expanded','true');
-  const hs=b.dataset.l&&hist({lcns_no:b.dataset.l});const yd=b.dataset.d;pop.classList.toggle('h',!!hs);pop.classList.toggle('y',!!yd);
-  pop.innerHTML=hs?'<b>대표자 변경 이력</b>'+hs.map(r=>'<div class="hl"><span>'+fmt(r.chng_dt)+((r.chng_dt||'')>today().replace(/-/g,'')?' 예정':'')+'</span><span>'+esc(hname(r))+'</span></div>').join('')+'<small>이름은 변경을 확인했을 때 본 이름이에요. 짧은 사이에 두 번 바뀌면 둘 다 최근 이름으로 나올 수 있어요.</small>':yd?'<b>'+(+yd.slice(5,7))+'월 '+(+yd.slice(8))+'일부터 대표자가 바뀔 예정이에요.</b>그날 전엔 이름이 아직 옛 사장님일 수 있어요. 그날이 지나면 다시 확인해요.':RCK;pop.hidden=false;
-  const q=b.getBoundingClientRect(),w=document.documentElement.clientWidth,h=pop.offsetHeight,ct=b.closest('td').getBoundingClientRect().top+4,up=q.bottom+6+h>innerHeight&&ct-h>0; // 위로 뜰 때는 이름을 가리지 않게 칸 위에
+  const qh=b.dataset.h,hs=b.dataset.l&&hist({lcns_no:b.dataset.l});const yd=b.dataset.d;pop.classList.toggle('h',!!hs||!!qh);pop.classList.toggle('y',!!yd);
+  pop.innerHTML=qh?esc(qh):hs?'<b>대표자 변경 이력</b>'+hs.map(r=>'<div class="hl"><span>'+fmt(r.chng_dt)+((r.chng_dt||'')>today().replace(/-/g,'')?' 예정':'')+'</span><span>'+esc(hname(r))+'</span></div>').join('')+'<small>이름은 변경을 확인했을 때 본 이름이에요. 짧은 사이에 두 번 바뀌면 둘 다 최근 이름으로 나올 수 있어요.</small>':yd?'<b>'+(+yd.slice(5,7))+'월 '+(+yd.slice(8))+'일부터 대표자가 바뀔 예정이에요.</b>그날 전엔 이름이 아직 옛 사장님일 수 있어요. 그날이 지나면 다시 확인해요.':RCK;pop.hidden=false;
+  const q=b.getBoundingClientRect(),w=document.documentElement.clientWidth,h=pop.offsetHeight,ct=(b.closest('td')||b).getBoundingClientRect().top+4,up=q.bottom+6+h>innerHeight&&ct-h>0; // 위로 뜰 때는 이름을 가리지 않게 칸 위에
   pop.style.left=scrollX+Math.max(12,Math.min(q.left+q.width/2-pop.offsetWidth/2,w-pop.offsetWidth-12))+'px';
   pop.style.top=scrollY+(up?ct-h:q.bottom+6)+'px'});
  document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});document.querySelector('.scroll').addEventListener('scroll',close);addEventListener('resize',close)}
