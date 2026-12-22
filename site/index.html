@@ -27,7 +27,7 @@ main{padding:20px 24px 40px;max-width:1400px;margin:auto}
 .stat span{color:var(--sub);font-size:13px}
 .stat b{font-size:30px;font-weight:800;letter-spacing:-1px;color:var(--acc)}
 .stat.sm b{font-size:14px;font-weight:600;color:var(--ink);letter-spacing:0}
-.stat.sm{margin-left:auto;align-items:center}.upd{font:inherit;font-size:14px;font-weight:700;color:var(--ink);border:1px solid var(--line);border-radius:4px;padding:5px 8px;background:#fff;max-width:100%}.stat.sm>span{white-space:nowrap}.stats{align-items:center}.stats .info{margin:0}
+.stat.sm{margin-left:auto;display:block}.ur{display:flex;align-items:center;gap:8px}.cyn{margin:5px 0 0;text-align:right;font-size:12px;color:var(--sub)}.upd{font:inherit;font-size:14px;font-weight:700;color:var(--ink);border:1px solid var(--line);border-radius:4px;padding:5px 8px;background:#fff;max-width:100%}.ur>span{white-space:nowrap}.stats{align-items:center}.stats .info{margin:0}
 .card{background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:14px 18px;margin-bottom:16px}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:7px 0}
 .row label.t{width:64px;color:var(--sub);font-size:13px;font-weight:600}
@@ -109,7 +109,7 @@ header button{flex:1;padding:8px 6px;font-size:13px}
 main{padding:14px 12px 30px}
 .stats{gap:6px 16px}
 .stat b{font-size:26px}
-.stat.sm{margin-left:0;flex-basis:100%}
+.stat.sm{margin-left:0;flex-basis:100%}.cyn{text-align:left}
 .stat span{white-space:nowrap}.stat.sm b{font-size:13px}
 .info{font-size:12px;line-height:1.6}
 header button{flex:0 0 auto;padding:6px 10px;font-size:12px}
@@ -283,7 +283,7 @@ body.closed .clhd{display:block}body.closed :is(#faq,#news,#prog,.stat.sm,.full-
 <div class="stats">
  <b id="sCount" hidden>-</b>
  <div class="info" id="info"></div>
- <div class="stat sm"><span>마지막 갱신</span><select id="upd" class="upd" title="갱신 시각을 고르면 그때 새로 들어온 가게만 보여요"></select><span class="muted" id="sCyc"></span></div>
+ <div class="stat sm"><div class="ur"><span>마지막 갱신</span><select id="upd" class="upd" title="갱신 시각을 고르면 그때 새로 들어온 가게만 보여요"></select><span class="muted" id="sCyc"></span></div><p class="cyn">저녁 8시~새벽 6시는 2시간마다 받아서, 밤에 들어온 가게는 최대 2시간쯤 늦게 보여요.</p></div>
 </div>
 <section class="faq" id="faq"><h2>자료 안내<button type="button" id="faqClose">펼치기</button></h2>
 <div class="qs"><details><summary>아래 목록은 무엇인가요?</summary><p><b>인허가번호는 그대로인데 대표자(사장님)가 바뀐 음식점</b>만 모은 목록이에요. 가게를 넘겨받는 영업자 지위승계가 여기에 해당해요. 새로 문을 연 가게는 들어가지 않아요. 정부 자료는 최근 7일 것까지 받을 수 있고, 받은 건 계속 쌓여요.</p></details>
@@ -294,12 +294,10 @@ body.closed .clhd{display:block}body.closed :is(#faq,#news,#prog,.stat.sm,.full-
 <details><summary>기존 대표자는 왜 비어 있나요?</summary><p>바뀌기 전 사장님 이름은 어디에도 공개되지 않아서, 이 프로그램이 <b>전에 확인해 둔 가게만</b> 나와요. 대구는 12월 18일에 받아 둔 이름이 있고, 다른 지역은 전국 가게 이름을 조금씩 받아 두는 중이라 점점 채워져요. 다만 <b>자료를 받아 둔 때 기준</b>이라, 그 뒤에 주인이 또 바뀌었으면 실제와 다를 수 있어요.</p></details></div>
 <p class="warn">※ 기존 대표자는 자료를 받아 둔 때 기준이라 틀릴 때가 꽤 있어요. 웬만하면 조건의 '대표자'에서 <u>기존 대표자 함께 보기</u>, <u>기존 대표자 확인된 가게만</u> 체크를 끄고 보세요.</p>
 </section>
+<!-- 지운 번호(다시 쓰지 말 것): 20261222-29 -->
 <!-- 업데이트 소식: 고칠 때마다 새 <details data-id="YYYYMMDD-번호">를 맨 위에 따로 추가(같은 날도 따로) -->
 <section class="faq news open" id="news"><h2><span>업데이트 소식 <span class="nnew" hidden>NEW</span></span><button type="button" id="newsClose">접기</button></h2>
-<div class="nl"><details data-id="20261222-29"><summary><span class="nd">12.22</span><span class="nt">밤에는 2시간마다 새 자료를 받아요</span><span class="nnew" hidden>NEW</span></summary>
-<ul><li><b>저녁 8시부터 새벽 6시까지</b>는 2시간마다 갱신해요. 낮에는 그대로 30분마다예요.</li></ul>
-<div class="ncaut"><b>⚠ 주의</b><ul><li>밤에 들어온 가게는 <b>최대 2시간쯤 늦게</b> 보일 수 있어요. 빠지는 가게는 없어요.</li><li>밤에는 <b>"확인 중"</b>인 대표자 이름도 더 천천히 채워져요.</li></ul></div></details>
-<details data-id="20261222-28"><summary><span class="nd">12.22</span><span class="nt">엑셀에 '변경 이력' 칸이 생겼어요</span><span class="nnew" hidden>NEW</span></summary>
+<div class="nl"><details data-id="20261222-28"><summary><span class="nd">12.22</span><span class="nt">엑셀에 '변경 이력' 칸이 생겼어요</span><span class="nnew" hidden>NEW</span></summary>
 <ul><li>두 번 이상 바뀐 가게는 엑셀 맨 끝 <b>변경 이력</b> 칸에 날짜와 이름이 적혀요.</li></ul>
 <div class="ncaut"><b>⚠ 주의</b><ul><li>짧은 사이에 두 번 바뀐 가게는 <b>같은 이름</b>이 두 번 나올 수 있어요.</li></ul></div></details>
 <details data-id="20261222-27"><summary><span class="nd">12.22</span><span class="nt">폐업한 가게는 빠지고, 따로 볼 수 있어요</span><span class="nnew" hidden>NEW</span></summary>
