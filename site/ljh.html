@@ -25,7 +25,7 @@ main{max-width:1300px;margin:auto;padding:18px 20px 40px}
 .filters label{font-size:13px;color:var(--sub);display:flex;align-items:center;gap:6px}
 .filters .grow{flex:1;min-width:180px}.filters .grow input{width:100%}
 .quick button{padding:5px 9px;font-size:12.5px}
-.fx .me{color:var(--ink);white-space:nowrap;cursor:pointer}.fx .me input{accent-color:var(--acc);width:16px;height:16px;margin:0}
+.fx .me{color:var(--ink);white-space:nowrap;cursor:pointer}.fx .me:has(:disabled){opacity:.45;cursor:default}.fx .me input{accent-color:var(--acc);width:16px;height:16px;margin:0}
 .fx{display:flex;flex-wrap:wrap;align-items:center;gap:8px;flex-basis:100%}.fx select{flex:1;min-width:120px;max-width:240px;text-overflow:ellipsis}.fx select.on{border-color:var(--acc);background:var(--soft);color:var(--acc2);font-weight:600}
 .tiles{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;margin:14px 0}
 .tile{background:#fff;border:1px solid var(--line);border-radius:8px;padding:12px 14px}.tile span{display:block;color:var(--sub);font-size:12.5px}
@@ -63,7 +63,7 @@ td.ip .gs{display:inline-block;margin-left:5px;padding:0 5px;border-radius:3px;b
 .reqs .rmsg{padding:14px 16px;border-top:1px solid var(--line);color:var(--sub)}
 .tile .s{display:none}.mo{display:none}@media(max-width:800px){.mo{display:inline}}
 @media(max-width:800px){
-.fx{gap:6px}.fx .me{flex-basis:100%;padding:4px 0}.fx select{min-width:calc(50% - 3px);max-width:none}
+.fx{gap:6px}.fx .me{flex:1;padding:4px 0}.fx select{min-width:calc(50% - 3px);max-width:none}
 main{padding:12px}header{padding:0 12px}
 .filters{padding:10px;gap:6px}.filters label{white-space:nowrap}.filters label:first-child{width:100%}.filters input[type=date]{flex:1;min-width:0;padding:7px 6px}
 .quick{display:flex;gap:4px;width:100%}.quick button{flex:1}
@@ -103,7 +103,7 @@ td.c-ipdev{color:var(--sub);font-size:12px}
   <option value="click">버튼·메뉴</option><option value="search">검색</option><option value="xl">엑셀 받기</option><option value="ad">관리자</option></select></label>
  <label class="grow"><input type="text" id="q" placeholder="이름·기기·IP·내용으로 찾기"></label>
  <button class="pri" id="btnGo">조회</button>
- <div class="fx"><label class="me"><input type="checkbox" id="noMe"> ljh 기기 빼고 보기</label><select data-f="did" aria-label="기기"></select><select data-f="os" aria-label="운영체제"></select><select data-f="br" aria-label="브라우저"></select><select data-f="isp" aria-label="통신사"></select><select data-f="area" aria-label="지역"></select><button type="button" id="fxClear" hidden>조건 지우기</button></div>
+ <div class="fx"><label class="me"><input type="checkbox" id="noMe"> ljh 기기 빼고 보기</label><label class="me"><input type="checkbox" id="noGs"> 추정 ljh도 빼기</label><select data-f="did" aria-label="기기"></select><select data-f="os" aria-label="운영체제"></select><select data-f="br" aria-label="브라우저"></select><select data-f="isp" aria-label="통신사"></select><select data-f="area" aria-label="지역"></select><button type="button" id="fxClear" hidden>조건 지우기</button></div>
 </div>
 
 <div class="tiles">
@@ -177,9 +177,12 @@ const alertBox=m=>{$('tb').innerHTML='<tr><td colspan="7" class="muted">'+esc(m)
 // 항목별 조회: 불러온 기록에 실제로 있는 값만 고를 수 있게 채움
 const FX={os:'',br:'',isp:'',area:''},FN={did:'기기',os:'운영체제',br:'브라우저',isp:'통신사',area:'지역'};
 const fv=(r,k)=>k==='did'?r.did||'':k==='os'?devText(r).split(' · ')[0]:k==='br'?device(r.ua).split(' · ')[1]||'':r[k]||'';
-// 관리자 본인 기기: 이름 메모가 ljh(또는 'ljh 휴대폰'처럼 ljh로 시작)인 기기. 추정 이름은 남의 기기일 수 있어 빼지 않음. 기기 번호가 없는 기록은 IP 메모로 봄
-const isMe=r=>/^ljh(?![a-z0-9])/i.test(((r.did?dName(r.did):NAMES[r.ip])||'').trim());
-let NOME=false;try{NOME=localStorage.getItem('ow_nome')==='1'}catch(e){}$('noMe').checked=NOME;
+// 관리자 본인 기록: 기기 이름 메모가 ljh(또는 'ljh 휴대폰'처럼 ljh로 시작)인 기기. 기기 번호가 없는 기록은 IP 메모로 봄
+// '추정 ljh도 빼기'를 켜면 메모가 없는 기기 가운데 추정 이름이나 그 기록의 IP 메모가 ljh인 것도 뺌. 다른 이름으로 저장한 기기는 빼지 않음
+const ME=n=>/^ljh(?![a-z0-9])/i.test((n||'').trim());
+let NOME=false,NOGS=true;try{NOME=localStorage.getItem('ow_nome')==='1';NOGS=localStorage.getItem('ow_nogs')!=='0'}catch(e){}
+const isMe=r=>!r.did?ME(NAMES[r.ip]):dName(r.did)?ME(dName(r.did)):NOGS&&(ME(dGuess(r.did))||ME(NAMES[r.ip]));
+$('noMe').checked=NOME;$('noGs').checked=NOGS;$('noGs').disabled=!NOME;
 const fxOk=r=>!(NOME&&isMe(r))&&(!IPF||r.ip===IPF)&&(!DF||r.did===DF)&&Object.keys(FX).every(k=>!FX[k]||fv(r,k)===FX[k]);
 function fxFill(){document.querySelectorAll('.fx select').forEach(s=>{const k=s.dataset.f,cur=k==='did'?DF:FX[k],c={};
   ROWS.forEach(r=>{if(NOME&&isMe(r))return;const v=fv(r,k);if(v)c[v]=(c[v]||0)+1});if(cur&&!c[cur])c[cur]=0;const nm=v=>k==='did'?didName(v):v;
@@ -266,7 +269,7 @@ document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.cl
 document.querySelector('.quick').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;$('from').value=day(+b.dataset.d);$('to').value=day(0);load()});
 $('kind').addEventListener('change',()=>draw());
 document.querySelector('.fx').addEventListener('change',e=>{const k=e.target.dataset.f;if(!k)return;if(k==='did')DF=e.target.value;else FX[k]=e.target.value;draw()});
-$('noMe').onchange=e=>{NOME=e.target.checked;try{localStorage.setItem('ow_nome',NOME?'1':'0')}catch(x){}if(NOME&&DF&&isMe({did:DF}))DF='';draw()};
+$('noMe').onchange=$('noGs').onchange=()=>{NOME=$('noMe').checked;NOGS=$('noGs').checked;$('noGs').disabled=!NOME;try{localStorage.setItem('ow_nome',NOME?'1':'0');localStorage.setItem('ow_nogs',NOGS?'1':'0')}catch(x){}if(NOME&&DF&&isMe({did:DF}))DF='';draw()};
 $('fxClear').onclick=()=>{IPF=DF='';Object.keys(FX).forEach(k=>FX[k]='');draw()};
 $('q').addEventListener('input',()=>draw());$('btnGo').onclick=load;
 $('btnCsv').onclick=async()=>{
