@@ -227,6 +227,7 @@ header{padding:10px 14px 0;row-gap:4px}header .brand{flex:1 1 0;min-width:0;flex
 .nb summary{grid-template-columns:40px minmax(0,1fr) 84px}.nb .ti{display:flex;align-items:center;gap:8px}.nb details[open] .ti{color:var(--ink);font-weight:600}
 @media(max-width:640px){.nb summary{grid-template-columns:minmax(0,1fr) auto}.nb .ti{grid-column:1;grid-row:1}.nb .dt{grid-column:2;grid-row:1}.nav button{padding-left:2px;padding-right:2px}}
 .clsd{color:#b91c1c}
+label.ck:has(input:disabled){opacity:.5;cursor:default}#clNote button{margin-left:8px}
 </style></head><body>
 <div class="newpg" id="newPg" hidden>화면이 새로 바뀌었어요. 새로 고치면 비밀번호를 다시 넣어야 해요. <button type="button" id="newPgBtn">새로 고침</button></div>
 <button type="button" class="cbtn" id="btnAsk" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-4.5L16.5 4l3.5 3.5L8.5 19z"/><path d="M14 6.5l3.5 3.5"/></svg><span>의견<em> 보내기</em></span></button>
@@ -264,9 +265,10 @@ header{padding:10px 14px 0;row-gap:4px}header .brand{flex:1 1 0;min-width:0;flex
  <div class="row"><label class="t">지역</label><div id="regions" class="row" style="margin:0"></div></div>
  <div class="row"><label class="t">검색</label><input type="text" id="kw" placeholder="업체명·주소·인허가번호 (쉼표로 여러 개)" style="flex:1;min-width:220px"></div>
  <div class="row"><label class="t">업종</label><select id="ind"><option value="">전체 업종</option></select></div>
- <div class="row"><label class="t">변경일 <span class="q" title="정부에 대표자 변경이 등록된 날이에요. 달력에서 연두색 날은 자료가 있는 날이고, 오늘은 자료가 없어도 누를 수 있어요. 고른 날 이후 변경분이 나와요. 오늘 이후 날짜는 미리 등록된 변경 예정 건이에요.">?</span></label><input type="hidden" id="since"><div class="dp"><button type="button" id="dpBtn">-</button><div class="cal" id="cal"></div></div>
+ <div class="row"><label class="t"><span id="dtT">변경일</span> <span class="q" title="정부에 대표자 변경이 등록된 날이에요. 달력에서 연두색 날은 자료가 있는 날이고, 오늘은 자료가 없어도 누를 수 있어요. 고른 날 이후 변경분이 나와요. 오늘 이후 날짜는 미리 등록된 변경 예정 건이에요.">?</span></label><input type="hidden" id="since"><div class="dp"><button type="button" id="dpBtn">-</button><div class="cal" id="cal"></div></div>
   <label class="ck"><input type="checkbox" id="op" checked> 영업 중인 가게만</label>
-  <label class="ck"><input type="checkbox" id="fut"> 예정 건도 보기</label></div>
+  <label class="ck"><input type="checkbox" id="fut"> 예정 건도 보기</label>
+  <label class="ck"><input type="checkbox" id="cl"> 폐업한 가게 보기</label></div>
  <div class="row full-only"><label class="t">대표자 <span class="q" title="기존 대표자 이름은 이 사이트가 전에 확인해 둔 가게만 보여요. 처음엔 대부분 비어 있고 점점 채워져요.">?</span></label>
   <label class="ck"><input type="checkbox" id="showPrev"> 기존 대표자 함께 보기</label>
   <label class="ck"><input type="checkbox" id="onlyPrev"> 기존 대표자 확인된 가게만</label></div>
@@ -290,7 +292,11 @@ header{padding:10px 14px 0;row-gap:4px}header .brand{flex:1 1 0;min-width:0;flex
 </section>
 <!-- 업데이트 소식: 고칠 때마다 새 <details data-id="YYYYMMDD-번호">를 맨 위에 따로 추가(같은 날도 따로) -->
 <section class="faq news open" id="news"><h2><span>업데이트 소식 <span class="nnew" hidden>NEW</span></span><button type="button" id="newsClose">접기</button></h2>
-<div class="nl"><details data-id="20261222-22"><summary><span class="nd">12.22</span><span class="nt">보낸 의견을 고치거나 지울 수 있어요</span><span class="nnew" hidden>NEW</span></summary>
+<div class="nl"><details data-id="20261222-23"><summary><span class="nd">12.22</span><span class="nt">폐업한 가게도 따로 볼 수 있어요</span><span class="nnew" hidden>NEW</span></summary>
+<ul><li>조건의 <b>폐업한 가게 보기</b>를 켜면 폐업한 음식점 목록으로 바뀌어요. 폐업일과 폐업 종류(자진·행정처분·기타)가 나와요.</li>
+<li>지역·업종·검색·달력과 <b>엑셀 받기</b>도 그대로 쓸 수 있어요.</li></ul>
+<div class="ncaut"><b>⚠ 주의</b><ul><li>대표자가 바뀌지 않은 가게도 들어 있는 <b>별도 목록</b>이에요.</li><li>12월 16일쯤부터 등록된 폐업만 있고, 앞으로 최근 <b>60일치</b>까지 쌓여요.</li><li>대표자 이름은 이 사이트가 <b>전에 받아 둔 이름</b>이라 비어 있거나 다를 수 있어요.</li></ul></div></details>
+<details data-id="20261222-22"><summary><span class="nd">12.22</span><span class="nt">보낸 의견을 고치거나 지울 수 있어요</span><span class="nnew" hidden>NEW</span></summary>
 <ul><li>의견을 보낼 때 <b>비밀번호</b>를 꼭 정해요. 비공개가 아니어도 필요해요.</li>
 <li>의견 게시판에서 글을 열고 <b>수정</b>이나 <b>삭제</b>를 누른 뒤 비밀번호를 넣으면 돼요.</li></ul>
 <div class="ncaut"><b>⚠ 주의</b><ul><li>비밀번호를 잊으면 <b>수정·삭제를 할 수 없어요.</b> 비밀번호 없이 보낸 예전 의견도 마찬가지예요.</li><li><b>답변이 달린 뒤</b>에는 삭제만 돼요. 지운 의견은 되돌릴 수 없어요.</li></ul></div></details>
@@ -344,10 +350,11 @@ header{padding:10px 14px 0;row-gap:4px}header .brand{flex:1 1 0;min-width:0;flex
 </section>
 <section class="prog" id="prog" hidden><h3><b>⏳ 지금 진행 중 <em id="progN"></em></b><span>끝나면 이 칸은 저절로 사라져요</span><button type="button" id="progT">펼치기</button></h3><div id="progList"></div></section>
 <div class="updnote" id="updNote" hidden></div>
+<div class="updnote" id="clNote" hidden></div>
 <div class="pvnote" id="pvNote" hidden>기존 대표자는 자료를 받아 둔 때 기준이라 실제와 다를 수 있어요. 확실한 건 <b>변경 대표자</b>예요.</div>
 <div class="bar"><div>총 <strong id="tot">0</strong>건이 검색되었습니다</div><span class="bar-r"><label class="ps">한 번에 <select id="pgSize"><option value="10">10개</option><option value="50">50개</option><option value="100">100개</option><option value="0">전체</option></select> 보기</label><button type="button" id="btnCsv" class="csv">엑셀 받기</button></span></div>
 <div class="scroll"><table id="tbl"><thead><tr><th>번호</th><th>인허가번호</th><th>업체명</th><th>업종</th>
-<th class="pv">기존 대표자</th><th>변경 대표자</th><th>소재지</th><th>인허가기관</th><th>영업상태</th><th>변경일</th></tr></thead>
+<th class="pv">기존 대표자</th><th id="thO">변경 대표자</th><th>소재지</th><th>인허가기관</th><th>영업상태</th><th id="thD">변경일</th></tr></thead>
 <tbody id="tb"></tbody></table></div>
 <div class="pager" id="pager"></div>
 </section></div></main></div>
@@ -405,50 +412,68 @@ const changed=r=>!!(r.owner_prev&&r.owner_now&&okey(r.owner_prev)!==okey(r.owner
 const b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 
-async function decrypt(enc,pw){
+async function decrypt(enc,pw,gz){
   const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveKey']);
   const key=await crypto.subtle.deriveKey({name:'PBKDF2',salt:b64(enc.salt),iterations:enc.iter,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['decrypt']);
-  const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:b64(enc.iv)},key,b64(enc.ct));
+  let pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:b64(enc.iv)},key,b64(enc.ct));
+  if(gz)pt=await new Response(new Blob([pt]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
   return JSON.parse(new TextDecoder().decode(pt));
 }
 async function open_(pw){
   const enc=await fetch('data.enc.json?t='+Date.now(),{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error('데이터가 아직 없습니다.');return r.json()});
   DATA=await decrypt(enc,pw);PW=pw;IV=enc.iv;
 }
+// 폐업한 가게 보기: 켤 때만 따로 받음. 표·달력·업종·엑셀이 모두 이 목록으로 바뀜
+let CL=false,CROWS=[],CIV='',CSAVE='';
+const src=()=>CL?CROWS:DATA.rows;
+async function loadClosed(){
+  const enc=await fetch('closed.enc.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw new Error();return r.json()});
+  if(enc.iv===CIV)return;
+  CROWS=(await decrypt(enc,PW,true)).map(a=>({lcns_no:a[0],chng_dt:a[1],closed_dt:a[1],kind:a[2],bssh_nm:a[3],induty:a[4],addr:a[5],instt:a[6],owner_now:a[7],region:a[8]}));CIV=enc.iv}
+const lastDay=()=>{const t=today().replace(/-/g,'');let m='';src().forEach(r=>{const d=r.chng_dt||'';if(d<=t&&d>m)m=d});return m?fmt(m):today()};
+async function setClosed(v){
+  if(v){$('cl').disabled=true;try{await loadClosed()}catch(e){$('cl').checked=false;$('clNote').hidden=false;$('clNote').textContent='폐업한 가게 목록을 불러오지 못했어요. 잠시 뒤 다시 눌러 주세요.';return}finally{$('cl').disabled=false}}
+  if(v===CL)return;
+  if(v)CSAVE=$('since').value;CL=v;
+  ['op','showPrev','onlyPrev','upd'].forEach(id=>$(id).disabled=v);if(v)$('upd').value='';
+  $('dtT').textContent=$('thD').textContent=v?'폐업일':'변경일';$('thO').textContent=v?'대표자':'변경 대표자';
+  $('clNote').hidden=!v;$('clNote').innerHTML='지금은 <b>폐업한 가게</b>만 보여요. 대표자가 바뀌지 않은 가게도 들어 있어요.<button type="button" id="clOff">대표자 변경 목록으로</button>';
+  if(v)$('clOff').onclick=()=>{$('cl').checked=false;setClosed(false)};
+  fillMenus();setSince(v?lastDay():CSAVE)}
 // 갱신 시각·업종 메뉴를 지금 자료로 다시 채움(고른 값은 그대로)
 function fillMenus(){
   {const v=$('upd').value,c={};DATA.rows.forEach(r=>{const k=(r.detected_at||'').slice(0,16);if(k)c[k]=(c[k]||0)+1});
    $('upd').innerHTML='<option value="">'+esc(DATA.updated)+' (전체 보기)</option>'+Object.keys(c).filter(k=>k>=LIST_FROM).sort().reverse().slice(0,100).map(k=>'<option value="'+esc(k)+'">'+esc(k)+' 새로 들어온 '+(c[k]||0).toLocaleString()+'건</option>').join('');
    $('upd').value=v;if($('upd').selectedIndex<0)$('upd').value=''}
-  {const v=$('ind').value,c={};DATA.rows.forEach(r=>{if(r.induty)c[r.induty]=(c[r.induty]||0)+1});$('ind').innerHTML='<option value="">전체 업종</option>'+Object.keys(c).sort((x,y)=>c[y]-c[x]).map(k=>'<option value="'+esc(k)+'">'+esc(k)+' ('+c[k].toLocaleString()+')</option>').join('');$('ind').value=c[v]?v:''}
+  {const v=$('ind').value,c={};src().forEach(r=>{if(r.induty)c[r.induty]=(c[r.induty]||0)+1});$('ind').innerHTML='<option value="">전체 업종</option>'+Object.keys(c).sort((x,y)=>c[y]-c[x]).map(k=>'<option value="'+esc(k)+'">'+esc(k)+' ('+c[k].toLocaleString()+')</option>').join('');$('ind').value=c[v]?v:''}
 }
 // 다른 앱에 있다가 돌아왔을 때: 새 화면이면 새로 고침, 아니면 새 자료만 받아 바꿈(그대로면 아무것도 안 함)
 async function comeBack(){
   if(await newPage()||!PW)return;
   try{const enc=await fetch('data.enc.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null);if(!enc||enc.iv===IV)return;
-    DATA=await decrypt(enc,PW);IV=enc.iv;fillMenus();draw(true)}catch(e){}
+    DATA=await decrypt(enc,PW);IV=enc.iv;if(CL)await loadClosed().catch(()=>{});fillMenus();draw(true)}catch(e){}
 }
 async function refresh(){
   if(!PW)return location.reload();
   const h=document.querySelector('header');h.classList.add('busy');
   if(await newPage())return;
-  try{await open_(PW);fillMenus();draw()}catch(e){location.reload()}
+  try{await open_(PW);if(CL)await loadClosed().catch(()=>{});fillMenus();draw()}catch(e){location.reload()}
   setTimeout(()=>h.classList.remove('busy'),300);
 }
 function filtered(){
   const kws=$('kw').value.split(',').map(s=>s.trim()).filter(Boolean);
   const inds=$('ind').value.split(',').map(s=>s.trim()).filter(Boolean);
   const since=$('since').value.replace(/-/g,'');
-  return DATA.rows.filter(r=>{
+  return src().filter(r=>{
     if(on.size&&!on.has(r.region))return false;
     if(inds.length&&!inds.includes(r.induty||''))return false;
     const hay=[r.bssh_nm,r.addr,r.lcns_no,r.name_before].join(' ');
     if(kws.length&&!kws.some(s=>hay.includes(s)))return false;
-    if($('op').checked&&r.status&&r.status!=='정상')return false;
+    if(!CL&&$('op').checked&&r.status&&r.status!=='정상')return false;
     if(!$('fut').checked&&(r.chng_dt||'')>today().replace(/-/g,''))return false;
     const up=$('upd').value;if(up&&(r.detected_at||'').slice(0,16)!==up)return false;
     if(!up&&since&&(r.chng_dt||'')<since&&!((r.source||'').includes('명부')&&(r.detected_at||'').slice(0,10).replace(/-/g,'')>=since))return false;
-    if(MODE==='full'&&$('onlyPrev').checked&&!changed(r))return false;
+    if(!CL&&MODE==='full'&&$('onlyPrev').checked&&!changed(r))return false;
     return true});
 }
 let PG=0;
@@ -460,24 +485,24 @@ function draw(keep){
     $('updAll').onclick=()=>{$('upd').value='';draw()}}}
   $('sCount').textContent=rows.length.toLocaleString();$('tot').textContent=rows.length.toLocaleString();
   $('sCyc').textContent='30분마다 자동';
-  {const ds=DATA.rows.map(r=>r.chng_dt).filter(Boolean).sort();
+  {const ds=src().map(r=>r.chng_dt).filter(Boolean).sort();
    const t0=today().replace(/-/g,''),past=ds.filter(d=>d<=t0),fut=ds.filter(d=>d>t0);
-   $('info').innerHTML='자료 범위: <b>'+(past.length?fmt(past[0])+' ~ '+fmt(past[past.length-1]):'-')+'</b> 변경분'+(fut.length?' (+ 미리 등록된 <b>예정 '+fut.length.toLocaleString()+'건</b>)':'')}
-  $('tbl').classList.toggle('hidepv',!$('showPrev').checked);
+   $('info').innerHTML='자료 범위: <b>'+(past.length?fmt(past[0])+' ~ '+fmt(past[past.length-1]):'-')+'</b> '+(CL?'폐업':'변경분')+(fut.length?' (+ 미리 등록된 <b>예정 '+fut.length.toLocaleString()+'건</b>)':'')}
+  $('tbl').classList.toggle('hidepv',CL||!$('showPrev').checked);
   {const pg=DATA.progress||[];$('prog').hidden=!pg.length;$('progN').textContent=pg.length+'건';
    $('progList').innerHTML=pg.map(p=>'<div class="pi"><div class="pt"><span>'+esc(p.t)+'</span>'+(p.eta?'<span class="pe">'+esc(p.eta)+'쯤 끝</span>':'')+'</div><div class="pd">'+esc(p.d)+'</div>'+(p.pct!=null?'<div class="pb"><i style="width:'+(+p.pct||0)+'%"></i></div>':'')+'</div>').join('')}
-  $('pvNote').hidden=!(MODE!=='simple'&&($('showPrev').checked||$('onlyPrev').checked));
+  $('pvNote').hidden=!(!CL&&MODE!=='simple'&&($('showPrev').checked||$('onlyPrev').checked));
   const n=rows.length;
   const size=+$('pgSize').value,pages=size?Math.max(1,Math.ceil(n/size)):1;if(PG>=pages)PG=pages-1;const off=size?PG*size:0;
   $('tb').innerHTML=(size?rows.slice(off,off+size):rows).map((e,j)=>{const i=off+j;
     const fut=(e.chng_dt||'')>today().replace(/-/g,'');
-    const cur=(e.owner_now?esc(oshow(e.owner_now))+(fut?'<div class="muted">예정일 지나면 다시 확인</div>':''):'<span class="muted">'+(e.check_tries>=5?'사이트에 없음':'확인 중')+'</span>')+(e.gone?'<div class="muted">정부 목록에서 빠짐(취소 의심)</div>':'')+(e.rck?'<div><button type="button" class="rck" aria-expanded="false">다시 확인 중</button></div>':'');
+    const cur=CL?esc(oshow(e.owner_now))||'<span class="muted">-</span>':(e.owner_now?esc(oshow(e.owner_now))+(fut?'<div class="muted">예정일 지나면 다시 확인</div>':''):'<span class="muted">'+(e.check_tries>=5?'사이트에 없음':'확인 중')+'</span>')+(e.gone?'<div class="muted">정부 목록에서 빠짐(취소 의심)</div>':'')+(e.rck?'<div><button type="button" class="rck" aria-expanded="false">다시 확인 중</button></div>':'');
     const old=e.owner_prev&&okey(e.owner_prev)!==okey(e.owner_now)?esc(oshow(e.owner_prev)):e.same?esc(oshow(e.owner_prev))+'<div class="muted">변경 대표자와 가린 이름이 같아요</div>':'<span class="muted">-</span>';
     const nm=esc(e.bssh_nm)+(e.name_before?'<div class="muted">(종전 상호 '+esc(e.name_before)+')</div>':'');
     return `<tr><td>${n-i}</td><td>${esc(e.lcns_no)}</td><td class="nm">${nm}</td><td>${esc(e.induty)}</td>
     <td class="pv old">${old}</td><td class="cur">${cur}</td><td class="addr">${esc(e.addr)}</td><td>${esc(e.instt)||'-'}</td>
-    <td>${e.closed_dt?'<b class="clsd">폐업</b><div class="muted nw">'+fmt(e.closed_dt)+'</div>':esc(e.status)||'-'}</td><td class="nw">${fmt(e.chng_dt)}${(e.chng_dt||'')>today().replace(/-/g,'')?'<span class="yet">예정</span>':''}</td></tr>`}).join('')||
-    '<tr><td colspan="10" class="muted nod"><span>'+(!$('upd').value&&$('since').value===today()&&!DATA.rows.some(r=>r.chng_dt===today().replace(/-/g,''))?'오늘 변경된 자료는 아직 정부에서 들어오지 않았어요. 들어오면 다음 갱신 때 나와요.':'조건에 맞는 대표자 변경이 없습니다.')+'</span></td></tr>';
+    <td>${e.closed_dt?CL?'<b class="clsd nw">'+esc(e.kind||'폐업')+'</b>':'<b class="clsd">폐업</b><div class="muted nw">'+fmt(e.closed_dt)+'</div>':esc(e.status)||'-'}</td><td class="nw">${fmt(e.chng_dt)}${(e.chng_dt||'')>today().replace(/-/g,'')?'<span class="yet">예정</span>':''}</td></tr>`}).join('')||
+    '<tr><td colspan="10" class="muted nod"><span>'+(CL?'조건에 맞는 폐업한 가게가 없습니다.':!$('upd').value&&$('since').value===today()&&!DATA.rows.some(r=>r.chng_dt===today().replace(/-/g,''))?'오늘 변경된 자료는 아직 정부에서 들어오지 않았어요. 들어오면 다음 갱신 때 나와요.':'조건에 맞는 대표자 변경이 없습니다.')+'</span></td></tr>';
   {let h='';if(pages>1){const btn=(p,t,dis,on)=>'<button type="button" data-p="'+p+'"'+(dis?' disabled':'')+(on?' class="on"':'')+'>'+t+'</button>';
     h+=btn(PG-1,'‹ 이전',PG===0);let a=Math.max(0,PG-4),z=Math.min(pages,a+9);a=Math.max(0,z-9);
     if(a>0)h+=btn(0,'1')+(a>1?'<span class="muted">…</span>':'');for(let p=a;p<z;p++)h+=btn(p,p+1,false,p===PG);
@@ -491,7 +516,7 @@ function setSince(v){$('since').value=v;$('dpBtn').textContent=v?v.replace(/-/g,
 function initCal(){
   const v=$('since').value||today();CM=[+v.slice(0,4),+v.slice(5,7)-1];
   $('dpBtn').textContent=$('since').value?$('since').value.replace(/-/g,'.')+'. 이후':'전체 기간';
-  const render=()=>{const has={};DATA.rows.forEach(r=>{if(r.chng_dt)has[r.chng_dt]=(has[r.chng_dt]||0)+1});const [y,m]=CM;const first=new Date(y,m,1).getDay(),n=new Date(y,m+1,0).getDate();const t=today().replace(/-/g,'');const sel=$('since').value.replace(/-/g,'');
+  const render=()=>{const has={};src().forEach(r=>{if(r.chng_dt)has[r.chng_dt]=(has[r.chng_dt]||0)+1});const [y,m]=CM;const first=new Date(y,m,1).getDay(),n=new Date(y,m+1,0).getDate();const t=today().replace(/-/g,'');const sel=$('since').value.replace(/-/g,'');
     let h='<div class="hd"><button type="button" data-n="-1">‹</button>'+y+'년 '+(m+1)+'월<button type="button" data-n="1">›</button></div><div class="g">'+'일월화수목금토'.split('').map(d=>'<span>'+d+'</span>').join('');
     for(let i=0;i<first;i++)h+='<span></span>';
     for(let d=1;d<=n;d++){const k=y+String(m+1).padStart(2,'0')+String(d).padStart(2,'0');const c=has[k];
@@ -576,16 +601,17 @@ foldT('faq','faqClose');foldT('prog','progT');
   hid=j.hidden;try{localStorage.setItem('ow_news_hid',JSON.stringify(hid))}catch(e){}build()}).catch(()=>{})}
 $('pgSize').addEventListener('change',()=>draw());$('pager').addEventListener('click',e=>{const b=e.target.closest('button[data-p]');if(!b||b.disabled)return;PG=+b.dataset.p;draw(true);document.querySelector('.bar').scrollIntoView({behavior:'smooth'})});
 $('btnOut').onclick=()=>{LOG('logout','나가기');LOG.flush&&LOG.flush();try{localStorage.removeItem('ow_pw')}catch(e){};location.reload()};
+$('cl').addEventListener('change',()=>setClosed($('cl').checked));
 $('btnCsv').onclick=()=>{
   // 화면 표와 똑같은 칸·글자로 내보냄
-  const pv=MODE!=='simple'&&$('showPrev').checked,t0=today().replace(/-/g,'');
-  const head=['번호','인허가번호','업체명','업종'].concat(pv?['기존 대표자']:[],['변경 대표자','소재지','인허가기관','영업상태','변경일']);
+  const pv=!CL&&MODE!=='simple'&&$('showPrev').checked,t0=today().replace(/-/g,'');
+  const head=['번호','인허가번호','업체명','업종'].concat(pv?['기존 대표자']:[],[CL?'대표자':'변경 대표자','소재지','인허가기관','영업상태',CL?'폐업일':'변경일']);
   const rows=filtered(),n=rows.length;LOG('excel',n.toLocaleString()+'건 받음 · '+condText());
   const body=rows.map((e,i)=>{const fut=(e.chng_dt||'')>t0;
-    const cur=(e.owner_now?oshow(e.owner_now)+(fut?' (예정일 지나면 다시 확인)':''):(e.check_tries>=5?'사이트에 없음':'확인 중'))+(e.gone?' (정부 목록에서 빠짐, 취소 의심)':'')+(e.rck?' (다시 확인 중)':'');
+    const cur=CL?oshow(e.owner_now)||'-':(e.owner_now?oshow(e.owner_now)+(fut?' (예정일 지나면 다시 확인)':''):(e.check_tries>=5?'사이트에 없음':'확인 중'))+(e.gone?' (정부 목록에서 빠짐, 취소 의심)':'')+(e.rck?' (다시 확인 중)':'');
     const old=e.owner_prev&&okey(e.owner_prev)!==okey(e.owner_now)?oshow(e.owner_prev):e.same?oshow(e.owner_prev)+' (변경 대표자와 가린 이름이 같아요)':'-';
     const nm=(e.bssh_nm||'')+(e.name_before?' (종전 상호 '+e.name_before+')':'');
-    return [n-i,e.lcns_no?'="'+e.lcns_no+'"':'',nm,e.induty].concat(pv?[old]:[],[cur,e.addr,e.instt||'-',e.closed_dt?'폐업 '+fmt(e.closed_dt):e.status||'-',fmt(e.chng_dt)+(fut?' 예정':'')])});
+    return [n-i,e.lcns_no?'="'+e.lcns_no+'"':'',nm,e.induty].concat(pv?[old]:[],[cur,e.addr,e.instt||'-',CL?e.kind||'폐업':e.closed_dt?'폐업 '+fmt(e.closed_dt):e.status||'-',fmt(e.chng_dt)+(fut?' 예정':'')])});
   const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
   const csv='\ufeff'+[head].concat(body).map(r=>r.map(q).join(',')).join('\r\n');
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='대표자변경_'+today().replace(/-/g,'')+'.csv';a.click();
@@ -707,8 +733,8 @@ $('af').addEventListener('submit',async ev=>{ev.preventDefault();if(rqBusy)retur
 $('aGo').onclick=()=>{showAsk(false);RQF='전체';showBoard(true)};$('aMore').onclick=()=>showAsk(true);
 // 지금 조건을 글로 (기록용)
 function condText(){const r=on.size?[...on].join(','):'전국';const k=$('kw').value.trim();
-  return ['지역 '+r,k?'검색 "'+k+'"':'',$('ind').value?'업종 '+$('ind').value:'',$('upd').value?'갱신 '+$('upd').value:($('since').value?'변경일 '+$('since').value+' 이후':'전체 기간'),
-   $('op').checked?'영업 중만':'',$('fut').checked?'예정 포함':''].filter(Boolean).join(' / ')}
+  return [CL?'폐업한 가게':'','지역 '+r,k?'검색 "'+k+'"':'',$('ind').value?'업종 '+$('ind').value:'',$('upd').value?'갱신 '+$('upd').value:($('since').value?(CL?'폐업일 ':'변경일 ')+$('since').value+' 이후':'전체 기간'),
+   !CL&&$('op').checked?'영업 중만':'',$('fut').checked?'예정 포함':''].filter(Boolean).join(' / ')}
 // 누른 버튼·메뉴 모두 기록
 {const txt=el=>(el.textContent||'').replace(/\s+/g,' ').trim().slice(0,60);
  document.addEventListener('click',e=>{const el=e.target.closest('button,.chip,summary');if(!el||el.disabled)return;

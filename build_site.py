@@ -6,6 +6,7 @@ GitHub Actions용: 조회 → 명부 → 결과를 비밀번호로 암호화해 
 """
 import base64
 import datetime as dt
+import gzip
 import json
 import os
 import sys
@@ -18,12 +19,14 @@ from cryptography.hazmat.primitives.kdf.pbkdf2 import PBKDF2HMAC  # noqa: E402
 
 ITER = 200000
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "site", "data.enc.json")
+OUT_CLOSED = os.path.join(os.path.dirname(OUT), "closed.enc.json")  # 폐업한 가게(화면에서 켤 때만 받음)
 
 
-def encrypt(obj, password):
+def encrypt(obj, password, gz=False):
     salt, iv = os.urandom(16), os.urandom(12)
     key = PBKDF2HMAC(algorithm=hashes.SHA256(), length=32, salt=salt, iterations=ITER).derive(password.encode("utf-8"))
-    ct = AESGCM(key).encrypt(iv, json.dumps(obj, ensure_ascii=False).encode("utf-8"), None)
+    raw = json.dumps(obj, ensure_ascii=False).encode("utf-8")
+    ct = AESGCM(key).encrypt(iv, gzip.compress(raw) if gz else raw, None)
     b = lambda x: base64.b64encode(x).decode()
     return {"v": 1, "iter": ITER, "salt": b(salt), "iv": b(iv), "ct": b(ct)}
 
@@ -232,6 +235,10 @@ def main():
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     with open(OUT, "w", encoding="utf-8") as f:
         json.dump(encrypt(payload, password), f)
+    closed = ow.closed_rows()
+    with open(OUT_CLOSED, "w", encoding="utf-8") as f:
+        json.dump(encrypt(closed, password, gz=True), f)
+    print("폐업한 가게 목록: %d곳 (%.0f KB)" % (len(closed), os.path.getsize(OUT_CLOSED) / 1024))
     # 이번 갱신에서 새로 들어온 건수 → 알림 단계(notify.py)로 넘김
     last = ow.STATE.get("last_poll") or ""
     fresh = [r for r in rows if last and r.get("is_new") and (r.get("detected_at") or "") == last]
