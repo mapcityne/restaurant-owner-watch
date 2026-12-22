@@ -228,6 +228,7 @@ header{padding:10px 14px 0;row-gap:4px}header .brand{flex:1 1 0;min-width:0;flex
 .nb summary{grid-template-columns:40px minmax(0,1fr) 84px}.nb .ti{display:flex;align-items:center;gap:8px}.nb details[open] .ti{color:var(--ink);font-weight:600}
 @media(max-width:640px){.nb summary{grid-template-columns:minmax(0,1fr) auto}.nb .ti{grid-column:1;grid-row:1}.nb .dt{grid-column:2;grid-row:1}.nav button{padding-left:2px;padding-right:2px}}
 .clsd{color:#b91c1c}
+th.cl,td.cl{display:none}body.closed :is(th,td).cl{display:table-cell}
 .clhd{display:none;margin-bottom:14px}.clhd h2{margin:0 0 4px;font-size:20px}.clhd p{margin:0;color:var(--sub);font-size:14px}
 body.closed .clhd{display:block}body.closed :is(#faq,#news,#prog,.stat.sm,.full-only,label.ck:has(#op),label.t:has(#dtT) .q){display:none}
 </style></head><body>
@@ -298,14 +299,14 @@ body.closed .clhd{display:block}body.closed :is(#faq,#news,#prog,.stat.sm,.full-
 <div class="nl"><details data-id="20261222-28"><summary><span class="nd">12.22</span><span class="nt">엑셀에 '변경 이력' 칸이 생겼어요</span><span class="nnew" hidden>NEW</span></summary>
 <ul><li>두 번 이상 바뀐 가게는 엑셀 맨 끝 <b>변경 이력</b> 칸에 날짜와 이름이 적혀요.</li></ul>
 <div class="ncaut"><b>⚠ 주의</b><ul><li>짧은 사이에 두 번 바뀐 가게는 <b>같은 이름</b>이 두 번 나올 수 있어요.</li></ul></div></details>
+<details data-id="20261222-27"><summary><span class="nd">12.22</span><span class="nt">폐업한 가게는 빠지고, 따로 볼 수 있어요</span><span class="nnew" hidden>NEW</span></summary>
+<ul><li>대표자가 바뀐 뒤 폐업한 가게는 <b>대표자 변경</b> 목록에서 빠져요.</li>
+<li>폐업한 음식점은 위쪽 <b>폐업 가게</b> 메뉴에서 따로 볼 수 있어요. <b>허가일자</b>와 폐업일, 폐업 종류가 나오고 <b>엑셀 받기</b>도 돼요.</li></ul>
+<div class="ncaut"><b>⚠ 주의</b><ul><li>구청에 <b>폐업으로 등록된</b> 가게만 알 수 있고, <b>하루쯤 늦을</b> 수 있어요. 잠시 쉬는 가게는 남아 있을 수 있어요.</li><li><b>폐업 가게</b> 메뉴에는 대표자가 바뀌지 않은 가게도 있어요. 대표자 이름은 전에 받아 둔 거라 비어 있거나 다를 수 있어요.</li></ul></div></details>
 <details data-id="20261222-26"><summary><span class="nd">12.22</span><span class="nt">한 가게는 한 줄로, 업종 숫자는 조건에 맞게 나와요</span><span class="nnew" hidden>NEW</span></summary>
 <ul><li>대표자 변경이 두 번 등록돼 <b>두 줄로 나오던 가게</b>를 한 줄로 합쳤어요. 변경일 아래 <b>변경 2회</b>를 누르면 이력이 보이고, 엑셀에도 적혀요.</li>
 <li>업종 옆 <b>숫자</b>가 지역·검색·변경일처럼 고른 조건에 맞춰 바뀌어요.</li></ul>
 <div class="ncaut"><b>⚠ 주의</b><ul><li>두 줄이던 가게가 합쳐져 <b>총 건수가 조금 줄</b> 수 있어요. 빠진 가게는 없어요.</li><li>짧은 사이에 두 번 바뀐 가게는 이력에 <b>같은 이름</b>이 두 번 나올 수 있어요.</li></ul></div></details>
-<details data-id="20261222-25"><summary><span class="nd">12.22</span><span class="nt">폐업한 가게는 빠지고, 따로 볼 수 있어요</span><span class="nnew" hidden>NEW</span></summary>
-<ul><li>대표자가 바뀐 뒤 폐업한 가게는 <b>대표자 변경</b> 목록에서 빠져요.</li>
-<li>폐업한 음식점은 위쪽 <b>폐업 가게</b> 메뉴에서 따로 볼 수 있어요. 폐업일과 폐업 종류가 나오고 <b>엑셀 받기</b>도 돼요.</li></ul>
-<div class="ncaut"><b>⚠ 주의</b><ul><li>구청에 <b>폐업으로 등록된</b> 가게만 알 수 있고, <b>하루쯤 늦을</b> 수 있어요. 잠시 쉬는 가게는 남아 있을 수 있어요.</li><li><b>폐업 가게</b> 메뉴에는 대표자가 바뀌지 않은 가게도 있어요. 대표자 이름은 전에 받아 둔 거라 비어 있거나 다를 수 있어요.</li></ul></div></details>
 <details data-id="20261222-22"><summary><span class="nd">12.22</span><span class="nt">보낸 의견을 고치거나 지울 수 있어요</span><span class="nnew" hidden>NEW</span></summary>
 <ul><li>의견을 보낼 때 <b>비밀번호</b>를 꼭 정해요. 비공개가 아니어도 필요해요.</li>
 <li>의견 게시판에서 글을 열고 <b>수정</b>이나 <b>삭제</b>를 누른 뒤 비밀번호를 넣으면 돼요.</li></ul>
@@ -359,7 +360,7 @@ body.closed .clhd{display:block}body.closed :is(#faq,#news,#prog,.stat.sm,.full-
 <div class="pvnote" id="pvNote" hidden>기존 대표자는 자료를 받아 둔 때 기준이라 실제와 다를 수 있어요. 확실한 건 <b>변경 대표자</b>예요.</div>
 <div class="bar"><div>총 <strong id="tot">0</strong>건이 검색되었습니다</div><span class="bar-r"><label class="ps">한 번에 <select id="pgSize"><option value="10">10개</option><option value="50">50개</option><option value="100">100개</option><option value="0">전체</option></select> 보기</label><button type="button" id="btnCsv" class="csv">엑셀 받기</button></span></div>
 <div class="scroll"><table id="tbl"><thead><tr><th>번호</th><th>인허가번호</th><th>업체명</th><th>업종</th>
-<th class="pv">기존 대표자</th><th id="thO">변경 대표자</th><th>소재지</th><th>인허가기관</th><th>영업상태</th><th id="thD">변경일</th></tr></thead>
+<th class="pv">기존 대표자</th><th id="thO">변경 대표자</th><th>소재지</th><th>인허가기관</th><th class="cl">허가일자</th><th>영업상태</th><th id="thD">변경일</th></tr></thead>
 <tbody id="tb"></tbody></table></div>
 <div class="pager" id="pager"></div>
 </section></div></main></div>
@@ -434,7 +435,7 @@ const src=()=>CL?CROWS:DATA.rows;
 async function loadClosed(){
   const enc=await fetch('closed.enc.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw new Error();return r.json()});
   if(enc.iv===CIV)return;
-  CROWS=(await decrypt(enc,PW,true)).map(a=>({lcns_no:a[0],chng_dt:a[1],closed_dt:a[1],kind:a[2],bssh_nm:a[3],induty:a[4],addr:a[5],instt:a[6],owner_now:a[7],region:a[8]}));CIV=enc.iv}
+  CROWS=(await decrypt(enc,PW,true)).map(a=>({lcns_no:a[0],chng_dt:a[1],closed_dt:a[1],kind:a[2],bssh_nm:a[3],induty:a[4],addr:a[5],instt:a[6],owner_now:a[7],region:a[8],prms:a[9]}));CIV=enc.iv}
 const lastDay=()=>{const t=today().replace(/-/g,'');let m='';src().forEach(r=>{const d=r.chng_dt||'';if(d<=t&&d>m)m=d});return m?fmt(m):today()};
 let WANT=false;
 async function setClosed(v){
@@ -533,7 +534,7 @@ function draw(keep){
     const old=e.owner_prev&&okey(e.owner_prev)!==okey(e.owner_now)?esc(oshow(e.owner_prev)):e.same?esc(oshow(e.owner_prev))+'<div class="muted">변경 대표자와 가린 이름이 같아요</div>':'<span class="muted">-</span>';
     const nm=esc(e.bssh_nm)+(e.name_before?'<div class="muted">(종전 상호 '+esc(e.name_before)+')</div>':'');
     return `<tr><td>${n-i}</td><td>${esc(e.lcns_no)}</td><td class="nm">${nm}</td><td>${esc(e.induty)}</td>
-    <td class="pv old">${old}</td><td class="cur">${cur}</td><td class="addr">${esc(e.addr)}</td><td>${esc(e.instt)||'-'}</td>
+    <td class="pv old">${old}</td><td class="cur">${cur}</td><td class="addr">${esc(e.addr)}</td><td>${esc(e.instt)||'-'}</td><td class="cl nw">${fmt(e.prms)||'-'}</td>
     <td>${e.closed_dt?CL?'<b class="clsd nw">'+esc(e.kind||'폐업')+'</b>':'<b class="clsd">폐업</b><div class="muted nw">'+fmt(e.closed_dt)+'</div>':esc(e.status)||'-'}</td><td class="nw">${fmt(e.chng_dt)}${(e.chng_dt||'')>today().replace(/-/g,'')?'<span class="yet">예정</span>':''}${(h=>h?'<div><button type="button" class="rck hst" aria-expanded="false" data-l="'+esc(e.lcns_no)+'">변경 '+h.length+'회</button></div>':'')(hist(e))}</td></tr>`}).join('')||
     '<tr><td colspan="10" class="muted nod"><span>'+(CL?'조건에 맞는 폐업한 가게가 없습니다.':!$('upd').value&&$('since').value===today()&&!DATA.rows.some(r=>r.chng_dt===today().replace(/-/g,''))?'오늘 변경된 자료는 아직 정부에서 들어오지 않았어요. 들어오면 다음 갱신 때 나와요.':'조건에 맞는 대표자 변경이 없습니다.')+'</span></td></tr>';
   {let h='';if(pages>1){const btn=(p,t,dis,on)=>'<button type="button" data-p="'+p+'"'+(dis?' disabled':'')+(on?' class="on"':'')+'>'+t+'</button>';
@@ -639,13 +640,13 @@ $('btnOut').onclick=()=>{LOG('logout','나가기');LOG.flush&&LOG.flush();try{lo
 $('btnCsv').onclick=()=>{
   // 화면 표와 똑같은 칸·글자로 내보냄. 두 번 이상 바뀐 가게의 이력만 맨 끝 칸에 따로(변경일로 정렬되게)
   const pv=!CL&&MODE!=='simple'&&$('showPrev').checked,t0=today().replace(/-/g,'');
-  const head=['번호','인허가번호','업체명','업종'].concat(pv?['기존 대표자']:[],[CL?'대표자':'변경 대표자','소재지','인허가기관','영업상태',CL?'폐업일':'변경일'],CL?[]:['변경 이력']);
+  const head=['번호','인허가번호','업체명','업종'].concat(pv?['기존 대표자']:[],[CL?'대표자':'변경 대표자','소재지','인허가기관'],CL?['허가일자']:[],['영업상태',CL?'폐업일':'변경일'],CL?[]:['변경 이력']);
   const rows=filtered(),n=rows.length;LOG('excel',n.toLocaleString()+'건 받음 · '+condText());
   const body=rows.map((e,i)=>{const fut=(e.chng_dt||'')>t0;
     const cur=CL?oshow(e.owner_now)||'-':(e.owner_now?oshow(e.owner_now)+(fut?' (예정일 지나면 다시 확인)':''):(e.check_tries>=5?'사이트에 없음':'확인 중'))+(e.gone?' (정부 목록에서 빠짐, 취소 의심)':'')+(e.rck?' (다시 확인 중)':'');
     const old=e.owner_prev&&okey(e.owner_prev)!==okey(e.owner_now)?oshow(e.owner_prev):e.same?oshow(e.owner_prev)+' (변경 대표자와 가린 이름이 같아요)':'-';
     const nm=(e.bssh_nm||'')+(e.name_before?' (종전 상호 '+e.name_before+')':'');
-    return [n-i,e.lcns_no?'="'+e.lcns_no+'"':'',nm,e.induty].concat(pv?[old]:[],[cur,e.addr,e.instt||'-',CL?e.kind||'폐업':e.closed_dt?'폐업 '+fmt(e.closed_dt):e.status||'-',fmt(e.chng_dt)+(fut?' 예정':'')].concat(CL?[]:[(h=>h?'변경 '+h.length+'회: '+h.map(r=>fmt(r.chng_dt)+' '+hname(r)).join(', '):'')(hist(e))]))});
+    return [n-i,e.lcns_no?'="'+e.lcns_no+'"':'',nm,e.induty].concat(pv?[old]:[],[cur,e.addr,e.instt||'-'].concat(CL?[fmt(e.prms)||'-']:[],[CL?e.kind||'폐업':e.closed_dt?'폐업 '+fmt(e.closed_dt):e.status||'-',fmt(e.chng_dt)+(fut?' 예정':'')],CL?[]:[(h=>h?'변경 '+h.length+'회: '+h.map(r=>fmt(r.chng_dt)+' '+hname(r)).join(', '):'')(hist(e))]))});
   const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
   const csv='\ufeff'+[head].concat(body).map(r=>r.map(q).join(',')).join('\r\n');
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='대표자변경_'+today().replace(/-/g,'')+'.csv';a.click();

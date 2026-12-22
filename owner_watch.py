@@ -187,10 +187,12 @@ def db():
         con.execute("UPDATE events SET recheck_n=1 WHERE rechecked_at IS NOT NULL")
     if "missing_n" not in cols:  # 정부 변경 목록에서 연속으로 안 보인 횟수(취소·정정 의심)
         con.execute("ALTER TABLE events ADD COLUMN missing_n INTEGER DEFAULT 0")
-    if "bssh_nm" not in [r[1] for r in con.execute("PRAGMA table_info(closures)")]:  # 폐업한 가게도 따로 보여 주기
-        for c in ("bssh_nm", "induty", "addr", "instt"):
+    have = [r[1] for r in con.execute("PRAGMA table_info(closures)")]
+    more = [c for c in ("bssh_nm", "induty", "addr", "instt", "prms_dt") if c not in have]  # 폐업 가게 메뉴에 보여 줄 칸
+    if more:
+        for c in more:
             con.execute("ALTER TABLE closures ADD COLUMN %s TEXT" % c)
-        con.execute("DELETE FROM meta WHERE k='closed_at'")  # 가게 이름·주소를 채우려고 바로 다시 받음
+        con.execute("DELETE FROM meta WHERE k='closed_at'")  # 새 칸을 채우려고 바로 다시 받음
         con.commit()
     return con
 
@@ -378,10 +380,10 @@ def closures_once(cfg):
                 if code != "INFO-000":
                     raise RuntimeError("API 답 %s" % (code or "없음"))
                 part = data.get("row") or []
-                con.executemany("INSERT OR REPLACE INTO closures(lcns_no,closed_dt,kind,seen_at,bssh_nm,induty,addr,instt) "
-                                "VALUES(?,?,?,?,?,?,?,?)", [
+                con.executemany("INSERT OR REPLACE INTO closures(lcns_no,closed_dt,kind,seen_at,bssh_nm,induty,addr,instt,prms_dt) "
+                                "VALUES(?,?,?,?,?,?,?,?,?)", [
                     (r["LCNS_NO"], r["CLSBIZ_DT"], r.get("CLSBIZ_DVS_CD_NM") or "", now.strftime(fmt),
-                     r.get("BSSH_NM") or "", r.get("INDUTY_NM") or "", r.get("LOCP_ADDR") or "", r.get("INSTT_NM") or "")
+                     r.get("BSSH_NM") or "", r.get("INDUTY_NM") or "", r.get("LOCP_ADDR") or "", r.get("INSTT_NM") or "", r.get("PRMS_DT") or "")
                     for r in part if r.get("LCNS_NO") and re.fullmatch(r"\d{8}", r.get("CLSBIZ_DT") or "")])
                 got += len(part)
                 if len(part) < 1000:
@@ -414,13 +416,13 @@ def closed_rows():
     폐업 자료엔 대표자 이름이 비어 있어, 전국 명부로 받아 둔 이름이 있으면 붙인다."""
     con = db()
     rows = con.execute(
-        "SELECT c.lcns_no, c.closed_dt, c.kind, c.bssh_nm, c.induty, c.addr, c.instt, o.owner FROM closures c "
+        "SELECT c.lcns_no, c.closed_dt, c.kind, c.bssh_nm, c.induty, c.addr, c.instt, c.prms_dt, o.owner FROM closures c "
         "LEFT JOIN owners o ON o.lcns_no=c.lcns_no WHERE c.closed_dt>=? AND COALESCE(c.bssh_nm,'')<>'' "
         "ORDER BY c.closed_dt DESC, c.lcns_no",
         ((dt.date.today() - dt.timedelta(days=CLOSED_SHOW_DAYS)).strftime("%Y%m%d"),)).fetchall()
     con.close()
     return [[r["lcns_no"], r["closed_dt"], r["kind"], r["bssh_nm"], r["induty"], r["addr"], r["instt"],
-             r["owner"] or "", region_of(r["addr"])] for r in rows]
+             r["owner"] or "", region_of(r["addr"]), r["prms_dt"] or ""] for r in rows]
 
 
 # ---------------------------------------------------------------- 과다 호출 방지 (식품안전나라 차단 예방)
