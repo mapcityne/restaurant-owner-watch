@@ -51,7 +51,8 @@ label.ck:has(input:checked){border-color:var(--acc);background:var(--soft);color
 .prog .pi{padding:6px 0}.prog .pi+.pi{border-top:1px dashed #fde68a}.prog .pt{display:flex;justify-content:space-between;gap:10px;font-size:14px;font-weight:700;color:var(--ink)}
 .prog .pe{flex:none;font-size:12.5px;font-weight:600;color:#b45309}.prog .pd{margin-top:3px;font-size:13px;color:#57534e}
 .prog .pb{margin-top:6px;height:8px;border-radius:4px;background:#fde68a;overflow:hidden}.prog .pb i{display:block;height:100%;background:#f59e0b;border-radius:4px}
-.rck{display:inline-block;white-space:nowrap;margin-top:2px;padding:0 5px;border:1px solid #f59e0b;border-radius:3px;background:#fffbeb;color:#b45309;font-size:11px}
+.rck{display:inline-block;white-space:nowrap;margin-top:2px;padding:0 5px;border:1px solid #f59e0b;border-radius:3px;background:#fffbeb;color:#b45309;font:inherit;font-size:11px;line-height:1.5;cursor:pointer}.rck:hover,.rck[aria-expanded=true]{border-color:#b45309;background:#fef3c7}
+.rpop{position:absolute;z-index:30;width:300px;max-width:calc(100vw - 24px);padding:12px 14px;border:1px solid #f59e0b;border-radius:8px;background:#fff;box-shadow:0 6px 20px rgba(0,0,0,.14);font-size:13.5px;line-height:1.65;color:#44403c;text-align:left}.rpop[hidden]{display:none}.rpop b{display:block;margin-bottom:3px;color:#92400e}
 .updnote{margin:8px 0 4px;padding:8px 12px;border:1px solid var(--acc);border-radius:8px;background:var(--soft);font-size:13px;color:var(--ink)}.updnote button{margin-left:8px;padding:2px 10px;font-size:12px;border:1px solid var(--acc);border-radius:6px;background:#fff;color:var(--acc);cursor:pointer;font-weight:600}
 .scroll{overflow-x:auto;border-top:2px solid var(--acc);background:var(--paper)}
 table{width:100%;border-collapse:collapse;min-width:980px}
@@ -285,9 +286,10 @@ header{padding:10px 14px 0;row-gap:4px}header .brand{flex:1 1 0;min-width:0;flex
 </section>
 <!-- 업데이트 소식: 고칠 때마다 새 <details data-id="YYYYMMDD-번호">를 맨 위에 따로 추가(같은 날도 따로) -->
 <section class="faq news open" id="news"><h2><span>업데이트 소식 <span class="nnew" hidden>NEW</span></span><button type="button" id="newsClose">접기</button></h2>
-<div class="nl"><details data-id="20261222-18"><summary><span class="nd">12.22</span><span class="nt">자료 안내와 지금 진행 중은 접혀서 나와요</span><span class="nnew" hidden>NEW</span></summary>
-<ul><li>사이트를 열면 <b>자료 안내</b>와 <b>지금 진행 중</b>이 접혀 있어요. <b>펼치기</b>를 누르면 내용이 보여요.</li></ul>
-<div class="ncaut"><b>⚠ 주의</b><ul><li><b>기존 대표자</b>는 틀릴 수 있어요. 자세한 설명은 <b>자료 안내</b>를 펼쳐서 확인해 주세요.</li></ul></div></details>
+<div class="nl"><details data-id="20261222-18"><summary><span class="nd">12.22</span><span class="nt">안내 칸은 접어 두고, '다시 확인 중' 설명을 넣었어요</span><span class="nnew" hidden>NEW</span></summary>
+<ul><li>사이트를 열면 <b>자료 안내</b>와 <b>지금 진행 중</b>이 접혀 있어요. <b>펼치기</b>를 누르면 내용이 보여요.</li>
+<li>표에서 <b>다시 확인 중</b>을 누르면 무슨 뜻인지 설명이 나와요.</li></ul>
+<div class="ncaut"><b>⚠ 주의</b><ul><li><b>다시 확인 중</b>인 가게는 아직 옛 대표자 이름일 수 있어요.</li><li><b>기존 대표자</b>도 틀릴 수 있어요. 자세한 설명은 <b>자료 안내</b>를 펼쳐서 확인해 주세요.</li></ul></div></details>
 <details data-id="20261222-17"><summary><span class="nd">12.22</span><span class="nt">업데이트 소식은 최근 3개만 보여요</span><span class="nnew" hidden>NEW</span></summary>
 <ul><li>첫 화면에는 <b>최근 소식 3개</b>만 보여요.</li>
 <li>지난 소식은 위쪽 <b>업데이트 소식</b> 메뉴에 게시판으로 모았어요.</li></ul>
@@ -444,7 +446,7 @@ function draw(keep){
   const size=+$('pgSize').value,pages=size?Math.max(1,Math.ceil(n/size)):1;if(PG>=pages)PG=pages-1;const off=size?PG*size:0;
   $('tb').innerHTML=(size?rows.slice(off,off+size):rows).map((e,j)=>{const i=off+j;
     const fut=(e.chng_dt||'')>today().replace(/-/g,'');
-    const cur=(e.owner_now?esc(oshow(e.owner_now))+(fut?'<div class="muted">예정일 지나면 다시 확인</div>':''):'<span class="muted">'+(e.check_tries>=5?'사이트에 없음':'확인 중')+'</span>')+(e.gone?'<div class="muted">정부 목록에서 빠짐(취소 의심)</div>':'')+(e.rck?'<div><span class="rck">다시 확인 중</span></div>':'');
+    const cur=(e.owner_now?esc(oshow(e.owner_now))+(fut?'<div class="muted">예정일 지나면 다시 확인</div>':''):'<span class="muted">'+(e.check_tries>=5?'사이트에 없음':'확인 중')+'</span>')+(e.gone?'<div class="muted">정부 목록에서 빠짐(취소 의심)</div>':'')+(e.rck?'<div><button type="button" class="rck" aria-expanded="false">다시 확인 중</button></div>':'');
     const old=e.owner_prev&&okey(e.owner_prev)!==okey(e.owner_now)?esc(oshow(e.owner_prev)):e.same?esc(oshow(e.owner_prev))+'<div class="muted">변경 대표자와 가린 이름이 같아요</div>':'<span class="muted">-</span>';
     const nm=esc(e.bssh_nm)+(e.name_before?'<div class="muted">(종전 상호 '+esc(e.name_before)+')</div>':'');
     return `<tr><td>${n-i}</td><td>${esc(e.lcns_no)}</td><td class="nm">${nm}</td><td>${esc(e.induty)}</td>
@@ -511,6 +513,17 @@ $('lf').addEventListener('submit',async ev=>{
 });
 $('newPgBtn').onclick=()=>location.reload();
 $('brand').onclick=e=>{e.preventDefault();LOG('refresh','제목 눌러 새로 고침');refresh()};
+// 표의 '다시 확인 중'을 누르면 바로 아래에 뜻을 보여 줌(다시 누르거나 아무 곳이나 누르면 닫힘)
+{const pop=document.createElement('div');pop.className='rpop';pop.hidden=true;pop.setAttribute('role','status');let cur=null;
+ pop.innerHTML='<b>다시 확인 중이란?</b>정부 사이트에는 새 대표자 이름이 늦게 올라올 때가 있어요. 그래서 지금 보이는 이름이 <u>아직 옛 대표자</u>일 수 있어요. 4일 동안 3번까지 다시 확인하고, 이름이 바뀌면 저절로 고쳐요.';
+ document.body.append(pop);
+ const close=()=>{pop.hidden=true;if(cur)cur.setAttribute('aria-expanded','false');cur=null};
+ document.addEventListener('click',e=>{const b=e.target.closest('.rck');if(!b){close();return}
+  const again=b===cur;close();if(again)return;cur=b;b.setAttribute('aria-expanded','true');pop.hidden=false;
+  const q=b.getBoundingClientRect(),w=document.documentElement.clientWidth,h=pop.offsetHeight,ct=b.closest('td').getBoundingClientRect().top+4,up=q.bottom+6+h>innerHeight&&ct-h>0; // 위로 뜰 때는 이름을 가리지 않게 칸 위에
+  pop.style.left=scrollX+Math.max(12,Math.min(q.left+q.width/2-pop.offsetWidth/2,w-pop.offsetWidth-12))+'px';
+  pop.style.top=scrollY+(up?ct-h:q.bottom+6)+'px'});
+ document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});document.querySelector('.scroll').addEventListener('scroll',close);addEventListener('resize',close)}
 // 자료 안내·지금 진행 중: 사이트를 열 때는 늘 접혀 있음
 const foldT=(id,btn)=>{$(btn).onclick=()=>{$(btn).textContent=$(id).classList.toggle('open')?'접기':'펼치기'}};
 foldT('faq','faqClose');foldT('prog','progT');
