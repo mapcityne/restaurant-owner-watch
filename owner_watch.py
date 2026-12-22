@@ -171,6 +171,13 @@ def db():
             PRIMARY KEY(lcns_no, owner));
         CREATE TABLE IF NOT EXISTS closures(
             lcns_no TEXT PRIMARY KEY, closed_dt TEXT, kind TEXT, seen_at TEXT);
+        CREATE TABLE IF NOT EXISTS raw_log(
+            src TEXT, h TEXT, lcns_no TEXT, first_seen TEXT, raw TEXT,
+            PRIMARY KEY(src, h)) WITHOUT ROWID;
+        CREATE INDEX IF NOT EXISTS raw_log_seen ON raw_log(first_seen);
+        CREATE TABLE IF NOT EXISTS shop_hist(
+            lcns_no TEXT, bssh_nm TEXT, addr TEXT, induty TEXT, first_seen TEXT, last_seen TEXT,
+            PRIMARY KEY(lcns_no, bssh_nm, addr)) WITHOUT ROWID;
         CREATE TABLE IF NOT EXISTS meta(k TEXT PRIMARY KEY, v TEXT);
         """
     )
@@ -195,6 +202,29 @@ def db():
         con.execute("DELETE FROM meta WHERE k='closed_at'")  # 새 칸을 채우려고 바로 다시 받음
         con.commit()
     return con
+
+
+# ---------------------------------------------------------------- 원본 쌓아 두기(지우지 않음)
+def keep_raw(con, src, rows, now):
+    """정부에서 받은 줄을 그대로 쌓음. 똑같은 줄은 처음 한 번만 남고, 내용이 달라진 줄은 새로 쌓임.
+    정부는 최근 7일치만 주므로 여기 안 남기면 다시 받을 수 없음. 날짜별 파일로 내보내는 일은 archive.py."""
+    n = con.total_changes
+    recs = []
+    for r in rows:
+        raw = json.dumps(r, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+        recs.append((src, hashlib.sha256(raw.encode("utf-8")).hexdigest()[:24], r.get("LCNS_NO") or "", now, raw))
+    con.executemany("INSERT OR IGNORE INTO raw_log VALUES(?,?,?,?,?)", recs)
+    return con.total_changes - n
+
+
+def keep_shop(con, b, now):
+    """명부에서 본 가게의 상호·주소·업종. 상호나 주소가 달라지면 옛 줄은 두고 새 줄이 생김(같은 자리 이력용)."""
+    if not b.get("LCNS_NO"):
+        return
+    con.execute("INSERT INTO shop_hist VALUES(?,?,?,?,?,?) ON CONFLICT(lcns_no, bssh_nm, addr) "
+                "DO UPDATE SET last_seen=excluded.last_seen, induty=excluded.induty",
+                (b["LCNS_NO"], b.get("BSSH_NM") or "", b.get("SITE_ADDR") or "", b.get("INDUTY_CD_NM") or "",
+                 now[:10], now[:10]))
 
 
 # ---------------------------------------------------------------- 식품안전나라 OpenAPI
@@ -368,7 +398,7 @@ def closures_once(cfg):
             return ""
         since = (dt.date.today() - dt.timedelta(days=6)).strftime("%Y%m%d")
         try:
-            got = 0
+            got = kept = 0
             for i in range(CLOSED_MAX_PAGES):
                 url = "%s/%s/%s/json/%d/%d/CHNG_DT=%s" % (
                     API_BASE, urllib.parse.quote(key), CLOSED_SERVICE, i * 1000 + 1, (i + 1) * 1000, since)
@@ -380,6 +410,7 @@ def closures_once(cfg):
                 if code != "INFO-000":
                     raise RuntimeError("API 답 %s" % (code or "없음"))
                 part = data.get("row") or []
+                kept += keep_raw(con, CLOSED_SERVICE, part, now.strftime(fmt))
                 con.executemany("INSERT OR REPLACE INTO closures(lcns_no,closed_dt,kind,seen_at,bssh_nm,induty,addr,instt,prms_dt) "
                                 "VALUES(?,?,?,?,?,?,?,?,?)", [
                     (r["LCNS_NO"], r["CLSBIZ_DT"], r.get("CLSBIZ_DVS_CD_NM") or "", now.strftime(fmt),
@@ -403,7 +434,7 @@ def closures_once(cfg):
         con.commit()
     finally:
         con.close()
-    msg = "폐업 목록: 최근 7일 %d곳 받음" % got
+    msg = "폐업 목록: 최근 7일 %d곳 받음(원본 새로 %d건 쌓음)" % (got, kept)
     log(msg)
     return msg
 
@@ -646,6 +677,8 @@ def roster_fill_once(cfg, max_pages=FILL_PAGES_PER_RUN):
     st.setdefault("i", 0)
     st.setdefault("page", 1)
     st.setdefault("saved", 0)
+    if "addr_from" not in st:  # 여기부터는 주소·상호·업종도 저장함(그 앞은 addr_fill_once가 나중에 다시 받음)
+        st["addr_from"] = [st["i"], st["page"]]
     st.setdefault("started", dt.datetime.now().strftime("%Y-%m-%d %H:%M:%S"))
     site = SiteClient()
     now = dt.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
@@ -662,6 +695,7 @@ def roster_fill_once(cfg, max_pages=FILL_PAGES_PER_RUN):
             for b in site.search(sido=code, page=st["page"], size=1000):
                 if b.get("LCNS_NO"):
                     remember_owner(con, b["LCNS_NO"], b.get("PRSDNT_NM") or "", b.get("CLSBIZ_DVS_CD_NM") or "", now)
+                    keep_shop(con, b, now)
                     st["saved"] += 1
             st["page"] += 1
             got += 1
@@ -724,6 +758,7 @@ def newcomers_once(cfg):
                 notes.append(code + ":끝쪽")
             for b in page:
                 lc = b.get("LCNS_NO")
+                keep_shop(con, b, now)
                 if lc and not con.execute("SELECT 1 FROM owners WHERE lcns_no=?", (lc,)).fetchone():
                     remember_owner(con, lc, b.get("PRSDNT_NM") or "", b.get("CLSBIZ_DVS_CD_NM") or "", now)
                     added += 1
@@ -738,10 +773,68 @@ def newcomers_once(cfg):
     return msg
 
 
+ADDR_PAGES_PER_RUN = 10   # 주소 다시 받기: 급하지 않아 전국 명부보다 천천히
+
+
+def addr_fill_once(cfg, max_pages=ADDR_PAGES_PER_RUN):
+    """전국 명부를 이름만 저장하던 때 받은 쪽들을 한 번 더 받아 주소·상호·업종을 채움(명부를 다 받은 뒤부터, 한 바퀴만).
+    대표자 이름은 이미 있으면 안 건드림: 변경 건보다 먼저 새 이름으로 덮으면 기존 대표자를 잃음."""
+    if blocked_until():
+        return ""
+    con = db()
+    got = 0
+    try:
+        meta = {r["k"]: json.loads(r["v"]) for r in con.execute(
+            "SELECT k, v FROM meta WHERE k IN ('fill_state','addr_state')")}
+        fill, st = meta.get("fill_state") or {}, meta.get("addr_state") or {"i": 0, "page": 1, "saved": 0}
+        if not fill.get("done") or st.get("done"):
+            return ""
+        codes = list(dict.fromkeys(SIDO_CODE.values()))
+        # 이 기능 전에 명부가 이미 끝났으면 addr_from이 없음 → 전부 다시
+        end_i, end_page = fill.get("addr_from") or [len(codes), 1]
+        site = SiteClient()
+        now = dt.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+
+        def save():
+            con.execute("INSERT OR REPLACE INTO meta VALUES('addr_state', ?)", (json.dumps(st),))
+            con.commit()
+        while True:
+            if st["i"] >= len(codes) or (st["i"], st["page"]) >= (end_i, end_page):
+                st["done"] = now
+                save()
+                break
+            if got >= max_pages:
+                break
+            code = codes[st["i"]]
+            if not st.get("pages"):
+                st["pages"] = max(1, (site.search(sido=code, cnt=True) + 999) // 1000)
+                time.sleep(site_delay(cfg))
+            if st["page"] > st["pages"]:
+                st.update(i=st["i"] + 1, page=1, pages=None)
+                continue
+            for b in site.search(sido=code, page=st["page"], size=1000):
+                lc = b.get("LCNS_NO")
+                if not lc:
+                    continue
+                keep_shop(con, b, now)
+                if not con.execute("SELECT 1 FROM owners WHERE lcns_no=?", (lc,)).fetchone():
+                    remember_owner(con, lc, b.get("PRSDNT_NM") or "", b.get("CLSBIZ_DVS_CD_NM") or "", now)
+                st["saved"] += 1
+            st["page"] += 1
+            got += 1
+            save()
+            time.sleep(max(ROSTER_PAGE_DELAY, site_delay(cfg)))
+    finally:
+        con.close()
+    msg = "명부 주소 채우기: 이번 %d쪽, 지금까지 %s곳%s" % (got, format(st["saved"], ","), " 완료" if st.get("done") else "")
+    log(msg)
+    return msg
+
+
 def run_fill_safe():
     try:
         msg = roster_fill_once(load_config())
-        return msg or newcomers_once(load_config())
+        return msg or newcomers_once(load_config()) or addr_fill_once(load_config())
     except Exception as ex:
         msg = "전국 명부 채우기 멈춤(다음 실행에 이어서): %s" % ex
         log(msg)
@@ -780,6 +873,10 @@ def poll_once(cfg, verbose=False):
     con = db()
     first_run = con.execute("SELECT v FROM meta WHERE k='baseline_done'").fetchone() is None
     now = dt.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    # 대표자 변경뿐 아니라 상호·주소 변경까지 받은 그대로 쌓아 둠
+    kept = keep_raw(con, SERVICE, rows, now)
+    con.commit()
+    log("변경 원본: %d건 중 새로 %d건 쌓음" % (len(rows), kept))
     new_count = 0
     for r in hits:
         k = (r.get("LCNS_NO"), r.get("CHNG_DT"))
