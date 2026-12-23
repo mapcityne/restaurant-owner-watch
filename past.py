@@ -79,12 +79,16 @@ def fetch(cfg, pages=None):
             code = (data.get("RESULT") or {}).get("CODE", "")
             if code not in ("INFO-000", "INFO-200"):
                 raise RuntimeError("API 답 %s" % (code or "없음"))
+            st.setdefault("t0", dt.datetime.now().strftime("%Y-%m-%d %H:%M:%S"))
+            if data.get("total_count"):
+                st["total"] = int(data["total_count"])
             part = (data.get("row") or []) if code == "INFO-000" else []
             kept += save(con, part)
             got += len(part)
             st["page"] += 1
             if len(part) < 1000:
-                st.update(i=st["i"] + 1, page=1)
+                st.update(i=st["i"] + 1, page=1, total=0)
+                st.pop("t0")
             con.execute("INSERT OR REPLACE INTO meta VALUES('st', ?)", (json.dumps(st),))
             con.commit()
             time.sleep(0.3)
@@ -109,6 +113,20 @@ def have():
         return state(con)["i"]
     finally:
         con.close()
+
+
+def progress():
+    """받는 중이면 {got, total, t0, from}, 아니면 None."""
+    if not os.path.exists(os.path.join(ow.DATA_DIR, "past.db")):
+        return None
+    con = db()
+    try:
+        st = state(con)
+    finally:
+        con.close()
+    if st["i"] >= len(STEPS) or not st.get("total"):
+        return None
+    return {"got": min((st["page"] - 1) * 1000, st["total"]), "total": st["total"], "t0": st.get("t0"), "from": STEPS[st["i"]]}
 
 
 def recent(since):
