@@ -47,6 +47,7 @@ td.nw{white-space:nowrap}td.ip a{color:var(--acc);cursor:pointer;text-decoration
 .pager button.on{background:var(--acc);border-color:var(--acc);color:#fff}.pager button:disabled{opacity:.4}
 td.ip a b{font-weight:700}td.ip .ipsm{color:var(--sub);font-size:11.5px;margin-left:5px;text-decoration:none;font-weight:400}
 td.ip .gs{display:inline-block;margin-left:5px;padding:0 5px;border-radius:3px;background:#fffbeb;color:#b45309;font-size:11px;font-weight:700}
+td.ip .bt{display:inline-block;margin-left:5px;padding:0 5px;border-radius:3px;background:#f1f5f9;color:#475569;font-size:11px;font-weight:700;cursor:help}td.ip .bt.c{background:#fff1ea;color:#b4532a}
 #memo{display:none;position:fixed;inset:0;background:rgba(0,0,0,.25);z-index:20;place-items:center;padding:16px}
 #memo .mbox{background:#fff;border:1px solid var(--line);border-top:4px solid var(--acc);border-radius:10px;padding:18px 18px 16px;width:min(360px,100%)}
 #memo h3{margin:0 0 2px;font-size:16px}#memo .mip{color:var(--sub);font-size:13px;margin-bottom:12px;line-height:1.6;white-space:pre-line;overflow-wrap:anywhere}
@@ -181,6 +182,13 @@ const VER={'삼성 인터넷':/SamsungBrowser\/(\d+)/i,'카카오톡':/KAKAOTALK
 const devText=(r,ver)=>{const [os,br]=device(r.ua).split(' · '),v=ver&&br&&VER[br]&&(r.ua.match(VER[br])||[])[1];return [(DEVS[r.did]||{}).os||os,br&&br+(v?' '+v:'')].filter(Boolean).join(' · ')};
 // 통신사 · 대략 지역 (12/22 전 기록에는 없어서 나라만 나옴)
 const netText=r=>[r.isp,r.area,r.country&&r.country!=='KR'||!r.isp&&!r.area?r.country:''].filter(Boolean).join(' · ');
+// 사람이 쓰는 통신사가 아니라 서버 회사(데이터센터·호스팅)에서 온 기록이면 '봇', Anthropic이면 'Claude 점검'. 표시만 하고 기록은 그대로 둠
+// Cloudflare·Akamai Technologies·Fastly는 아이폰의 '비공개 릴레이'를 쓰는 사람도 거쳐 와서 일부러 뺌
+const HOSTING=/\bhost|hosting|data ?cent(er|re)|\bvps\b|\bservers?\b|\bcloud\b|colocation|colocrossing|amazon|\baws\b|google (llc|cloud)|microsoft|azure|digital ?ocean|\bovh|hetzner|linode|vultr|choopa|constant company|oracle|alibaba|aliyun|tencent|contabo|leaseweb|scaleway|ionos|godaddy|namecheap|rackspace|m247|datacamp|zenlayer|psychz|quadranet|openai|facebook|meta platforms|gabia|cafe24|smileserv|naver business/i;
+const botOf=r=>/anthropic/i.test(r.isp||'')?'Claude 점검':HOSTING.test(r.isp||'')?'봇':'';
+const botTag=t=>!t?'':t==='봇'?'<span class="bt" title="서버 회사에서 온 접속이라 사람이 아니라 자동 프로그램일 가능성이 커요.">봇</span>':'<span class="bt c" title="Claude를 만든 회사(Anthropic)에서 온 접속이에요. Claude가 사이트를 점검한 기록일 가능성이 커요.">'+t+'</span>';
+// 요약 줄: 통신사를 아는 기록이 모두 서버 회사일 때만 붙임(사람이 잠깐 VPN을 쓴 기기까지 봇으로 보이지 않게)
+const botTags=g=>g.bots.has('')?'':[...g.bots].map(botTag).join('');
 const code=d=>'기기 '+d.slice(0,4).toUpperCase();
 const dName=d=>(DEVS[d]||{}).name||'';
 // 메모가 없으면 서버가 지난 이력으로 추정한 이름
@@ -222,13 +230,13 @@ function filtered(){
   if(TAB==='ad'&&!(r.ev||'').startsWith('admin'))return false;
   if(TAB==='all'&&k&&kindOf(r.ev)!==k)return false;
   if(!fxOk(r))return false;
-  if(q&&![r.ip,NAMES[r.ip],r.did?code(r.did)+' '+dShow(r.did):'',r.detail,devText(r,1),netText(r),evName(r.ev)].join(' ').toLowerCase().includes(q))return false;
+  if(q&&![r.ip,NAMES[r.ip],r.did?code(r.did)+' '+dShow(r.did):'',r.detail,devText(r,1),netText(r),botOf(r),evName(r.ev)].join(' ').toLowerCase().includes(q))return false;
   return true})}
 
 const nets=g=>[...g.net].join(', ')||g.old||'';
 function sumBy(rows,key){const m={};
- rows.forEach(r=>{const k=r[key]||'',g=m[k]||(m[k]={did:r.did||'',ip:r.ip,ips:new Set(),dids:new Set(),net:new Set(),now:devText(r,1),dev:new Set(),first:r.ts,last:r.ts,visit:0,login:0,bad:0,act:0,xl:0});
-  g.dev.add(devText(r));if(r.isp||r.area)g.net.add(netText(r));else if(!g.net.size)g.old=netText(r);g.ips.add(r.ip);if(r.did)g.dids.add(r.did);if(r.ts<g.first)g.first=r.ts;if(r.ts>g.last)g.last=r.ts;
+ rows.forEach(r=>{const k=r[key]||'',g=m[k]||(m[k]={did:r.did||'',ip:r.ip,ips:new Set(),dids:new Set(),bots:new Set(),net:new Set(),now:devText(r,1),dev:new Set(),first:r.ts,last:r.ts,visit:0,login:0,bad:0,act:0,xl:0});
+  if(r.isp)g.bots.add(botOf(r));g.dev.add(devText(r));if(r.isp||r.area)g.net.add(netText(r));else if(!g.net.size)g.old=netText(r);g.ips.add(r.ip);if(r.did)g.dids.add(r.did);if(r.ts<g.first)g.first=r.ts;if(r.ts>g.last)g.last=r.ts;
   if(r.ev==='visit')g.visit++;else if(r.ev==='login_ok'||r.ev==='auto_login')g.login++;else if(r.ev.endsWith('login_fail'))g.bad++;else if(r.ev==='excel')g.xl++;
   if(['click','search','refresh','excel'].includes(r.ev))g.act++});
  return Object.values(m).sort((a,b)=>b.last.localeCompare(a.last))}
@@ -241,7 +249,7 @@ const ipName=ip=>NAMES[ip]?NAMES[ip]+' ('+ip+')':ip;
 const didLink=d=>{const n=d&&dName(d),u=d&&dGuess(d);return !d?'<span class="muted">번호 없음</span>':'<a data-did="'+esc(d)+'" title="누르면 이름 메모 달기">'+(n?'<b>'+esc(n)+'</b><span class="ipsm">'+esc(code(d))+'</span>':u?esc(u)+'<span class="gs">추정</span><span class="ipsm">'+esc(code(d))+'</span>':esc(code(d)))+'</a>'};
 const didName=d=>dShow(d)?dShow(d)+' · '+code(d):code(d);
 const someIps=s=>{const a=[...s];return a.slice(0,3).map(ipLink).join('<br>')+(a.length>3?'<br><span class="muted">외 '+(a.length-3)+'개</span>':'')};
-const ipCell=ip=>'<td class="ip nw">'+ipLink(ip)+'</td>';
+const ipCell=(ip,tag)=>'<td class="ip nw">'+ipLink(ip)+tag+'</td>';
 function draw(keep){
  if(keep!==true)PG=0;
  fxFill();
@@ -256,9 +264,9 @@ function draw(keep){
  $('ipf').innerHTML=IPF||DF?'· '+esc(DF?didName(DF):ipName(IPF))+'만 보는 중 <button type="button" id="ipClear" style="padding:2px 8px;font-size:12px">전체 보기</button>':'';
  let head,list,row;
  if(TAB==='ip'||TAB==='did'){const D=TAB==='did';list=sumBy(rows,TAB);head=D?['기기','쓴 IP','통신사 · 지역','기기 정보']:['IP','통신사 · 지역','기기'];head.push('처음 접속','마지막 접속','열람','들어가기','틀림','활동','엑셀');
-  row=g=>'<tr class="card-ip">'+(D?'<td class="ip nw">'+didLink(g.did)+'</td><td class="ip nw" data-l="쓴 IP">'+someIps(g.ips)+'</td>':ipCell(g.ip))+'<td data-l="통신사·지역">'+esc(nets(g)||'-')+'</td><td data-l="기기">'+esc(D?g.now:[...g.dev].join(', '))+(D||g.dids.size<2?'':' <span class="muted">(기기 '+g.dids.size+'대)</span>')+'</td><td class="nw" data-l="처음" data-t="1">'+esc(g.first)+'</td><td class="nw" data-l="마지막" data-t="1">'+esc(g.last)+'</td><td data-l="열람" data-n="1">'+g.visit+'</td><td data-l="들어가기" data-n="1">'+g.login+'</td><td data-l="틀림" data-n="1">'+(g.bad?'<b style="color:var(--bad)">'+g.bad+'</b>':0)+'</td><td data-l="활동" data-n="1">'+g.act+'</td><td data-l="엑셀" data-n="1">'+g.xl+'</td></tr>'}
+  row=g=>'<tr class="card-ip">'+(D?'<td class="ip nw">'+didLink(g.did)+botTags(g)+'</td><td class="ip nw" data-l="쓴 IP">'+someIps(g.ips)+'</td>':ipCell(g.ip,botTags(g)))+'<td data-l="통신사·지역">'+esc(nets(g)||'-')+'</td><td data-l="기기">'+esc(D?g.now:[...g.dev].join(', '))+(D||g.dids.size<2?'':' <span class="muted">(기기 '+g.dids.size+'대)</span>')+'</td><td class="nw" data-l="처음" data-t="1">'+esc(g.first)+'</td><td class="nw" data-l="마지막" data-t="1">'+esc(g.last)+'</td><td data-l="열람" data-n="1">'+g.visit+'</td><td data-l="들어가기" data-n="1">'+g.login+'</td><td data-l="틀림" data-n="1">'+(g.bad?'<b style="color:var(--bad)">'+g.bad+'</b>':0)+'</td><td data-l="활동" data-n="1">'+g.act+'</td><td data-l="엑셀" data-n="1">'+g.xl+'</td></tr>'}
  else{list=rows;head=['시각','기기','IP','통신사 · 지역','기기 정보','종류','내용'];
-  row=r=>'<tr class="card-all"><td class="nw c-ts">'+esc(r.ts)+'</td><td class="ip nw c-who">'+didLink(r.did)+'</td><td class="ip c-ip">'+ipLink(r.ip)+'<span class="mo muted"> · '+esc([netText(r),devText(r,1)].filter(Boolean).join(' · '))+'</span></td><td class="c-co">'+esc(netText(r)||'-')+'</td><td class="c-dev">'+esc(devText(r,1))+'</td><td class="c-ev"><span class="ev '+(EV[r.ev]||['',''])[1]+'">'+esc(evName(r.ev))+'</span></td><td class="c-dt">'+esc(r.detail)+'</td></tr>'}
+  row=r=>'<tr class="card-all"><td class="nw c-ts">'+esc(r.ts)+'</td><td class="ip nw c-who">'+didLink(r.did)+botTag(botOf(r))+'</td><td class="ip c-ip">'+ipLink(r.ip)+'<span class="mo muted"> · '+esc([netText(r),devText(r,1)].filter(Boolean).join(' · '))+'</span></td><td class="c-co">'+esc(netText(r)||'-')+'</td><td class="c-dev">'+esc(devText(r,1))+'</td><td class="c-ev"><span class="ev '+(EV[r.ev]||['',''])[1]+'">'+esc(evName(r.ev))+'</span></td><td class="c-dt">'+esc(r.detail)+'</td></tr>'}
  $('th').innerHTML='<tr>'+head.map(h=>'<th>'+h+'</th>').join('')+'</tr>';
  const size=100,pages=Math.max(1,Math.ceil(list.length/size));if(PG>=pages)PG=pages-1;
  $('tot').textContent=list.length.toLocaleString();
@@ -266,7 +274,7 @@ function draw(keep){
  let h='';if(pages>1){const b=(p,t,dis,on)=>'<button type="button" data-p="'+p+'"'+(dis?' disabled':'')+(on?' class="on"':'')+'>'+t+'</button>';
   h+=b(PG-1,'‹ 이전',PG===0);let a=Math.max(0,PG-4),z=Math.min(pages,a+9);a=Math.max(0,z-9);for(let p=a;p<z;p++)h+=b(p,p+1,false,p===PG);h+=b(PG+1,'다음 ›',PG>=pages-1)}
  $('pager').innerHTML=h;
- $('note').innerHTML='· 시각은 한국 시간이에요. 기록은 <b>'+RET+'일</b> 보관 후 자동으로 지워져요.<br>· <b>기기 번호</b>는 처음 들어올 때 그 브라우저에 저장해 둔 무작위 번호라 IP가 바뀌어도 그대로예요. 같은 IP라도 번호가 다르면 다른 기기예요.<br>· <b>추정</b>은 IP에 달아 둔 메모와 지난 이력을 견줘 짐작한 이름이에요. 회사 와이파이처럼 여럿이 같은 IP를 쓰면 틀릴 수 있어요. 눌러서 저장하면 확정돼요.<br>· 통신사와 지역은 IP로 어림잡은 값이에요. 특히 휴대폰은 실제 있는 곳과 다르게 나올 때가 많아요. 12월 22일 전 기록에는 나라만 있어요.<br>· 다른 브라우저로 들어오거나 방문 기록을 지우면 새 번호가 생겨요. 그때는 새 번호에 같은 이름을 달아 주세요.<br>· 기기나 IP를 누르면 이름 메모(예: 홍길동)를 달 수 있어요. 메모는 서버에 저장돼 다른 기기에서도 보여요.<br>· 관리자 화면을 연 기록도 "관리자 접속 이력"에 남아요.';
+ $('note').innerHTML='· 시각은 한국 시간이에요. 기록은 <b>'+RET+'일</b> 보관 후 자동으로 지워져요.<br>· <b>기기 번호</b>는 처음 들어올 때 그 브라우저에 저장해 둔 무작위 번호라 IP가 바뀌어도 그대로예요. 같은 IP라도 번호가 다르면 다른 기기예요.<br>· <b>추정</b>은 IP에 달아 둔 메모와 지난 이력을 견줘 짐작한 이름이에요. 회사 와이파이처럼 여럿이 같은 IP를 쓰면 틀릴 수 있어요. 눌러서 저장하면 확정돼요.<br>· 통신사와 지역은 IP로 어림잡은 값이에요. 특히 휴대폰은 실제 있는 곳과 다르게 나올 때가 많아요. 12월 22일 전 기록에는 나라만 있어요.<br>· <b>봇</b>은 통신사 자리에 서버 회사(아마존, 구글 클라우드 등)가 나온 접속이에요. 자동 프로그램일 가능성이 크지만 VPN을 쓴 사람일 수도 있어요. <b>Claude 점검</b>은 Claude를 만든 회사(Anthropic)에서 온 접속이에요. 둘 다 표시만 하고 숫자에는 그대로 들어가요. 통신사가 안 적힌 옛 기록에는 표시가 없어요.<br>· 다른 브라우저로 들어오거나 방문 기록을 지우면 새 번호가 생겨요. 그때는 새 번호에 같은 이름을 달아 주세요.<br>· 기기나 IP를 누르면 이름 메모(예: 홍길동)를 달 수 있어요. 메모는 서버에 저장돼 다른 기기에서도 보여요.<br>· 관리자 화면을 연 기록도 "관리자 접속 이력"에 남아요.';
 }
 
 $('pager').addEventListener('click',e=>{const b=e.target.closest('button[data-p]');if(!b||b.disabled)return;PG=+b.dataset.p;draw(true);scrollTo({top:0,behavior:'smooth'})});
