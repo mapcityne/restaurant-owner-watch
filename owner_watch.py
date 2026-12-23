@@ -707,9 +707,10 @@ class SiteClient:
 SIDO_CODE = {"서울": "11", "부산": "26", "대구": "27", "인천": "28", "광주·전남": "12", "대전": "30",
              "울산": "31", "세종": "3611", "경기": "41", "강원": "51", "충북": "43", "충남": "44",
              "전북": "52", "경북": "47", "경남": "48", "제주": "50"}
-# 자료를 받는 지역 순서(사용자 결정): 대구, 서울, 경기, 부산, 광주, 그다음 나머지. 위 SIDO_CODE의 순서는 받던 자리 기록에 쓰이니 바꾸지 말 것
-COLLECT_ORDER = ["27", "11", "41", "26", "12"]
-COLLECT_ORDER += [c for c in SIDO_CODE.values() if c not in COLLECT_ORDER]
+# 자료를 받는 지역 순서(사용자 결정): 대구 먼저, 그다음은 대표자 변경이 많이 들어온 순(12/18~24 기록 3,299건 기준).
+# 위 SIDO_CODE의 순서는 받던 자리 기록에 쓰이니 바꾸지 말 것
+COLLECT_ORDER = [SIDO_CODE[r] for r in ("대구", "경기", "서울", "경남", "광주·전남", "부산", "경북", "인천", "강원", "전북", "충남", "충북",
+                                        "제주", "대전", "울산", "세종")]
 
 
 def region_rank(addr):
@@ -1157,7 +1158,7 @@ def poll_once(cfg, verbose=False):
                            "ORDER BY chng_dt DESC", (dt.date.today().strftime("%Y%m%d"),)).fetchall()
         # 내가 고른 지역부터 먼저, 한 번에 너무 오래 걸리지 않게 개수 제한
         mine = set(cfg.get("regions") or [])
-        # 그다음은 대구, 서울, 경기, 부산, 광주 순(COLLECT_ORDER)
+        # 그다음은 COLLECT_ORDER 순
         rank = lambda e: -1 if region_of(e["addr"]) in mine else region_rank(e["addr"])
         todo = sorted(todo, key=rank)
         cap = min(MAX_LOOKUPS, int(cfg.get("lookups_per_poll", MAX_LOOKUPS)))

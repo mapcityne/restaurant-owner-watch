@@ -23,7 +23,7 @@ import owner_watch as ow
 import past
 
 API = "https://apis.data.go.kr/B553077/api/open/sdsc2/storeListInDong"
-SIDO = [c[:2] for c in ow.COLLECT_ORDER]  # 받는 순서(대구, 서울, 경기, 부산, 광주, 나머지). 세종은 두 자리(36)로 물음
+SIDO = [c[:2] for c in ow.COLLECT_ORDER]  # 받는 순서. 세종은 두 자리(36)로 물음
 SIDO_NAME = {c[:2]: n for n, c in ow.SIDO_CODE.items()}
 SIDO_WAS = ["27", "11", "26", "28", "12"]  # 12/24까지 쓰던 순서의 앞부분. 그때 받던 지역을 이어받는 데만 씀
 BUDGET_S = 150     # 한 회차에 받는 시간. 전국 약 860쪽이라 여러 회차에 나눠 받음
@@ -190,8 +190,8 @@ def fetch(budget=BUDGET_S, only=None):
                 st["now"] = SIDO_WAS[st["i"]] if st["i"] < len(SIDO_WAS) else None
             while st["i"] < len(SIDO) and time.time() - t0 < budget:
                 left = [c for c in SIDO if c not in st.get("fin", _fin(st))]
-                sido = left[0]
-                if st.get("now") != sido:  # 새 지역은 첫 쪽부터(순서가 바뀌어도 받던 쪽 번호가 다른 지역으로 넘어가지 않게)
+                sido = st["now"] if st.get("now") in left else left[0]  # 받던 지역은 순서가 바뀌어도 마저 받음
+                if st.get("now") != sido:
                     st.update(now=sido, page=1, pages=None)
                 if only and sido not in only:
                     break
@@ -236,7 +236,7 @@ def progress():
     if not st or st.get("done") or not st.get("total"):
         return None
     return {"got": min(st.get("got", 0), st["total"]), "total": st["total"], "t0": st.get("t0"),
-            "now": next((SIDO_NAME[c] for c in SIDO if c not in st.get("fin", _fin(st))), ""), "done": st["i"], "n": len(SIDO)}
+            "now": next((SIDO_NAME[c] for c in ([st["now"]] if st.get("now") else []) + SIDO if c not in st.get("fin", _fin(st))), ""), "done": st["i"], "n": len(SIDO)}
 
 
 def _b64(dots):
