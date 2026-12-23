@@ -238,8 +238,9 @@ header{padding:10px 14px 0;row-gap:4px}header .brand{flex:1 1 0;min-width:0;flex
 th.cl,td.cl{display:none}body.closed :is(th,td).cl{display:table-cell}
 .clhd{display:none;margin-bottom:14px}.clhd h2{margin:0 0 4px;font-size:20px}.clhd p{margin:0;color:var(--sub);font-size:14px}
 body.closed .clhd{display:block}body.closed :is(.hb .fbar,.stat.sm,.full-only,.qh:has(#dtT) .q){display:none}
-/* 상권분석 창: 업체명 옆 '상권분석'을 누르면 열림 */
-.nmb{padding:3px 0;border:0;background:none;font:inherit;font-weight:600;color:inherit;text-align:left;word-break:keep-all}.nmb i{display:inline-block;margin-left:3px;padding:0 6px;border:1px solid var(--acc);border-radius:4px;background:var(--soft);color:var(--acc2);font-style:normal;font-size:12px;font-weight:700;line-height:1.6;white-space:nowrap}.nmb:hover{color:var(--acc2)}.nmb:hover i{background:var(--acc);color:#fff}
+/* 상권분석 창: 표의 '상권분석' 열에서 그림을 누르면 열림. 영업상태는 폐업 가게 메뉴에서만 보임(대표자 변경 목록은 늘 영업 중만 나옴) */
+.arb{position:relative;display:inline-grid;place-items:center;width:28px;height:28px;margin:-3px 0;padding:0;border:0;border-radius:50%;background:#e7f6ec;color:var(--acc);vertical-align:middle}.arb svg{width:16px;height:16px}.arb:hover{background:var(--acc);color:#fff}.arb:after{content:"";position:absolute;inset:-6px -14px}/* 누르는 자리는 40px */
+body.closed .arc,body:not(.closed) .stc{display:none}
 .shc{width:860px}.shc h2 small{margin-left:4px;font-size:15px;font-weight:700;letter-spacing:-.3px;color:var(--acc2);white-space:nowrap}.shc .nwh{padding:20px 20px 10px 26px}.shs{overflow-y:auto;overscroll-behavior:contain;padding:4px 20px 20px}
 .pn{background:#fff;border-radius:14px;box-shadow:0 1px 3px rgba(0,0,0,.08);padding:16px 20px}.pn h3{margin:0;font-size:16px;font-weight:800;letter-spacing:-.4px}.pn .nt0{margin:8px 0 0;font-size:12.5px;line-height:1.6;color:#6b655b;word-break:keep-all}
 .t4{display:grid;grid-template-columns:repeat(4,1fr);margin:12px 0 2px}.t4 div{padding:0 16px;border-left:1px solid var(--line)}.t4 div:first-child{padding-left:0;border:0}.t4 dt{font-size:13px;font-weight:600;color:#57534e}.t4 dd{margin:1px 0 0}.t4 dd b{font-size:22px;font-weight:800;letter-spacing:-.5px}.t4 dd b.na{font-size:15px;line-height:30px;color:#6b655b;letter-spacing:0}.t4 dd small{display:block;font-size:12px;color:#6b655b}
@@ -247,7 +248,7 @@ body.closed .clhd{display:block}body.closed :is(.hb .fbar,.stat.sm,.full-only,.q
 .tl{list-style:none;margin:10px 0 0;padding:0}.tl li{position:relative;padding:0 0 10px 20px;font-size:13.5px;line-height:1.55;word-break:keep-all}.tl li:before{content:"";position:absolute;left:1px;top:6px;width:9px;height:9px;border-radius:50%;background:#c9c5bc}.tl li:not(:last-child):after{content:"";position:absolute;left:5px;top:17px;bottom:-4px;width:1px;background:#ddd8cd}.tl li.now:before{background:#1d4ed8}.tl li:last-child{padding-bottom:0}.tl span{color:#57534e}.tl em{font-style:normal;font-weight:700;color:#1d4ed8}
 .hy{margin:8px 0 0;font-size:13.5px;line-height:1.55}.hy>div{display:grid;grid-template-columns:64px minmax(0,1fr);gap:10px;padding:6px 0}.hy>div+div{border-top:1px solid #eeebe4}.hy dt{font-weight:600;color:#57534e}.hy dd{margin:0;overflow-wrap:anywhere;word-break:keep-all}.hy .ok{color:var(--acc2)}.hy .bad{color:#b42318}.hy p{margin:4px 0 0}
 .shs .sr{margin:12px 4px 0;font-size:12px;line-height:1.6;color:#6b655b;word-break:keep-all}
-@media(max-width:640px){.shc .nwh{padding:16px 12px 8px 18px}.shs{padding:4px 12px 14px}.g2{grid-template-columns:1fr}.pn{padding:15px 16px}.t4{grid-template-columns:1fr 1fr;gap:16px 0}.t4 div:nth-child(odd){padding-left:0;border:0}.nmb{padding:8px 0}}
+@media(max-width:640px){.shc .nwh{padding:16px 12px 8px 18px}.shs{padding:4px 12px 14px}.g2{grid-template-columns:1fr}.pn{padding:15px 16px}.t4{grid-template-columns:1fr 1fr;gap:16px 0}.t4 div:nth-child(odd){padding-left:0;border:0}}
 </style></head><body>
 <div class="newpg" id="newPg" hidden>화면이 새로 바뀌었어요. 새로 고치면 비밀번호를 다시 넣어야 해요. <button type="button" id="newPgBtn">새로 고침</button></div>
 <div class="pop" id="pop" role="alert" hidden><h3 id="popT"></h3><ul id="popL"></ul><p class="pm" id="popM"></p><div class="pf"><button type="button" class="pri" id="popGo">새 가게만 보기</button><button type="button" id="popX">닫기</button></div></div>
@@ -392,8 +393,8 @@ body.closed .clhd{display:block}body.closed :is(.hb .fbar,.stat.sm,.full-only,.q
    <label title="고른 지역에 새 가게가 들어오면 알려 줘요. 사이트를 켜 둔 동안만 돼요">새 가게 알림 <select id="bell"><option value="0">끄기</option><option value="1">소리와 알림 창</option><option value="2">알림 창만</option></select></label>
    <p>새 자료는 낮에 30분, 밤(저녁 8시~새벽 6시)에 2시간마다 들어와요.<span id="auS"></span></p></div></div></div><button type="button" id="btnCsv" class="csv">엑셀 받기</button></div></div>
 <div class="fc" id="fc"></div>
-<div class="scroll"><table id="tbl"><thead><tr><th>번호</th><th>인허가번호</th><th>업체명</th><th>업종</th>
-<th class="pv">기존 대표자</th><th id="thO">변경 대표자</th><th>소재지</th><th>인허가기관</th><th class="cl">허가일자</th><th>영업상태</th><th id="thD">변경일</th></tr></thead>
+<div class="scroll"><table id="tbl"><thead><tr><th>번호</th><th>인허가번호</th><th class="arc">상권분석</th><th>업체명</th><th>업종</th>
+<th class="pv">기존 대표자</th><th id="thO">변경 대표자</th><th>소재지</th><th>인허가기관</th><th class="cl">허가일자</th><th class="stc">영업상태</th><th id="thD">변경일</th></tr></thead>
 <tbody id="tb"></tbody></table></div>
 <div class="ptl"><div class="info" id="info"></div><div class="pager" id="pager"></div><label class="ps">한 번에 <select id="pgSize"><option value="10">10개</option><option value="50" selected>50개</option><option value="100">100개</option><option value="0">전체</option></select> 보기</label></div>
 </section></div></main></div>
@@ -669,6 +670,7 @@ function chips(){
 }
 $('kwX').onclick=()=>{$('kw').value='';draw();$('kw').focus()};
 $('fc').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.i)return FC[b.dataset.i][1]();resetConds()};
+const ARI='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" aria-hidden="true"><path d="M5 20v-7M12 20V5M19 20v-10"/></svg>';// 상권분석 열의 막대그래프 그림
 let MARK=()=>{},POPX=()=>{},PG=0;
 function draw(keep){
   if(keep!==true)PG=0;
@@ -692,10 +694,10 @@ function draw(keep){
     const fut=(e.chng_dt||'')>today().replace(/-/g,'');
     const cur=CL?esc(oshow(e.owner_now))||'<span class="muted">-</span>':(e.owner_now?esc(oshow(e.owner_now)):'<span class="muted">'+(e.check_tries>=5?'사이트에 없음':'확인 중')+'</span>')+(fut?'<div><button type="button" class="rck yt" aria-expanded="false" data-d="'+fmt(e.chng_dt)+'">'+md(e.chng_dt)+' 새 사장 예정</button></div>':'')+(e.gone?'<div class="muted">정부 목록에서 빠짐(취소 의심)</div>':'')+(e.rck?'<div><button type="button" class="rck" aria-expanded="false">'+rckT(e)+'</button></div>':'');
     const old=e.owner_prev&&okey(e.owner_prev)!==okey(e.owner_now)?esc(oshow(e.owner_prev)):e.same?esc(oshow(e.owner_prev))+'<div class="muted">변경 대표자와 가린 이름이 같아요</div>':'<span class="muted">-</span>';
-    const nm=(CL?esc(e.bssh_nm):'<button type="button" class="nmb" data-l="'+esc(e.lcns_no)+'" title="상권분석 보기">'+esc(e.bssh_nm)+' <i>상권분석</i></button>')+(e.name_before?'<div class="muted">(종전 상호 '+esc(e.name_before)+')</div>':'');
-    return `<tr><td>${n-i}</td><td>${esc(e.lcns_no)}</td><td class="nm">${nm}</td><td>${esc(e.induty)}</td>
+    const nm=esc(e.bssh_nm)+(e.name_before?'<div class="muted">(종전 상호 '+esc(e.name_before)+')</div>':'');
+    return `<tr><td>${n-i}</td><td>${esc(e.lcns_no)}</td><td class="arc">${CL?'':'<button type="button" class="arb" data-l="'+esc(e.lcns_no)+'" data-n="'+esc(e.bssh_nm)+'" aria-label="'+esc(e.bssh_nm)+' 상권분석 보기" title="상권분석 보기">'+ARI+'</button>'}</td><td class="nm">${nm}</td><td>${esc(e.induty)}</td>
     <td class="pv old">${old}</td><td class="cur">${cur}</td><td class="addr">${esc(e.addr)}</td><td>${esc(e.instt)||'-'}</td><td class="cl nw">${fmt(e.prms)||'-'}</td>
-    <td>${CL?'<b class="clsd nw">'+esc(e.kind||'폐업')+'</b>':esc(e.status)||'-'}</td><td class="nw">${fmt(e.chng_dt)}${CL&&fut?'<span class="yet">예정</span>':''}${(h=>h?'<div><button type="button" class="rck hst" aria-expanded="false" data-l="'+esc(e.lcns_no)+'">변경 '+h.length+'회</button></div>':'')(hist(e))}</td></tr>`}).join('')||
+    <td class="stc">${CL?'<b class="clsd nw">'+esc(e.kind||'폐업')+'</b>':''}</td><td class="nw">${fmt(e.chng_dt)}${CL&&fut?'<span class="yet">예정</span>':''}${(h=>h?'<div><button type="button" class="rck hst" aria-expanded="false" data-l="'+esc(e.lcns_no)+'">변경 '+h.length+'회</button></div>':'')(hist(e))}</td></tr>`}).join('')||
     '<tr><td colspan="10" class="muted nod"><span>'+(CL?'조건에 맞는 폐업한 가게가 없습니다.':!$('upd').value&&$('since').value===today()&&!DATA.rows.some(r=>r.chng_dt===today().replace(/-/g,''))?'오늘 변경된 자료는 아직 정부에서 들어오지 않았어요. 들어오면 다음 갱신 때 나와요.':'조건에 맞는 대표자 변경이 없습니다.')+'</span></td></tr>';
   {let h='';if(pages>1){const btn=(p,t,dis,on)=>'<button type="button" data-p="'+p+'"'+(dis?' disabled':'')+(on?' class="on"':'')+'>'+t+'</button>';
     h+=btn(PG-1,'‹ 이전',PG===0);let a=Math.max(0,PG-4),z=Math.min(pages,a+9);a=Math.max(0,z-9);
@@ -815,13 +817,13 @@ $('btnOut').onclick=()=>{LOG('logout','나가기');LOG.flush&&LOG.flush();try{lo
 $('btnCsv').onclick=()=>{
   // 화면 표와 똑같은 칸·글자로 내보냄. 두 번 이상 바뀐 가게의 이력만 맨 끝 칸에 따로(변경일로 정렬되게)
   const pv=!CL&&MODE!=='simple'&&$('showPrev').checked,t0=today().replace(/-/g,'');
-  const head=['번호','인허가번호','업체명','업종'].concat(pv?['기존 대표자']:[],[CL?'대표자':'변경 대표자','소재지','인허가기관'],CL?['허가일자']:[],['영업상태',CL?'폐업일':'변경일'],CL?[]:['변경 이력']);
+  const head=['번호','인허가번호','업체명','업종'].concat(pv?['기존 대표자']:[],[CL?'대표자':'변경 대표자','소재지','인허가기관'],CL?['허가일자']:[],CL?['영업상태','폐업일']:['변경일'],CL?[]:['변경 이력']);
   const rows=filtered(),n=rows.length;LOG('excel',n.toLocaleString()+'건 받음 · '+condText());
   const body=rows.map((e,i)=>{const fut=(e.chng_dt||'')>t0;
     const cur=CL?oshow(e.owner_now)||'-':(e.owner_now?oshow(e.owner_now)+(fut?' (예정일 지나면 다시 확인)':''):(e.check_tries>=5?'사이트에 없음':'확인 중'))+(e.gone?' (정부 목록에서 빠짐, 취소 의심)':'')+(e.rck?' ('+rckT(e)+')':'');
     const old=e.owner_prev&&okey(e.owner_prev)!==okey(e.owner_now)?oshow(e.owner_prev):e.same?oshow(e.owner_prev)+' (변경 대표자와 가린 이름이 같아요)':'-';
     const nm=(e.bssh_nm||'')+(e.name_before?' (종전 상호 '+e.name_before+')':'');
-    return [n-i,e.lcns_no?'="'+e.lcns_no+'"':'',nm,e.induty].concat(pv?[old]:[],[cur,e.addr,e.instt||'-'].concat(CL?[fmt(e.prms)||'-']:[],[CL?e.kind||'폐업':e.status||'-',fmt(e.chng_dt)+(fut?' 예정':'')],CL?[]:[(h=>h?'변경 '+h.length+'회: '+h.map(r=>fmt(r.chng_dt)+' '+hname(r)).join(', '):'')(hist(e))]))});
+    return [n-i,e.lcns_no?'="'+e.lcns_no+'"':'',nm,e.induty].concat(pv?[old]:[],[cur,e.addr,e.instt||'-'].concat(CL?[fmt(e.prms)||'-']:[],(CL?[e.kind||'폐업']:[]).concat(fmt(e.chng_dt)+(fut?' 예정':'')),CL?[]:[(h=>h?'변경 '+h.length+'회: '+h.map(r=>fmt(r.chng_dt)+' '+hname(r)).join(', '):'')(hist(e))]))});
   const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
   const csv='\ufeff'+[head].concat(body).map(r=>r.map(q).join(',')).join('\r\n');
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='대표자변경_'+today().replace(/-/g,'')+'.csv';a.click();
@@ -888,7 +890,7 @@ $('faqB').onclick=()=>boxShow('faq');$('btnNews').onclick=()=>boxShow('news');$(
 // 바깥을 누르면 닫힘(안에서 글자를 끌다가 밖에서 놓은 것은 닫지 않음)
 {let dn=false;$('nwP').onpointerdown=e=>{dn=e.target===$('nwP')};$('nwP').onclick=e=>{if(dn&&e.target===$('nwP'))boxShow(null)}}
 document.addEventListener('keydown',e=>{if(e.key==='Escape')boxShow(null)});
-// 상권분석 창: 업체명을 누르면 area.enc.json(상권 자료)을 그때 받아 보여 줌. 그리는 사이 표가 새로 그려져도 닫으면 같은 가게로 초점이 돌아감
+// 상권분석 창: 그림을 누르면 area.enc.json(상권 자료)을 그때 받아 보여 줌. 그리는 사이 표가 새로 그려져도 닫으면 같은 가게로 초점이 돌아감
 let AR=null,AIV='',SHL=null;
 async function loadArea(){
   const enc=await fetch('area.enc.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw new Error();return r.json()});
@@ -908,11 +910,11 @@ function areaHtml(e){
 async function areaShow(l){
   const e=l&&oneRow(DATA.rows).find(r=>r.lcns_no===l),w=innerWidth-document.documentElement.clientWidth,was=SHL;SHL=e?l:null;
   $('shP').hidden=!e;$('app').inert=!!e;document.body.classList.toggle('nwo',!!e);document.body.style.paddingRight=e&&w?w+'px':'';
-  if(!e){const b=was&&[...document.querySelectorAll('.nmb')].find(x=>x.dataset.l===was);if(b)b.focus({preventScroll:true});return}
+  if(!e){const b=was&&[...document.querySelectorAll('.arb')].find(x=>x.dataset.l===was);if(b)b.focus({preventScroll:true});return}
   $('shT').innerHTML=esc(e.bssh_nm)+' <small>상권분석</small>';$('shM').textContent=[e.induty,e.addr].filter(Boolean).join(' · ');$('shS').innerHTML='<p class="sr">불러오는 중…</p>';$('shS').scrollTop=0;$('shC').focus();
   let h;try{await loadArea();h=areaHtml(e)}catch(x){h='<section class="pn"><h3>불러오지 못했어요</h3><p class="nt0">잠시 뒤 다시 눌러 주세요.</p></section>'}
   if(SHL===l)$('shS').innerHTML=h}
-$('tb').addEventListener('click',e=>{const b=e.target.closest('.nmb');if(b)areaShow(b.dataset.l)});
+$('tb').addEventListener('click',e=>{const b=e.target.closest('.arb');if(b)areaShow(b.dataset.l)});
 $('shX').onclick=()=>areaShow(null);
 {let dn=false;$('shP').onpointerdown=e=>{dn=e.target===$('shP')};$('shP').onclick=e=>{if(dn&&e.target===$('shP'))areaShow(null)}}
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&SHL)areaShow(null)});
@@ -993,7 +995,7 @@ function condText(){const r=on.size?[...on].join(','):'전국';const k=$('kw').v
  document.addEventListener('click',e=>{const el=e.target.closest('button,.chip,summary');if(!el||el.disabled)return;
   if(['lbtn','btnCsv','btnOut'].includes(el.id))return;
   if(el.closest('#cal')){if(el.dataset.d)LOG('click','달력: '+el.dataset.d.replace(/(\d{4})(\d\d)(\d\d)/,'$1-$2-$3')+' 이후 고름');else if(el.dataset.all)LOG('click','달력: 전체 기간');return}
-  if(el.closest('.nmb'))return LOG('click','상권분석 보기: '+el.firstChild.data);
+  if(el.closest('.arb'))return LOG('click','상권분석 보기: '+el.dataset.n);
   if(el.closest('#pager'))return LOG('click','쪽 넘김: '+txt(el));
   if(el.closest('#bl')&&el.tagName!=='SUMMARY')return LOG('click','의견 게시판 버튼: '+txt(el));
   if(el.closest('#bl'))return LOG('click','의견 게시판 글 열기: '+el.parentNode.dataset.id+'번');
