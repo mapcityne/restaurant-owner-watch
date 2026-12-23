@@ -10,6 +10,4 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
-      - env:
-          FSK_API_KEY: ${{ secrets.FSK_API_KEY }}
-        run: python3 tmp_i1200_check.py
+      - run: python3 tmp_i1200_check.py

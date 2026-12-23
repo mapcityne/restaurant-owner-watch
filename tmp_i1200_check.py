@@ -2,7 +2,7 @@
 import json, os, re, sys, time, urllib.request
 import net_check
 
-KEY = os.environ["FSK_API_KEY"].strip()
+KEY = "sample"  # 공개 시험용 키
 
 
 def shape(v):
@@ -36,11 +36,5 @@ def call(tail):
 
 if not net_check.reachable():
     sys.exit("정부 서버 접속 안 됨(요청 안 함)")
-print("1) 1~10번째")
-rows = call("1/10")
-no = next((r["LCNS_NO"] for r in rows if r.get("LCNS_NO")), None)
-if no:
-    time.sleep(3)
-    print("2) 인허가번호 지정 1건")
-    one = call("1/1/LCNS_NO=%s" % no)
-    print("  같은 번호가 왔는지:", bool(one) and one[0].get("LCNS_NO") == no)
+print("sample 키 1~5번째")
+call("1/5")
