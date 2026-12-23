@@ -415,7 +415,7 @@ function colList(keep){if(keep!==true)CP=0;
  $('cPg').innerHTML=h}
 document.querySelector('.menu').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const c=b.dataset.v==='col';
  document.querySelectorAll('.menu button').forEach(x=>x.classList.toggle('on',x===b));$('vCol').hidden=!c;$('vLog').hidden=c;scrollTo(0,0);
- if(c){if(!$('cFrom').value){$('cFrom').value=day(6);$('cTo').value=day(0)}colLoad()}});
+ if(c){if(!$('cFrom').value){$('cFrom').value=$('cTo').value=day(0)}colLoad()}});
 document.querySelector('.cf .quick').addEventListener('click',e=>{const d=(e.target.dataset||{}).d;if(!d)return;$('cFrom').value=d==='all'?'2026-12-18':day(+d);$('cTo').value=day(0);colLoad()});
 $('cFrom').onchange=$('cTo').onchange=()=>{if($('cFrom').value&&$('cTo').value)colLoad()};$('cSrc').onchange=$('cNew').onchange=()=>colList();
 $('cTabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;CT=b.dataset.t;document.querySelectorAll('#cTabs button').forEach(x=>x.classList.toggle('on',x===b));colList()});
@@ -426,7 +426,7 @@ $('cCsv').onclick=async()=>{const D=CT==='day',q=v=>'"'+String(v??'').replace(/"
  try{await api('/admin/note',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({did,detail:'수집 이력 '+name+' '+body.length+'줄 · '+$('cFrom').value+' ~ '+$('cTo').value})})}catch(e){}
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+[head].concat(body).map(r=>r.map(q).join(',')).join('\r\n')],{type:'text/csv'}));a.download='수집이력_'+name+'_'+day(0).replace(/-/g,'')+'.csv';a.click()};
 
-async function enter(pw){PW=pw;$('from').value=day(6);$('to').value=day(0);
+async function enter(pw){PW=pw;$('from').value=$('to').value=day(0);
  const j=await api('/admin/logs?from='+$('from').value+'&to='+$('to').value+'&limit=20000&did='+encodeURIComponent(did));
  try{sessionStorage.setItem('ow_admin',pw)}catch(e){}
  $('login').style.display='none';$('app').style.display='block';ROWS=j.rows||[];RET=j.retention||180;NAMES=j.names||{};DEVS=j.devs||{};draw();reqLoad();newsLoad()}
