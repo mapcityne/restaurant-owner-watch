@@ -1,0 +1,16 @@
+name: 상가정보 확인 (임시)
+on:
+  push:
+    branches: [claude/project-thread-egwbaf]
+    paths: ["tmp_probe/**"]
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 tmp_probe/probe.py
