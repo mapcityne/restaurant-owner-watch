@@ -97,6 +97,10 @@ def db():
       CREATE TABLE IF NOT EXISTS shop(g INTEGER, id INTEGER, gen INTEGER, sido TEXT, name TEXT, cat INTEGER, rk INTEGER, lk INTEGER,
         lat REAL, lon REAL, PRIMARY KEY(g, id, gen)) WITHOUT ROWID;
       CREATE INDEX IF NOT EXISTS shop_rk ON shop(rk);
+      CREATE TABLE IF NOT EXISTS fresh(id INTEGER PRIMARY KEY, name TEXT, cat INTEGER, prms TEXT, rk INTEGER, lk INTEGER, lat REAL, lon REAL,
+        g INTEGER);
+      CREATE INDEX IF NOT EXISTS fresh_g ON fresh(g);
+      CREATE INDEX IF NOT EXISTS fresh_rk ON fresh(rk);
       CREATE TABLE IF NOT EXISTS near(lcns TEXT PRIMARY KEY, sig TEXT, v TEXT) WITHOUT ROWID;
       CREATE TABLE IF NOT EXISTS off(lcns TEXT, ver TEXT, id INTEGER, PRIMARY KEY(lcns, ver)) WITHOUT ROWID;
       CREATE TABLE IF NOT EXISTS meta(k TEXT PRIMARY KEY, v TEXT);
@@ -207,6 +211,21 @@ def _b64(dots):
     return base64.b64encode(bytes(v for d, a in dots for v in (a, min(250, round(d / 4))))).decode()
 
 
+def _place_fresh(con):
+    """opened.py가 받은 새 가게 중 동그라미에 넣을 것의 칸(g)을 정함. 상가정보에 같은 건물·같은 상호가 있으면 이미 센 가게라 안 넣음."""
+    out = []
+    for i, name, rk, lat, lon in con.execute("SELECT id, name, rk, lat, lon FROM fresh").fetchall():
+        inb = con.execute("SELECT name, lat, lon FROM shop WHERE rk=? ORDER BY gen DESC", (rk,)).fetchall() if rk else []
+        if any(same_name(name, x[0]) for x in inb):
+            out.append((None, lat, lon, i))
+            continue
+        if inb:
+            lat, lon = inb[0][1:]  # 같은 건물은 상가정보 좌표에 맞춤
+        out.append((cell(lat, lon) if lat else None, lat, lon, i))
+    con.executemany("UPDATE fresh SET g=?, lat=?, lon=? WHERE id=?", out)
+    return sum(x[0] is not None for x in out)
+
+
 def _off(con, ver, base):
     """자료 기준 달 이후 문 닫은 가게(같은 건물·같은 상호)의 번호. 동그라미에서 뺌."""
     con.execute("DELETE FROM off WHERE ver<>?", (ver,))
@@ -221,7 +240,10 @@ def _off(con, ver, base):
         mc.close()
     for lc, (name, b) in todo.items():
         if lc not in have:
-            hit = next((i for i, n in con.execute("SELECT id, name FROM shop WHERE rk=?", (b,)) if same_name(name, n)), None) if b else None
+            # 문 닫고 같은 이름으로 새로 허가받은 곳(fresh)은 지금도 영업 중이라 빼지 않음
+            again = b and any(same_name(name, n) for n, in con.execute("SELECT name FROM fresh WHERE rk=?", (b,)))
+            hit = None if again or not b else next(
+                (i for i, n in con.execute("SELECT id, name FROM shop WHERE rk=?", (b,)) if same_name(name, n)), None)
             con.execute("INSERT INTO off VALUES(?,?,?)", (lc, ver, hit))
     con.execute("INSERT OR REPLACE INTO meta VALUES('off_at', ?)", (today,))
     return {r[0] for r in con.execute("SELECT id FROM off WHERE id IS NOT NULL")}
@@ -245,10 +267,10 @@ def _one(con, r, off):
     inb = con.execute("SELECT id, gen, name, cat, lat, lon FROM shop WHERE rk=?", (k,)).fetchall()
     if not inb and _LOT.match(" ".join((r.get("addr") or "").split())):
         inb = con.execute("SELECT id, gen, name, cat, lat, lon FROM shop WHERE lk=? LIMIT 50", (k,)).fetchall()
+    gen = max((x[1] for x in inb), default=0)
+    inb = [x for x in inb if x[1] == gen] + con.execute("SELECT id, 0, name, cat, lat, lon FROM fresh WHERE rk=? AND g IS NOT NULL", (k,)).fetchall()
     if not inb:
         return None
-    gen = max(x[1] for x in inb)
-    inb = [x for x in inb if x[1] == gen]
     me = next((x for n in (r.get("bssh_nm"), r.get("name_before")) if n for x in inb if same_name(n, x[2])), None)
     lat, lon = (me or inb[0])[4:]
     kx, ky = 111320 * math.cos(math.radians(lat)), 110950
@@ -256,7 +278,8 @@ def _one(con, r, off):
     seen, around = set(), []
     for y in (gy - 1, gy, gy + 1):
         for i, g, name, cat, la, lo in con.execute(
-                "SELECT id, gen, name, cat, lat, lon FROM shop WHERE g BETWEEN ? AND ? ORDER BY gen DESC",
+                "SELECT id, gen, name, cat, lat, lon FROM shop WHERE g BETWEEN ?1 AND ?2 UNION ALL "
+                "SELECT id, 0, name, cat, lat, lon FROM fresh WHERE g BETWEEN ?1 AND ?2 ORDER BY 2 DESC",
                 (y * 100000 + gx - 1, y * 100000 + gx + 1)):
             dx, dy = (lo - lon) * kx, (la - lat) * ky
             d = math.hypot(dx, dy)
@@ -298,6 +321,7 @@ def build(rows, bucket_n=64):
         off_at = (con.execute("SELECT v FROM meta WHERE k='off_at'").fetchone() or [""])[0]
         today, off = dt.date.today().strftime("%Y%m%d"), None
         if off_at != today or con.execute("SELECT 1 FROM off WHERE ver=? LIMIT 1", (ver,)).fetchone() is None:
+            _place_fresh(con)
             off = _off(con, ver, min(st["ready"].values()) + "01")  # 하루 한 번(또는 새 자료가 오면) 폐업한 곳을 빼고 모두 다시 셈
         ver += today
         if off is None:
