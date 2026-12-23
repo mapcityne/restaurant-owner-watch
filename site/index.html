@@ -325,7 +325,7 @@ body.closed .arc,body:not(.closed) .stc{display:none}
 <li><b>주변 가게</b>: 300m·500m·1km 안에 음식점이 몇 곳인지, 같은 업종은 어디에 있는지 그림으로 보여 줘요.</li>
 <li><b>동네 움직임</b>: 같은 동네에서 영업 중인 곳, 문 연 곳, 문 닫은 곳, 사장 바뀐 곳을 세어 줘요.</li>
 <li><b>이 자리의 이력</b>과 <b>위생·처분 기록</b>도 함께 나와요.</li></ul>
-<div class="ncaut"><b>⚠ 주의</b><ul><li>자료를 <b>지역별로 차례차례</b> 받고 있어서 아직 비어 있는 칸이 있어요. 얼마나 받았는지는 맨 위 <b>'지금 진행 중'</b>에서 볼 수 있어요.</li><li>주변 가게는 석 달마다 나오는 자료라 실제와 조금 다를 수 있어요. 기준일은 칸마다 적혀 있어요.</li></ul></div></details>
+<div class="ncaut"><b>⚠ 주의</b><ul><li>자료를 <b>지역별로 차례차례</b> 받고 있어서 아직 비어 있는 칸이 있어요. 얼마나 받았는지는 맨 위 <b>'지금 진행 중'</b>에서 볼 수 있어요.</li><li>주변 가게는 공공데이터포털에 <b>석 달마다(분기)</b> 올라오는 자료예요. 지금은 <b>2026년 9월 기준</b>이고, 다음 자료는 <b>2027년 1월 31일</b>에 나올 예정이에요.</li><li>그사이 문 닫은 가게는 따로 빼고 있지만 실제와 조금 다를 수 있어요. 기준일은 칸마다 적혀 있어요.</li></ul></div></details>
 <details data-id="20261222-32"><summary><span class="nd">12.22</span><span class="nt">사이트가 고쳐지면 화면도 저절로 바뀌어요</span><span class="nnew" hidden>NEW</span></summary>
 <ul><li><b>자동 새로 고침</b>을 켜 두면 새 자료뿐 아니라 <b>고친 화면</b>도 저절로 나와요. 고른 조건과 보던 자리는 그대로예요.</li>
 <li>의견을 쓰는 중이거나 알림 창이 떠 있으면, 끝날 때까지 기다렸다가 바꿔요.</li>
@@ -930,6 +930,8 @@ function nearHtml(){
 const ym=d=>d?d.slice(0,4)+'.'+d.slice(4,6):'';
 function lived(a,b){const n=(+b.slice(0,4)-a.slice(0,4))*12+(+b.slice(4,6)-a.slice(4,6))-(b.slice(6)<a.slice(6)?1:0),y=Math.floor(n/12),m=n%12;return n<1?'한 달 못 채우고 폐업':(y?y+'년 ':'')+(m?m+'개월 ':'')+'영업하고 폐업'}
 const PH=(t,a)=>'<div class="ph"><h3>'+t+'</h3>'+(a?'<small>'+a+' 기준</small>':'')+'</div>';
+// 상가정보는 기준 달의 넉 달 뒤 말일쯤 다음 분기 자료가 올라옴(9월 기준 → 다음 등록 예정 1월 31일). 그날이 지났으면 안 적음
+const nextYm=ym=>{const d=new Date(+ym.slice(0,4),+ym.slice(4)+3,28);return d>new Date()?'다음 자료는 '+d.getFullYear()+'년 '+(d.getMonth()+1)+'월 말에 나올 예정이에요. ':''};
 function areaHtml(e){const AT=AR.at||{};
   const o=(AR.shop||{})[e.lcns_no];if(!o)return'<section class="pn"><h3>아직 준비 중이에요</h3><p class="nt0">방금 들어온 가게라 상권분석 자료를 만들고 있어요. 다음 갱신 뒤에 다시 눌러 주세요.</p></section>';
   const t=today().replace(/-/g,''),f=AR.from||{},n=((AR.dong||{})[o.d]||0)&&[...AR.dong[o.d]],L=k=>f[k]&&f[k]>AR.since?md(f[k])+' ~ '+md(t):'최근 3개월('+md(AR.since)+' ~ '+md(t)+')',v=x=>x==null?'<b class="na">모으는 중</b>':'<b>'+x.toLocaleString()+'곳</b>',nn=o.d.split(' ').pop();if(n&&!(f.open<=t))n[1]=null;// 문 연 곳은 전국 명부를 다 받은 다음 날부터 셈
@@ -939,7 +941,7 @@ function areaHtml(e){const AT=AR.at||{};
   +(o.h||[]).map(x=>'<li><b>'+esc(x[0])+'</b><br><span>'+(x[1]?ym(x[1])+' ~ '+ym(x[2])+', '+lived(x[1],x[2]):ym(x[2])+' 폐업')+'</span></li>').join('')+'</ol><p class="nt0">'+(o.h?'':'이 주소에서 전에 문 닫은 가게는 모은 기록에 없어요. ')+'사장 바뀐 기록은 2026-12-14부터, 폐업 기록은 '+fmt(AR.past||'20261216')+'부터 있어요.</p></section>';
   const R=AR.ready||{},ps=o.p||[],lc=past[past.length-1],old=lc?ps.filter(x=>x[0]&&x[0]<lc).length:0;
   h+='<section class="pn">'+PH('위생과 처분 기록',AT.g&&AT.p?(AT.g<AT.p?AT.g:AT.p):'')+'<dl class="hy"><div><dt>위생등급</dt><dd>'+(o.g?'<b class="ok">'+esc(o.g[0])+'</b>'+(o.g[1]?' '+fmt(o.g[1])+' 지정':''):R.g?'지금 받은 등급이 없어요':'자료를 모으는 중이에요')+'</dd></div><div><dt>행정처분</dt><dd>'+(ps.length?'<b class="bad">'+ps.length+'건</b>'+ps.map(x=>'<p>'+fmt(x[0])+' <b>'+esc(x[1])+'</b>'+(x[2]?'<br>'+esc(x[2]):'')+'</p>').join(''):R.p?'지금 공개된 처분이 없어요':'자료를 모으는 중이에요')+'</dd></div></dl>'+(old?'<p class="nt0">'+(old===ps.length?'지금 사장으로 바뀌기 전에 받은 처분이에요.':old+'건은 지금 사장으로 바뀌기 전에 받은 처분이에요.')+'</p>':'')+'</section></div>';
-  return h+'<p class="sr">'+(NR&&NR!=='x'?'주변 가게: 소상공인시장진흥공단 상가정보'+(AR.near.fresh?'에 행정안전부 인허가 자료의 새 가게를 더했어요. ':'예요. 석 달마다 새로 나와서 '+ +AR.near.ym.slice(4)+'월 뒤에 문 연 가게는 빠져 있을 수 있어요. ')+'나머지: ':'')+'식품안전나라 자료를 모은 기록이에요. 매출과 유동인구는 들어 있지 않아요.</p>'}
+  return h+'<p class="sr">'+(NR&&NR!=='x'?'주변 가게: 소상공인시장진흥공단 상가정보'+(AR.near.fresh?'에 행정안전부 인허가 자료의 새 가게를 더했어요. ':'예요. 석 달마다(분기) 새로 나와서 '+ +AR.near.ym.slice(4)+'월 뒤에 문 연 가게는 빠져 있을 수 있어요. ')+nextYm(AR.near.ym)+'나머지: ':'')+'식품안전나라 자료를 모은 기록이에요. 매출과 유동인구는 들어 있지 않아요.</p>'}
 async function areaShow(l){
   const e=l&&oneRow(DATA.rows).find(r=>r.lcns_no===l),w=innerWidth-document.documentElement.clientWidth,was=SHL;SHL=e?l:null;
   $('shP').hidden=!e;$('app').inert=!!e;document.body.classList.toggle('nwo',!!e);document.body.style.paddingRight=e&&w?w+'px':'';
