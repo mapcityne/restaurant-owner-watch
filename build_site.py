@@ -181,6 +181,20 @@ def area_progress(now):
     return out
 
 
+def near_fresh():
+    """주변 가게에 새로 연 가게까지 들어갔는지. 소식 글의 자료 설명을 바꾸는 데 씀."""
+    try:
+        con = near.db()
+        try:
+            n = con.execute("SELECT COUNT(*) FROM fresh WHERE g IS NOT NULL").fetchone()[0]
+        finally:
+            con.close()
+        return bool(n and opened.ready())
+    except Exception as ex:
+        print("::warning::새 가게 자료 상태를 읽지 못함: %s" % type(ex).__name__)
+        return False
+
+
 def progress_items(rows):
     """화면 '지금 진행 중' 칸: 진행 중인 일만 담고, 끝나면 빠져서 칸이 저절로 사라짐."""
     now = dt.datetime.now()
@@ -343,6 +357,7 @@ def main():
         "runs": runs,
         "rows": out_rows,
         "progress": progress_items(rows),
+        "near_fresh": near_fresh(),
     }
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     with open(OUT, "w", encoding="utf-8") as f:

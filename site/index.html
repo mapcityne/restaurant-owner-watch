@@ -50,6 +50,7 @@ label.ck:has(input:checked){border-color:var(--acc);background:var(--soft);color
 .pgb .pi{padding:16px 20px 18px;border-radius:14px;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.08)}.pgb .pi+.pi{margin-top:9px}.pgb .pt{display:flex;justify-content:space-between;gap:10px;font-size:15px;font-weight:700;color:var(--ink)}
 .pgb .pe{flex:none;font-size:12.5px;font-weight:600;color:#b45309}.pgb .pd{margin-top:5px;font-size:13.5px;line-height:1.7;color:#57534e}
 .pgb .pb{margin-top:10px;height:8px;border-radius:4px;background:#fde68a;overflow:hidden}.pgb .pb i{display:block;height:100%;background:#f59e0b;border-radius:4px}
+.pgs{margin-top:14px}.pgs+.pgs{margin-top:16px;padding-top:15px;border-top:1px solid #f0eeec}.pgh{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 9px;font-size:13.5px;color:#57534e}.pgh b{color:var(--ink)}.pgh em{margin-left:auto;font-style:normal;font-weight:700;color:var(--acc)}.pgb .pgs .pb{margin-top:7px}.pgb .pgs .pd{font-size:12.5px}
 .rck{display:inline-block;white-space:nowrap;margin-top:2px;padding:0 5px;border:1px solid #f59e0b;border-radius:3px;background:#fffbeb;color:#b45309;font:inherit;font-size:11px;line-height:1.5;cursor:pointer}.rck:hover,.rck[aria-expanded=true]{border-color:#b45309;background:#fef3c7}
 .rck.yt{border-color:#7c3aed;background:#f5f0ff;color:#6d28d9}.rck.yt:hover,.rck.yt[aria-expanded=true]{border-color:#6d28d9;background:#ede9fe}.rpop.y{border-color:#7c3aed}.rpop.y b{color:#6d28d9}
 .rck.hst{border-color:var(--acc);background:#fff;color:var(--acc2)}.rck.hst:hover,.rck.hst[aria-expanded=true]{border-color:var(--acc2);background:#f0fdf4}.rpop.h{border-color:var(--acc)}.rpop.h b{color:var(--acc2)}.rpop .hl{display:flex;gap:12px}.rpop small{display:block;margin-top:6px;color:#78716c;font-size:12px}
@@ -250,6 +251,8 @@ body.closed .arc,body:not(.closed) .stc{display:none}
 .sm1{margin:7px 0 12px;font-size:15px;line-height:1.55;color:#57534e;word-break:keep-all}.sm1 b{font-size:19px;color:var(--acc2);font-weight:800}.g3{display:grid;grid-template-columns:230px minmax(0,1fr) minmax(0,1.06fr);gap:24px}.g3 h4{margin:0 0 8px;font-size:13px;font-weight:700;color:#57534e}
 .rd{display:block;width:100%;max-width:230px;margin:auto}.lg{display:flex;flex-wrap:wrap;justify-content:center;gap:2px 12px;margin-top:6px;font-size:12px;color:#57534e;white-space:nowrap}.lg i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px}
 .br{display:grid;grid-template-columns:86px minmax(0,1fr) 48px;align-items:center;gap:8px;height:27px;font-size:13.5px}.br span:last-child{text-align:right;font-variant-numeric:tabular-nums}.br i{display:block;height:12px;min-width:2px;border-radius:0 3px 3px 0;background:#c9c5bc}.br.me{font-weight:800;color:var(--acc2)}.br.me i{background:var(--acc)}
+button.br{width:100%;padding:0;border:0;border-radius:4px;background:none;color:inherit;font-family:inherit;font-weight:inherit;text-align:left;cursor:pointer}button.br:hover{background:var(--soft)}button.br span:first-child{white-space:nowrap;text-decoration:underline;text-decoration-color:#c9c5bc;text-underline-offset:4px}button.br em{display:inline-block;width:6px;height:6px;margin:0 0 3px 7px;border:solid currentColor;border-width:0 1.6px 1.6px 0;transform:rotate(45deg)}button.br[aria-expanded=true] em{margin-bottom:-1px;transform:rotate(225deg)}
+.bx{margin:9px 0 6px;padding:5px 0;border-radius:8px;background:#f7f6f3;box-shadow:0 0 0 6px #f7f6f3}
 .nr{list-style:none;margin:0;padding:0}.nr li{display:flex;align-items:center;gap:8px;min-height:32px;padding:4px 0;border-bottom:1px solid #eeebe4;font-size:13.5px}.nr li:last-child{border:0}.nr .n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.nr .d{color:#57534e;font-variant-numeric:tabular-nums}.nr .t{flex:none;padding:1px 6px;border-radius:3px;background:#eff6ff;color:#1d4ed8;font-size:11.5px;font-weight:700}
 @media(max-width:820px){.g3{grid-template-columns:minmax(0,1fr);gap:18px}.rd{max-width:250px}.sg button{min-height:40px}}
 .tl{list-style:none;margin:10px 0 0;padding:0}.tl li{position:relative;padding:0 0 10px 20px;font-size:13.5px;line-height:1.55;word-break:keep-all}.tl li:before{content:"";position:absolute;left:1px;top:6px;width:9px;height:9px;border-radius:50%;background:#c9c5bc}.tl li:not(:last-child):after{content:"";position:absolute;left:5px;top:17px;bottom:-4px;width:1px;background:#ddd8cd}.tl li.now:before{background:#1d4ed8}.tl li:last-child{padding-bottom:0}.tl span{color:#57534e}.tl em{font-style:normal;font-weight:700;color:#1d4ed8}
@@ -258,7 +261,7 @@ body.closed .arc,body:not(.closed) .stc{display:none}
 /* PC 넓은 화면: 창을 옆으로 넓혀 내리지 않고 한눈에 봄(위 동네 움직임, 왼쪽 주변 가게, 오른쪽 이력·위생) */
 @media(min-width:1120px){.shc:has(.mv){width:min(1340px,calc(100vw - 40px))}.shs:has(.mv){display:grid;grid-template-columns:minmax(0,1fr) minmax(330px,392px);gap:10px}.shs>.mv{grid-column:1/-1;display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:0 34px;padding:12px 20px}.mv .ph{display:block}.mv .ph small{display:block;margin-top:2px}.mv .t4,.mv .nt0{margin:0}.shs>#shN,.shs>.g2{margin:0}#shN>.pn{height:100%;box-sizing:border-box}
 .shs>.g2{display:flex;flex-direction:column}.g2 .pn:last-child{flex:1}.shs:has(.mv)>.sr{grid-column:1/-1;margin:0 4px}}
-@media(min-width:1300px){#shN .g3{grid-template-columns:290px minmax(0,1fr) minmax(0,1.25fr)}#shN .rd{max-width:290px}#shN .br{height:36px;grid-template-columns:74px minmax(0,1fr) 40px}#shN .nr li{min-height:42px;box-sizing:border-box}}
+@media(min-width:1300px){#shN .g3{grid-template-columns:290px minmax(0,1fr) minmax(0,1.25fr)}#shN .rd{max-width:290px}#shN .br{height:36px;grid-template-columns:84px minmax(0,1fr) 40px}#shN .bx .br{height:27px}#shN .nr li{min-height:42px;box-sizing:border-box}}
 @media(min-width:1120px) and (max-width:1299px){#shN .g3{grid-template-columns:210px minmax(0,1fr) minmax(0,1.1fr);gap:18px}}
 .shs .sr{margin:12px 4px 0;font-size:12px;line-height:1.6;color:#6b655b;word-break:keep-all}
 @media(max-width:640px){.shc .nwh{padding:16px 12px 8px 18px}.shs{padding:4px 12px 14px}.g2{grid-template-columns:1fr}.pn{padding:15px 16px}.t4{grid-template-columns:1fr 1fr;gap:16px 0}.t4 div:nth-child(odd){padding-left:0;border:0}}
@@ -331,7 +334,7 @@ body.closed .arc,body:not(.closed) .stc{display:none}
 <li><b>주변 가게</b>: 300m·500m·1km 안에 음식점이 몇 곳인지, 같은 업종은 어디에 있는지 그림으로 보여 줘요.</li>
 <li><b>동네 움직임</b>: 같은 동네에서 영업 중인 곳, 문 연 곳, 문 닫은 곳, 사장 바뀐 곳을 세어 줘요.</li>
 <li><b>이 자리의 이력</b>과 <b>위생·처분 기록</b>도 함께 나와요.</li></ul>
-<div class="ncaut"><b>⚠ 주의</b><ul><li>자료를 <b>지역별로 차례차례</b> 받고 있어서 아직 비어 있는 칸이 있어요. 얼마나 받았는지는 맨 위 <b>'지금 진행 중'</b>에서 볼 수 있어요.</li><li>주변 가게는 공공데이터포털에 <b>석 달마다(분기)</b> 올라오는 자료예요. 지금은 <b>2026년 9월 기준</b>이고, 다음 자료는 <b>2027년 1월 31일</b>에 나올 예정이에요.</li><li>그사이 문 닫은 가게는 따로 빼고 있지만 실제와 조금 다를 수 있어요. 기준일은 칸마다 적혀 있어요.</li></ul></div></details>
+<div class="ncaut"><b>⚠ 주의</b><ul><li>자료를 <b>지역별로 차례차례</b> 받고 있어서 아직 비어 있는 칸이 있어요. 얼마나 받았는지는 맨 위 <b>'지금 진행 중'</b>에서 볼 수 있어요.</li><li class="of">주변 가게는 공공데이터포털에 <b>석 달마다(분기)</b> 올라오는 자료예요. 지금은 <b>2026년 9월 기준</b>이고, 다음 자료는 <b>2027년 1월 31일</b>에 나올 예정이에요.</li><li class="of">그사이 문 닫은 가게는 따로 빼고 있지만 실제와 조금 다를 수 있어요. 기준일은 칸마다 적혀 있어요.</li><li class="nf" hidden>주변 가게는 석 달마다(분기) 나오는 자료에 <b>새로 연 가게는 더하고 문 닫은 가게는 빼서</b> 보여 줘요. 그래서 석 달을 기다리지 않아도 <b>보통 며칠 안에</b> 바뀌어요.</li><li class="nf" hidden>바탕 자료는 지금 2026년 9월 기준이고, 다음은 2027년 1월 31일에 나올 예정이에요. 언제까지 반영했는지는 칸마다 적혀 있어요.</li></ul></div></details>
 <details data-id="20261222-32"><summary><span class="nd">12.22</span><span class="nt">사이트가 고쳐지면 화면도 저절로 바뀌어요</span><span class="nnew" hidden>NEW</span></summary>
 <ul><li><b>자동 새로 고침</b>을 켜 두면 새 자료뿐 아니라 <b>고친 화면</b>도 저절로 나와요. 고른 조건과 보던 자리는 그대로예요.</li>
 <li>의견을 쓰는 중이거나 알림 창이 떠 있으면, 끝날 때까지 기다렸다가 바꿔요.</li>
@@ -704,8 +707,11 @@ function draw(keep){
    const t0=today().replace(/-/g,''),past=ds.filter(d=>d<=t0);
    $('info').innerHTML='자료 범위 <b>'+(past.length?fmt(past[0])+' ~ '+fmt(past[past.length-1]):'-')+'</b>'}
   $('tbl').classList.toggle('hidepv',CL||!$('showPrev').checked);
-  {const pg=DATA.progress||[];$('prog').hidden=!pg.length;$('progN').textContent=pg.length+'건';if(!pg.length&&BX==='prog')boxShow(null);
-   $('progList').innerHTML=pg.map(p=>'<div class="pi"><div class="pt"><span>'+esc(p.t)+'</span>'+(p.eta?'<span class="pe">'+esc(p.eta)+'쯤 끝</span>':'')+'</div><div class="pd">'+esc(p.d)+'</div>'+(p.pct!=null?'<div class="pn1">'+(p.c?'<span>'+esc(p.c)+'</span>':'')+'<b>'+(+p.pct||0)+'%</b></div><div class="pb"><i style="width:'+(+p.pct||0)+'%"></i></div>':'')+'</div>').join('')}
+  document.querySelectorAll('.nf').forEach(x=>x.hidden=!DATA.near_fresh);document.querySelectorAll('.of').forEach(x=>x.hidden=!!DATA.near_fresh); // 새로 연 가게 자료가 들어오면 안내 글이 저절로 바뀜
+  {const PA='상권분석: ',pa=(DATA.progress||[]).filter(p=>p.t.startsWith(PA)),pg=(DATA.progress||[]).filter(p=>!pa.includes(p));if(pa.length)pg.unshift({subs:pa}); // 상권분석 자료는 한 칸에 모음
+   $('prog').hidden=!pg.length;$('progN').textContent=pg.length+'건';if(!pg.length&&BX==='prog')boxShow(null);
+   const eta=p=>p.eta?'<span class="pe">'+esc(p.eta)+'쯤 끝</span>':'',bar=p=>'<div class="pb"><i style="width:'+(+p.pct||0)+'%"></i></div>';
+   $('progList').innerHTML=pg.map(p=>p.subs?'<div class="pi"><div class="pt"><span>상권분석 자료 받는 중</span></div>'+p.subs.map(q=>'<div class="pgs"><div class="pgh"><b>'+esc(q.t.slice(PA.length))+'</b>'+(q.c?'<span>'+esc(q.c)+'</span>':'')+eta(q)+'<em>'+(+q.pct||0)+'%</em></div>'+bar(q)+'<div class="pd">'+esc(q.d)+'</div></div>').join('')+'</div>':'<div class="pi"><div class="pt"><span>'+esc(p.t)+'</span>'+eta(p)+'</div><div class="pd">'+esc(p.d)+'</div>'+(p.pct!=null?'<div class="pn1">'+(p.c?'<span>'+esc(p.c)+'</span>':'')+'<b>'+(+p.pct||0)+'%</b></div>'+bar(p):'')+'</div>').join('')}
   $('pvNote').hidden=!(!CL&&MODE!=='simple'&&($('showPrev').checked||$('onlyPrev').checked));
   const n=rows.length;
   const size=+$('pgSize').value,pages=size?Math.max(1,Math.ceil(n/size)):1;if(PG>=pages)PG=pages-1;const off=size?PG*size:0;
@@ -919,19 +925,21 @@ async function loadNear(l){
   if(!AR.near)return null;const k=/^\d{6}$/.test(l.slice(-6))?+l.slice(-6)%AR.near.n:0;
   if(!NRC[k])NRC[k]=await decrypt(await fetch('near-'+String(k).padStart(2,'0')+'.enc.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw new Error();return r.json()}),PW,true);
   return NRC[k][l]}
+let ETC=false; // 업종별 가게 수의 '그 밖'을 펼쳤는지
 function nearHtml(){
   const e=SHE,H=(m,t)=>'<section class="pn"><h3>주변 가게</h3><p class="nt0"><b>'+m+'</b><br>'+t+'</p></section>',A=AR.near,v=NR;
   if(v==='x')return H('주변 가게를 불러오지 못했어요.','창을 닫고 잠시 뒤 다시 눌러 주세요.');
   if(!v)return!A||A.wait.includes(e.region)?H('이 지역 자료를 받는 중이에요.','전국 음식점 위치를 차례로 받고 있어요. 다 받으면 여기에 동그라미 그림이 나와요.'):H('아직 이 가게의 위치를 찾지 못했어요.','주변 가게 자료는 석 달마다 새로 나와서, 최근에 문을 연 가게는 빠져 있을 수 있어요.');
   const C=A.cats,k=v.c==null?'':C[v.c],W=x=>x===1000?'1km':x+'m',c=v.n[[300,500,1000].indexOf(SHR)],tot=Object.values(c).reduce((a,b)=>a+b,0),me=c[v.c]||0;
   const L=Object.entries(c).map(x=>[C[x[0]],x[1]]).filter(x=>x[0]!=='기타').sort((a,b)=>b[1]-a[1]),T=L.slice(0,6);if(me&&k!=='기타'&&!T.some(x=>x[0]===k))T[5]=[k,me];
-  const etc=tot-T.reduce((a,b)=>a+b[1],0);if(etc)T.push(['그 밖',etc]);const m=Math.max(...T.map(x=>x[1])),rk=L.filter(x=>x[1]>me).length+1;
+  const etc=tot-T.reduce((a,b)=>a+b[1],0);E=Object.entries(c).map(x=>[C[x[0]],x[1]]).filter(x=>!T.some(t=>t[0]===x[0])).sort((a,b)=>(a[0]==='기타')-(b[0]==='기타')||b[1]-a[1]);if(E.length===1)T.push(E[0]);else if(etc)T.push(['그 밖',etc]);const m=Math.max(...T.map(x=>x[1])),rk=L.filter(x=>x[1]>me).length+1;
   const P=t=>{const b=atob(t),o=[];for(let i=0;i<b.length;i+=2){const d=b.charCodeAt(i+1)*4;if(d<=SHR)o.push([b.charCodeAt(i)/256*2*Math.PI,d])}return o},z=tot>600?1.4:SHR===1000?2.1:SHR===500?2.7:3.4,dot=g=>x=>'<circle cx="'+(115+Math.cos(x[0])*x[1]/SHR*106).toFixed(1)+'" cy="'+(115+Math.sin(x[0])*x[1]/SHR*106).toFixed(1)+'" r="'+(g?z+1.4:z)+'" fill="'+(g?'#15803d" stroke="#fff" stroke-width=".8':'#c9c5bc')+'"/>';
   return'<section class="pn"><div class="ph"><h3>주변 가게</h3><small>'+A.ym.slice(0,4)+'년 '+ +A.ym.slice(4)+'월 기준'+(A.fresh?' + 새로 연 가게와 폐업 반영('+md(A.fresh<A.off?A.fresh:A.off)+')':A.off?', 그 뒤 확인된 폐업은 뺌('+md(A.off)+'까지)':'')+'</small><div class="sg" role="group" aria-label="거리 고르기">'+[300,500,1000].map(x=>'<button type="button" data-r="'+x+'" aria-pressed="'+(x===SHR)+'">'+W(x)+'</button>').join('')+'</div></div>'
   +'<p class="sm1">'+W(SHR)+' 안에 다른 음식점이 '+(tot?'<b>'+tot.toLocaleString()+'곳</b>'+(k&&k!=='기타'?' 있고, 그중 같은 업종('+esc(k)+')은 '+(me?'<b>'+me.toLocaleString()+'곳</b>이에요. 업종 가운데 '+(rk===1?'가장':rk+'번째로')+' 많아요.':'없어요.'):' 있어요.'):'없어요.')+'</p>'
   +'<div class="g3"><div><svg class="rd" viewBox="0 0 230 230" role="img" aria-label="이 가게를 가운데 두고 주변 음식점을 거리와 방향대로 찍은 그림. 위쪽이 북쪽"><circle cx="115" cy="115" r="110" fill="#fafaf8" stroke="#ddd8cd"/><circle cx="115" cy="115" r="53" fill="none" stroke="#ddd8cd" stroke-dasharray="3 3"/>'+P(v.b).map(dot(0)).join('')+P(v.a).map(dot(k)).join('')
   +'<g font-size="10.5" font-weight="700" fill="#57534e" text-anchor="middle" stroke="#fafaf8" stroke-width="4" paint-order="stroke"><text x="115" y="66">'+SHR/2+'m</text><text x="115" y="17">'+W(SHR)+'</text></g><circle cx="115" cy="115" r="7.5" fill="#1d4ed8" stroke="#fff" stroke-width="2.5"/></svg><div class="lg"><span><i style="background:#1d4ed8"></i>이 가게</span>'+(k?'<span><i style="background:#15803d"></i>'+esc(k)+'</span>':'')+'<span><i style="background:#c9c5bc"></i>'+(k?'다른 업종':'음식점')+'</span></div></div>'
-  +'<div><h4>업종별 가게 수</h4>'+T.map(x=>'<div class="br'+(x[0]===k?' me':'')+'"><span>'+esc(x[0])+'</span><i style="width:'+x[1]/m*100+'%"></i><span>'+x[1].toLocaleString()+'곳</span></div>').join('')+'</div>'
+  +'<div><h4>업종별 가게 수</h4>'+T.map(x=>{const o=x[0]==='그 밖',B=(x,q)=>'<span>'+esc(x[0])+(q||'')+'</span><i style="width:'+x[1]/m*100+'%"></i><span>'+x[1].toLocaleString()+'곳</span>';
+   return o?'<button type="button" class="br" data-etc aria-expanded="'+ETC+'" title="세부 업종 '+(ETC?'접기':'보기')+'">'+B(x,'<em></em>')+'</button>'+(ETC?'<div class="bx">'+E.map(y=>'<div class="br'+(y[0]===k?' me':'')+'">'+B(y)+'</div>').join('')+'</div>':''):'<div class="br'+(x[0]===k?' me':'')+'">'+B(x)+'</div>'}).join('')+'</div>'
   +'<div><h4>'+(k?'가까운 '+(k==='기타'?'기타 업종':esc(k))+' 가게':'같은 업종 가게')+'</h4>'+(!k?'<p class="nt0">자료에서 이 건물은 찾았지만 이 가게 이름은 없어서, 어떤 업종인지 몰라요. 그래서 건물을 가운데 두고 음식점 전체만 세었어요.</p>':v.s.length?'<ul class="nr">'+v.s.map(x=>'<li><span class="n" title="'+esc(x[0])+'">'+esc(x[0])+'</span>'+(x[2]?'<span class="t">'+md(x[2])+' 사장 바뀜</span>':'')+'<span class="d">'+(x[1]<10?'바로 옆':x[1].toLocaleString()+'m')+'</span></li>').join('')+'</ul>':'<p class="nt0">1km 안에 같은 업종 가게가 없어요.</p>')+'</div></div></section>'}
 const ym=d=>d?d.slice(0,4)+'.'+d.slice(4,6):'';
 function lived(a,b){const n=(+b.slice(0,4)-a.slice(0,4))*12+(+b.slice(4,6)-a.slice(4,6))-(b.slice(6)<a.slice(6)?1:0),y=Math.floor(n/12),m=n%12;return n<1?'한 달 못 채우고 폐업':(y?y+'년 ':'')+(m?m+'개월 ':'')+'영업하고 폐업'}
@@ -947,17 +955,18 @@ function areaHtml(e){const AT=AR.at||{};
   +(o.h||[]).map(x=>'<li><b>'+esc(x[0])+'</b><br><span>'+(x[1]?ym(x[1])+' ~ '+ym(x[2])+', '+lived(x[1],x[2]):ym(x[2])+' 폐업')+'</span></li>').join('')+'</ol><p class="nt0">'+(o.h?'':'이 주소에서 전에 문 닫은 가게는 모은 기록에 없어요. ')+'사장이 바뀐 기록은 2026-12-14부터 모아서 <b>그 전에 바뀐 적이 있는지는 알 수 없어요.</b> 폐업 기록은 '+fmt(AR.past||'20261216')+'부터 있어요.</p></section>';
   const R=AR.ready||{},ps=o.p||[],lc=past[past.length-1],old=lc?ps.filter(x=>x[0]&&x[0]<lc).length:0;
   h+='<section class="pn">'+PH('위생과 처분 기록',AT.g&&AT.p?(AT.g<AT.p?AT.g:AT.p):'')+'<dl class="hy"><div><dt>위생등급</dt><dd>'+(o.g?'<b class="ok">'+esc(o.g[0])+'</b>'+(o.g[1]?' '+fmt(o.g[1])+' 지정':''):R.g?'지금 받은 등급이 없어요':'자료를 모으는 중이에요')+'</dd></div><div><dt>행정처분</dt><dd>'+(ps.length?'<b class="bad">'+ps.length+'건</b>'+ps.map(x=>'<p>'+fmt(x[0])+' <b>'+esc(x[1])+'</b>'+(x[2]?'<br>'+esc(x[2]):'')+'</p>').join(''):R.p?'지금 공개된 처분이 없어요':'자료를 모으는 중이에요')+'</dd></div></dl>'+(old?'<p class="nt0">'+(old===ps.length?'지금 사장으로 바뀌기 전에 받은 처분이에요.':old+'건은 지금 사장으로 바뀌기 전에 받은 처분이에요.')+'</p>':'')+'</section></div>';
-  return h+'<p class="sr">'+(NR&&NR!=='x'?'주변 가게: 소상공인시장진흥공단 상가정보'+(AR.near.fresh?'에 행정안전부 인허가 자료의 새 가게를 더했어요. ':'예요. 석 달마다(분기) 새로 나와서 '+ +AR.near.ym.slice(4)+'월 뒤에 문 연 가게는 빠져 있을 수 있어요. ')+nextYm(AR.near.ym)+'나머지: ':'')+'식품안전나라 자료를 모은 기록이에요. 매출과 유동인구는 들어 있지 않아요.</p>'}
+  return h+'<p class="sr">'+(NR&&NR!=='x'?'주변 가게: 소상공인시장진흥공단 상가정보'+(AR.near.fresh?'(석 달마다)에 행정안전부 인허가 자료로 새로 연 가게를 더하고, 문 닫은 가게는 뺐어요. 보통 며칠 안에 반영돼요. ':'예요. 석 달마다(분기) 새로 나와서 '+ +AR.near.ym.slice(4)+'월 뒤에 문 연 가게는 빠져 있을 수 있어요. ')+nextYm(AR.near.ym)+'나머지: ':'')+'식품안전나라 자료를 모은 기록이에요. 매출과 유동인구는 들어 있지 않아요.</p>'}
 async function areaShow(l){
   const e=l&&oneRow(DATA.rows).find(r=>r.lcns_no===l),w=innerWidth-document.documentElement.clientWidth,was=SHL;SHL=e?l:null;
   $('shP').hidden=!e;$('app').inert=!!e;document.body.classList.toggle('nwo',!!e);document.body.style.paddingRight=e&&w?w+'px':'';
   if(!e){const b=was&&[...document.querySelectorAll('.arb')].find(x=>x.dataset.l===was);if(b)b.focus({preventScroll:true});return}
   $('shT').innerHTML=esc(e.bssh_nm)+' <small>상권분석</small>';$('shM').textContent=[e.induty,e.addr].filter(Boolean).join(' · ');$('shS').innerHTML='<p class="sr">불러오는 중…</p>';$('shS').scrollTop=0;$('shC').focus();
-  let h;try{await loadArea();const n=await loadNear(l).catch(()=>'x');if(SHL!==l)return;SHE=e;NR=n;SHR=500;h=areaHtml(e)}catch(x){h='<section class="pn"><h3>불러오지 못했어요</h3><p class="nt0">잠시 뒤 다시 눌러 주세요.</p></section>'}
+  let h;try{await loadArea();const n=await loadNear(l).catch(()=>'x');if(SHL!==l)return;SHE=e;NR=n;SHR=500;ETC=false;h=areaHtml(e)}catch(x){h='<section class="pn"><h3>불러오지 못했어요</h3><p class="nt0">잠시 뒤 다시 눌러 주세요.</p></section>'}
   if(SHL===l)$('shS').innerHTML=h}
 $('tb').addEventListener('click',e=>{const b=e.target.closest('.arb');if(b)areaShow(b.dataset.l)});
 $('shX').onclick=()=>areaShow(null);
-$('shS').addEventListener('click',e=>{const b=e.target.closest('[data-r]');if(!b)return;SHR=+b.dataset.r;$('shN').innerHTML=nearHtml();$('shN').querySelector('[data-r="'+SHR+'"]').focus({preventScroll:true})});
+$('shS').addEventListener('click',e=>{const t=e.target.closest('[data-etc]');if(t){ETC=!ETC;$('shN').innerHTML=nearHtml();$('shN').querySelector('[data-etc]').focus({preventScroll:true});const x=$('shN').querySelector('.bx');if(x)x.scrollIntoView({block:'nearest'});return}
+  const b=e.target.closest('[data-r]');if(!b)return;SHR=+b.dataset.r;$('shN').innerHTML=nearHtml();$('shN').querySelector('[data-r="'+SHR+'"]').focus({preventScroll:true})});
 {let dn=false;$('shP').onpointerdown=e=>{dn=e.target===$('shP')};$('shP').onclick=e=>{if(dn&&e.target===$('shP'))areaShow(null)}}
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&SHL)areaShow(null)});
 $('brand').addEventListener('click',()=>{if(document.querySelector('.layout').hidden)showView('list')});
