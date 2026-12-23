@@ -707,6 +707,15 @@ class SiteClient:
 SIDO_CODE = {"서울": "11", "부산": "26", "대구": "27", "인천": "28", "광주·전남": "12", "대전": "30",
              "울산": "31", "세종": "3611", "경기": "41", "강원": "51", "충북": "43", "충남": "44",
              "전북": "52", "경북": "47", "경남": "48", "제주": "50"}
+# 자료를 받는 지역 순서(사용자 결정): 대구, 서울, 경기, 부산, 광주, 그다음 나머지. 위 SIDO_CODE의 순서는 받던 자리 기록에 쓰이니 바꾸지 말 것
+COLLECT_ORDER = ["27", "11", "41", "26", "12"]
+COLLECT_ORDER += [c for c in SIDO_CODE.values() if c not in COLLECT_ORDER]
+
+
+def region_rank(addr):
+    """받는 순서에서 이 주소의 지역이 몇 번째인지."""
+    c = SIDO_CODE.get(region_of(addr))
+    return COLLECT_ORDER.index(c) if c else len(COLLECT_ORDER)
 
 
 def remember_owner(con, lcns_no, owner, status, now):
@@ -871,7 +880,7 @@ def newcomers_once(cfg):
     row = con.execute("SELECT v FROM meta WHERE k='newcomers_order'").fetchone()
     order = json.loads(row["v"]) if row else {}  # 지역별 정렬 방향: "new"=첫 쪽이 최신, "old"=끝 쪽이 최신
     try:
-        for code in dict.fromkeys(SIDO_CODE.values()):
+        for code in COLLECT_ORDER:
             page = []
             if order.get(code) != "old":
                 page = site.search(sido=code, page=1, size=1000)
@@ -910,15 +919,34 @@ def newcomers_once(cfg):
 ADDR_PAGES_PER_RUN = 10   # 주소 다시 받기: 급하지 않아 전국 명부보다 천천히
 
 
-ADDR_FIRST = "27"  # 주소는 대구부터 채움(사용자 결정). 그다음은 원래 지역 순서
-
-
-def addr_first_left(fill, st):
-    """주소를 먼저 채울 지역(대구)이 아직 남았는지. 원래 순서로 이미 지났거나 처음부터 주소까지 받은 지역이면 False."""
+def addr_plan(fill):
+    """주소를 다시 채울 지역을 받는 순서대로 [(코드, 마지막 쪽 또는 None=끝까지)]. 나머지는 명부를 받을 때 주소까지 받음."""
     codes = list(dict.fromkeys(SIDO_CODE.values()))
-    f = codes.index(ADDR_FIRST)
-    end_i = (fill.get("addr_from") or [len(codes), 1])[0]
-    return not st.get("done") and not (st.get("first") or {}).get("done") and st.get("i", 0) < f < end_i
+    # 이 기능 전에 명부가 이미 끝났으면 addr_from이 없음 → 전부 다시
+    end_i, end_page = fill.get("addr_from") or [len(codes), 1]
+    out = []
+    for c in COLLECT_ORDER:
+        j = codes.index(c)
+        if j < end_i:
+            out.append((c, None))
+        elif j == end_i and end_page > 1:
+            out.append((c, end_page - 1))
+    return out
+
+
+def addr_at(st):
+    """지역마다 어디까지 받았는지 {코드: {page, pages, done}}. 예전 기록(지역 차례 번호 i와 쪽 번호)은 이 모양으로 옮김."""
+    if "at" in st:
+        return st["at"]
+    codes = list(dict.fromkeys(SIDO_CODE.values()))
+    i, at = st.get("i", 0), {}
+    for c in codes[:i]:
+        at[c] = {"page": 1, "done": "예전 기록"}
+    if i < len(codes) and st.get("page", 1) > 1:
+        at[codes[i]] = {"page": st["page"], "pages": st.get("pages")}
+    if st.get("first") and not at.get("27", {}).get("done"):  # 대구를 먼저 받던 때
+        at["27"] = dict(st["first"])
+    return at
 
 
 def addr_fill_once(cfg, max_pages=ADDR_PAGES_PER_RUN):
@@ -931,13 +959,13 @@ def addr_fill_once(cfg, max_pages=ADDR_PAGES_PER_RUN):
     try:
         meta = {r["k"]: json.loads(r["v"]) for r in con.execute(
             "SELECT k, v FROM meta WHERE k IN ('fill_state','addr_state')")}
-        fill, st = meta.get("fill_state") or {}, meta.get("addr_state") or {"i": 0, "page": 1, "saved": 0}
+        fill, st = meta.get("fill_state") or {}, meta.get("addr_state") or {"saved": 0}
         if not fill.get("done") or st.get("done"):
             return ""
         before = st["saved"]
-        codes = list(dict.fromkeys(SIDO_CODE.values()))
-        # 이 기능 전에 명부가 이미 끝났으면 addr_from이 없음 → 전부 다시
-        end_i, end_page = fill.get("addr_from") or [len(codes), 1]
+        at = addr_at(st)
+        st = {"saved": st["saved"], "at": at}
+        plan = addr_plan(fill)
         site = SiteClient()
         now = dt.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 
@@ -945,27 +973,20 @@ def addr_fill_once(cfg, max_pages=ADDR_PAGES_PER_RUN):
             con.execute("INSERT OR REPLACE INTO meta VALUES('addr_state', ?)", (json.dumps(st),))
             con.commit()
         while True:
-            first = addr_first_left(fill, st)
-            w = st.setdefault("first", {"page": 1}) if first else st  # 지금 받는 지역의 쪽 번호가 든 곳
-            if not first and st["i"] < len(codes) and codes[st["i"]] == ADDR_FIRST and (st.get("first") or {}).get("done"):
-                st.update(i=st["i"] + 1, page=1, pages=None)
-                continue
-            if not first and (st["i"] >= len(codes) or (st["i"], st["page"]) >= (end_i, end_page)):
+            code, last = next((x for x in plan if not at.get(x[0], {}).get("done")), (None, None))
+            if not code:
                 st["done"] = now
                 save()
                 break
             if got >= max_pages:
                 break
-            code = ADDR_FIRST if first else codes[st["i"]]
+            w = at.setdefault(code, {"page": 1})
             if not w.get("pages"):
                 w["pages"] = max(1, (site.search(sido=code, cnt=True) + 999) // 1000)
                 time.sleep(site_delay(cfg))
-            if w["page"] > w["pages"]:
-                if first:
-                    w["done"] = now
-                    save()
-                else:
-                    st.update(i=st["i"] + 1, page=1, pages=None)
+            if w["page"] > min(w["pages"], last or w["pages"]):
+                w["done"] = now
+                save()
                 continue
             for b in site.search(sido=code, page=w["page"], size=1000):
                 lc = b.get("LCNS_NO")
@@ -1136,7 +1157,9 @@ def poll_once(cfg, verbose=False):
                            "ORDER BY chng_dt DESC", (dt.date.today().strftime("%Y%m%d"),)).fetchall()
         # 내가 고른 지역부터 먼저, 한 번에 너무 오래 걸리지 않게 개수 제한
         mine = set(cfg.get("regions") or [])
-        todo = sorted(todo, key=lambda e: 0 if (not mine or region_of(e["addr"]) in mine) else 1)
+        # 그다음은 대구, 서울, 경기, 부산, 광주 순(COLLECT_ORDER)
+        rank = lambda e: -1 if region_of(e["addr"]) in mine else region_rank(e["addr"])
+        todo = sorted(todo, key=rank)
         cap = min(MAX_LOOKUPS, int(cfg.get("lookups_per_poll", MAX_LOOKUPS)))
         slow = slow_mode()
         # 이름을 한 번도 안 물어본 새 가게가 있으면 이번 회차는 그것만 확인하고 바로 올림(예정일이 남은 건은 맨 뒤)
@@ -1170,8 +1193,7 @@ def poll_once(cfg, verbose=False):
             sus = lambda e: not e["owner_prev"] or norm_owner(e["owner_prev"]) == norm_owner(e["owner_now"])
             again = [e for e in again if (e["recheck_n"] or 0) == 0 or sus(e)]
             # 기존 이름을 모르거나 기존=지금 이름인 건(옛 사장 이름이 남았을 수 있는 건)부터
-            again = sorted(again, key=lambda e: (0 if sus(e) else 1, e["recheck_n"] or 0,
-                                                 0 if (not mine or region_of(e["addr"]) in mine) else 1))
+            again = sorted(again, key=lambda e: (0 if sus(e) else 1, e["recheck_n"] or 0, rank(e)))
             again = again[:cap - len(todo)]
         site = SiteClient()
         pause = SLOW_LOOKUP_DELAY if slow else max(LOOKUP_DELAY, site_delay(cfg))

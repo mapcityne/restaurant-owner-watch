@@ -64,16 +64,11 @@ def _meta(con, k):
 def ready_regions(con):
     """명부 주소가 다 채워진 지역. 전국 명부 앞부분은 이름만 받아 둬서 주소를 다시 받는 중(addr_fill_once)."""
     fill, st = _meta(con, "fill_state"), _meta(con, "addr_state")
-    codes = list(dict.fromkeys(ow.SIDO_CODE.values()))
     if not fill.get("done"):
         return set()
-    end_i, end_page = fill.get("addr_from") or [len(codes), 1]
-    ok = set()
-    for region, code in ow.SIDO_CODE.items():
-        j = codes.index(code)
-        if st.get("done") or j < st.get("i", 0) or (code == ow.ADDR_FIRST and (st.get("first") or {}).get("done")) or j > end_i or (j == end_i and end_page <= 1):
-            ok.add(region)
-    return ok
+    at = ow.addr_at(st)
+    left = set() if st.get("done") else {c for c, _ in ow.addr_plan(fill) if not at.get(c, {}).get("done")}
+    return {region for region, code in ow.SIDO_CODE.items() if code not in left}
 
 
 def _open_counts(con, today, ready):

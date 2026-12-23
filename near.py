@@ -23,9 +23,9 @@ import owner_watch as ow
 import past
 
 API = "https://apis.data.go.kr/B553077/api/open/sdsc2/storeListInDong"
-SIDO = ["27", "11", "26", "28", "12", "30", "31", "36", "41", "51", "43", "44", "52", "47", "48", "50"]  # 대구 먼저
-SIDO_NAME = dict(zip(SIDO, ["대구", "서울", "부산", "인천", "광주·전남", "대전", "울산", "세종", "경기", "강원", "충북", "충남", "전북", "경북",
-                           "경남", "제주"]))
+SIDO = [c[:2] for c in ow.COLLECT_ORDER]  # 받는 순서(대구, 서울, 경기, 부산, 광주, 나머지). 세종은 두 자리(36)로 물음
+SIDO_NAME = {c[:2]: n for n, c in ow.SIDO_CODE.items()}
+SIDO_WAS = ["27", "11", "26", "28", "12"]  # 12/24까지 쓰던 순서의 앞부분. 그때 받던 지역을 이어받는 데만 씀
 BUDGET_S = 150     # 한 회차에 받는 시간. 전국 약 860쪽이라 여러 회차에 나눠 받음
 WORKERS = 3
 CHECK_DAYS = 7     # 새 분기 자료가 나왔는지 보는 간격
@@ -113,6 +113,11 @@ def _state(con):
     return json.loads(r[0]) if r else {}
 
 
+def _fin(st):
+    """이번 분기 자료를 다 받은 지역(지역 목록을 따로 적기 전의 기록에서)."""
+    return [c for c, ym in st.get("ready", {}).items() if ym == st["ym"]]
+
+
 def _save(con, st):
     con.execute("INSERT OR REPLACE INTO meta VALUES('st', ?)", (json.dumps(st),))
     con.commit()
@@ -169,7 +174,7 @@ def fetch(budget=BUDGET_S, only=None):
         if not st or (st.get("done") and st.get("checked", "") <= (dt.date.today() - dt.timedelta(days=CHECK_DAYS)).isoformat()):
             ym = call(key, SIDO[0], 1, 1)[2]
             if not st or ym != st.get("ym"):
-                st = {"ym": ym, "gen": st.get("gen", 0) + 1, "i": 0, "page": 1, "ready": st.get("ready", {}), "got": 0,
+                st = {"ym": ym, "gen": st.get("gen", 0) + 1, "i": 0, "page": 1, "fin": [], "ready": st.get("ready", {}), "got": 0,
                       "t0": dt.datetime.now().strftime("%Y-%m-%d %H:%M:%S")}
             st["checked"] = today
             _save(con, st)
@@ -181,8 +186,13 @@ def fetch(budget=BUDGET_S, only=None):
                     st["got"] = con.execute("SELECT COUNT(*) FROM shop WHERE gen=?", (st["gen"],)).fetchone()[0]
                 st["total"] = sum(r[1] for r in pool.map(lambda s: call(key, s, 1, 1), SIDO))
                 _save(con, st)
+            if "now" not in st and st["i"] < len(SIDO) and st["page"] > 1:
+                st["now"] = SIDO_WAS[st["i"]] if st["i"] < len(SIDO_WAS) else None
             while st["i"] < len(SIDO) and time.time() - t0 < budget:
-                sido = SIDO[st["i"]]
+                left = [c for c in SIDO if c not in st.get("fin", _fin(st))]
+                sido = left[0]
+                if st.get("now") != sido:  # 새 지역은 첫 쪽부터(순서가 바뀌어도 받던 쪽 번호가 다른 지역으로 넘어가지 않게)
+                    st.update(now=sido, page=1, pages=None)
                 if only and sido not in only:
                     break
                 if not st.get("pages"):
@@ -195,8 +205,9 @@ def fetch(budget=BUDGET_S, only=None):
                 st["page"] += len(pages)
                 if st["page"] > st["pages"]:
                     con.execute("DELETE FROM shop WHERE sido=? AND gen<>?", (sido, st["gen"]))
+                    st["fin"] = st.get("fin", _fin(st)) + [sido]
                     st["ready"][sido] = st["ym"]
-                    st.update(i=st["i"] + 1, page=1, pages=None)
+                    st.update(i=len(st["fin"]), page=1, pages=None, now=None)
                 _save(con, st)
         if st["i"] >= len(SIDO):
             st["done"] = today
@@ -225,7 +236,7 @@ def progress():
     if not st or st.get("done") or not st.get("total"):
         return None
     return {"got": min(st.get("got", 0), st["total"]), "total": st["total"], "t0": st.get("t0"),
-            "now": SIDO_NAME.get(SIDO[st["i"]], "") if st["i"] < len(SIDO) else "", "done": st["i"], "n": len(SIDO)}
+            "now": next((SIDO_NAME[c] for c in SIDO if c not in st.get("fin", _fin(st))), ""), "done": st["i"], "n": len(SIDO)}
 
 
 def _b64(dots):
