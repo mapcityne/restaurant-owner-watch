@@ -142,6 +142,18 @@ def area_progress(now):
     out = []
     try:
         c = lambda p, u: "%s / %s%s" % (format(p["got"], ","), format(p["total"], ","), u)
+        con = ow.db()
+        try:
+            fill, st = area._meta(con, "fill_state"), area._meta(con, "addr_state")
+        finally:
+            con.close()
+        if fill.get("done") and st and not st.get("done"):
+            codes = list(dict.fromkeys(ow.SIDO_CODE.values()))
+            end_i, end_page = fill.get("addr_from") or [len(codes), 1]
+            n = end_i + (end_page > 1)
+            i = st.get("i", 0) + ((st.get("page", 1) - 1) / st["pages"] if st.get("pages") else 0)
+            out.append({"t": "상권분석: 동네별 영업 중 가게 수", "pct": min(99, int(i / max(1, n) * 100)), "c": "%s곳" % format(st.get("saved", 0), ","), "eta": "",
+                        "d": "%d개 지역 중 %d개 끝남. 가게 주소를 채우고 있어요." % (n, st.get("i", 0))})
         p = near.progress()
         if p:
             pct, eta = pct_eta(p["got"], p["total"], p["t0"], now)
@@ -157,18 +169,6 @@ def area_progress(now):
             out.append({"t": "상권분석: 옛 폐업 기록", "pct": pct, "c": c(p, "건"), "eta": eta,
                         "d": "%s년 %d월부터의 기록이에요. %s" % (p["from"][:4], int(p["from"][4:6]),
                              "최근 3개월 문 닫은 곳을 셀 때 써요." if p["from"] == past.STEPS[0] else "이 자리에 전에 있던 가게를 보여 줄 때 써요.")})
-        con = ow.db()
-        try:
-            fill, st = area._meta(con, "fill_state"), area._meta(con, "addr_state")
-        finally:
-            con.close()
-        if fill.get("done") and st and not st.get("done"):
-            codes = list(dict.fromkeys(ow.SIDO_CODE.values()))
-            end_i, end_page = fill.get("addr_from") or [len(codes), 1]
-            n = end_i + (end_page > 1)
-            i = st.get("i", 0) + ((st.get("page", 1) - 1) / st["pages"] if st.get("pages") else 0)
-            out.append({"t": "상권분석: 동네별 영업 중 가게 수", "pct": min(99, int(i / max(1, n) * 100)), "c": "%s곳" % format(st.get("saved", 0), ","), "eta": "",
-                        "d": "%d개 지역 중 %d개 끝남. 가게 주소를 채우고 있어요." % (n, st.get("i", 0))})
     except Exception as ex:
         print("::warning::진행 상황을 읽지 못함: %s %s" % (type(ex).__name__, ex))
     return out
@@ -176,8 +176,8 @@ def area_progress(now):
 
 def progress_items(rows):
     """화면 '지금 진행 중' 칸: 진행 중인 일만 담고, 끝나면 빠져서 칸이 저절로 사라짐."""
-    out = []
     now = dt.datetime.now()
+    out = area_progress(now)  # 동네별 영업 중 가게 수가 맨 위(사용자 결정)
     con = ow.db()
     st = con.execute("SELECT v FROM meta WHERE k='fill_state'").fetchone()
     con.close()
@@ -197,7 +197,6 @@ def progress_items(rows):
                     "d": "%s곳 수집 (%d/%d 지역). 다 모으면 다른 지역도 기존 대표자가 채워져요." % (
                         format(fs.get("saved", 0), ","), min(fs.get("i", 0) + 1, n), n),
                     "eta": md(eta)})
-    out += area_progress(now)
     # 변경 대표자 다시 확인(옛 사장 이름이 남았을 수 있는 건)
     left, last = 0, None
     for r in rows:
