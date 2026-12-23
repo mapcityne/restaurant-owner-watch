@@ -149,16 +149,13 @@ def area_progress(now):
         finally:
             con.close()
         if fill.get("done") and st and not st.get("done"):
-            codes = list(dict.fromkeys(ow.SIDO_CODE.values()))
-            end_i, end_page = fill.get("addr_from") or [len(codes), 1]
-            n = end_i + (end_page > 1)
-            got, fst = st.get("saved", 0), st.get("first") or {}
+            plan, at = [c for c, _ in ow.addr_plan(fill)], ow.addr_at(st)
+            todo = [c for c in plan if not at.get(c, {}).get("done")]
+            got = st.get("saved", 0)
             total = got + max(0, left)  # 주소를 아직 모르는 가게 수를 더한 어림값
-            if ow.addr_first_left(fill, st):
-                d = "대구부터 채우고 있어요." + (" 대구는 %d%% 끝났어요." % int((fst["page"] - 1) / fst["pages"] * 100) if fst.get("pages") else "")
-            else:
-                end = st.get("i", 0) + (1 if fst.get("done") and codes.index(ow.ADDR_FIRST) >= st.get("i", 0) else 0)
-                d = "%d개 지역 중 %d개 끝남%s. 가게 주소를 채우고 있어요." % (n, end, "(대구 포함)" if end else "")
+            w = at.get(todo[0], {}) if todo else {}
+            d = "%d개 지역 중 %d개 끝남%s. 끝난 지역부터 가게 수가 나와요." % (len(plan), len(plan) - len(todo), ", 지금 %s 받는 중%s" % (
+                near.SIDO_NAME[todo[0][:2]], "(%d%%)" % int((w["page"] - 1) / w["pages"] * 100) if w.get("pages") else "") if todo else "")
             out.append({"t": "상권분석: 동네별 영업 중 가게 수", "pct": min(99, int(got / max(1, total) * 100)), "c": "%s / 약 %s곳" % (format(got, ","), format(round(total, -4), ",")), "eta": "",
                         "d": d})
         p = near.progress()
