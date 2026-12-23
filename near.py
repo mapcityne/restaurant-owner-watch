@@ -169,12 +169,18 @@ def fetch(budget=BUDGET_S, only=None):
         if not st or (st.get("done") and st.get("checked", "") <= (dt.date.today() - dt.timedelta(days=CHECK_DAYS)).isoformat()):
             ym = call(key, SIDO[0], 1, 1)[2]
             if not st or ym != st.get("ym"):
-                st = {"ym": ym, "gen": st.get("gen", 0) + 1, "i": 0, "page": 1, "ready": st.get("ready", {})}
+                st = {"ym": ym, "gen": st.get("gen", 0) + 1, "i": 0, "page": 1, "ready": st.get("ready", {}), "got": 0,
+                      "t0": dt.datetime.now().strftime("%Y-%m-%d %H:%M:%S")}
             st["checked"] = today
             _save(con, st)
         if st.get("done"):
             return ""
         with cf.ThreadPoolExecutor(WORKERS) as pool:
+            if not st.get("total") and not only:  # '지금 진행 중' 칸에 몇 곳 중 몇 곳인지 보여 줄 전체 수
+                if "got" not in st:
+                    st["got"] = con.execute("SELECT COUNT(*) FROM shop WHERE gen=?", (st["gen"],)).fetchone()[0]
+                st["total"] = sum(r[1] for r in pool.map(lambda s: call(key, s, 1, 1), SIDO))
+                _save(con, st)
             while st["i"] < len(SIDO) and time.time() - t0 < budget:
                 sido = SIDO[st["i"]]
                 if only and sido not in only:
@@ -185,6 +191,7 @@ def fetch(budget=BUDGET_S, only=None):
                 for items, _, _ in pool.map(lambda p: call(key, sido, p), pages):
                     con.executemany("INSERT OR REPLACE INTO shop VALUES(?,?,?,?,?,?,?,?,?,?)", _rows(items, sido, st["gen"]))
                     got += len(items)
+                    st["got"] = st.get("got", 0) + len(items)
                 st["page"] += len(pages)
                 if st["page"] > st["pages"]:
                     con.execute("DELETE FROM shop WHERE sido=? AND gen<>?", (sido, st["gen"]))
@@ -204,6 +211,21 @@ def fetch(budget=BUDGET_S, only=None):
     msg = "상가정보: 이번 %s곳 받음(%d/%d 지역%s)" % (format(got, ","), min(st["i"] + 1, len(SIDO)), len(SIDO), ", 완료" if st.get("done") else "")
     ow.log(msg)
     return msg
+
+
+def progress():
+    """받는 중이면 {got, total, t0, now(지금 받는 지역), left(남은 지역 수)}, 다 받았거나 아직 시작 전이면 None."""
+    if not os.path.exists(os.path.join(ow.DATA_DIR, "near.db")):
+        return None
+    con = db()
+    try:
+        st = _state(con)
+    finally:
+        con.close()
+    if not st or st.get("done") or not st.get("total"):
+        return None
+    return {"got": min(st.get("got", 0), st["total"]), "total": st["total"], "t0": st.get("t0"),
+            "now": SIDO_NAME.get(SIDO[st["i"]], "") if st["i"] < len(SIDO) else "", "done": st["i"], "n": len(SIDO)}
 
 
 def _b64(dots):

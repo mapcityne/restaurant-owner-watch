@@ -152,12 +152,18 @@ def fetch(budget=BUDGET_S):
             cond = {"LCPMT_YMD__GTE": FROM}
             if s.get("since"):
                 cond["DAT_UPDT_PNT__GTE"] = s["since"]
+            if not s.get("total"):  # 두 자료의 전체 수를 먼저 알아 둠('지금 진행 중' 칸)
+                for v in SERVICES:
+                    if not (st.get(v) or {}).get("total"):
+                        st.setdefault(v, {"page": 1})["total"] = call(key, v, 1, LCPMT_YMD__GTE=FROM)[1]
+                        st["used"][v] = st["used"].get(v, 0) + 1
             while time.time() - t0 < budget and n < CALLS_RUN and st["used"].get(svc, 0) < CALLS_DAY:
                 items, total = call(key, svc, s["page"], **cond)
                 n += 1
                 st["used"][svc] = st["used"].get(svc, 0) + 1
                 save(con, svc, items)
                 s["page"] += 1
+                s["total"] = total
                 end = len(items) < ROWS or (s["page"] - 1) * ROWS >= total
                 if end:
                     s.update(at=today, since=None, page=1)
@@ -180,6 +186,22 @@ def fetch(budget=BUDGET_S):
     msg = "새 가게 자료: 이번 %d쪽, 지금까지 %s곳%s" % (n, format(total, ","), "" if all(st[s].get("at") for s in SERVICES) else " (이어서 받음)")
     ow.log(msg)
     return msg
+
+
+def progress():
+    """처음 전체를 받는 중이면 {got, total}, 아니면 None(활용신청이 안 열려 하나도 못 받은 동안도 None)."""
+    if not os.path.exists(os.path.join(ow.DATA_DIR, "near.db")):
+        return None
+    con = near.db()
+    try:
+        r = con.execute("SELECT v FROM meta WHERE k='fresh'").fetchone()
+    finally:
+        con.close()
+    st = json.loads(r[0]) if r else {}
+    p = [st.get(s) or {} for s in SERVICES]
+    if all(s.get("at") for s in p) or not all(s.get("total") for s in p):
+        return None
+    return {"got": sum(s["total"] if s.get("at") else min((s["page"] - 1) * ROWS, s["total"]) for s in p), "total": sum(s["total"] for s in p)}
 
 
 def ready():
