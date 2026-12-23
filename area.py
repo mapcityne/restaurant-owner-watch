@@ -71,19 +71,19 @@ def ready_regions(con):
     ok = set()
     for region, code in ow.SIDO_CODE.items():
         j = codes.index(code)
-        if st.get("done") or j < st.get("i", 0) or j > end_i or (j == end_i and end_page <= 1):
+        if st.get("done") or j < st.get("i", 0) or (code == ow.ADDR_FIRST and (st.get("first") or {}).get("done")) or j > end_i or (j == end_i and end_page <= 1):
             ok.add(region)
     return ok
 
 
-def _open_counts(con, today):
-    """동별 영업 중 음식점 수. 한 번 센 값을 기록 폴더에 두고 OPEN_EVERY_H시간 동안 씀."""
+def _open_counts(con, today, ready):
+    """동별 영업 중 음식점 수. 한 번 센 값을 기록 폴더에 두고 OPEN_EVERY_H시간 동안 씀. 새로 다 채워진 지역이 생기면 바로 다시 셈."""
     path = os.path.join(ow.DATA_DIR, "area_open.json")
     now = dt.datetime.now()
     try:
         with open(path, encoding="utf-8") as f:
             old = json.load(f)
-        if dt.timedelta(0) <= now - dt.datetime.strptime(old["at"], "%Y-%m-%d %H:%M") < dt.timedelta(hours=OPEN_EVERY_H):
+        if dt.timedelta(0) <= now - dt.datetime.strptime(old["at"], "%Y-%m-%d %H:%M") < dt.timedelta(hours=OPEN_EVERY_H) and ready <= set(old.get("ready", [])):
             return old["n"], old["at"]
     except (OSError, ValueError, KeyError):
         pass
@@ -98,7 +98,7 @@ def _open_counts(con, today):
         if d:
             n[d] = n.get(d, 0) + 1
     with open(path, "w", encoding="utf-8") as f:
-        json.dump({"at": now.strftime("%Y-%m-%d %H:%M"), "n": n}, f, ensure_ascii=False)
+        json.dump({"at": now.strftime("%Y-%m-%d %H:%M"), "n": n, "ready": sorted(ready)}, f, ensure_ascii=False)
     return n, now.strftime("%Y-%m-%d %H:%M")
 
 
@@ -146,7 +146,7 @@ def build(rows):
         need = {d for d in dong.values() if d}
         region = {d: ow.region_of(d) for d in need}
         ready = ready_regions(con)
-        n_open, open_at = _open_counts(con, today)
+        n_open, open_at = _open_counts(con, today, ready)
         fill_done = digits(_meta(con, "fill_state").get("done"))
         stat = {d: [n_open.get(d, 0) if region[d] in ready else None, 0 if fill_done else None, 0, 0] for d in need}
 

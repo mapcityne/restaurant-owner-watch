@@ -145,15 +145,22 @@ def area_progress(now):
         con = ow.db()
         try:
             fill, st = area._meta(con, "fill_state"), area._meta(con, "addr_state")
+            left = con.execute("SELECT (SELECT COUNT(*) FROM owners) - (SELECT COUNT(DISTINCT lcns_no) FROM shop_hist)").fetchone()[0] if st and not st.get("done") else 0
         finally:
             con.close()
         if fill.get("done") and st and not st.get("done"):
             codes = list(dict.fromkeys(ow.SIDO_CODE.values()))
             end_i, end_page = fill.get("addr_from") or [len(codes), 1]
             n = end_i + (end_page > 1)
-            i = st.get("i", 0) + ((st.get("page", 1) - 1) / st["pages"] if st.get("pages") else 0)
-            out.append({"t": "상권분석: 동네별 영업 중 가게 수", "pct": min(99, int(i / max(1, n) * 100)), "c": "%s곳" % format(st.get("saved", 0), ","), "eta": "",
-                        "d": "%d개 지역 중 %d개 끝남. 가게 주소를 채우고 있어요." % (n, st.get("i", 0))})
+            got, fst = st.get("saved", 0), st.get("first") or {}
+            total = got + max(0, left)  # 주소를 아직 모르는 가게 수를 더한 어림값
+            if ow.addr_first_left(fill, st):
+                d = "대구부터 채우고 있어요." + (" 대구는 %d%% 끝났어요." % int((fst["page"] - 1) / fst["pages"] * 100) if fst.get("pages") else "")
+            else:
+                end = st.get("i", 0) + (1 if fst.get("done") and codes.index(ow.ADDR_FIRST) >= st.get("i", 0) else 0)
+                d = "%d개 지역 중 %d개 끝남%s. 가게 주소를 채우고 있어요." % (n, end, "(대구 포함)" if end else "")
+            out.append({"t": "상권분석: 동네별 영업 중 가게 수", "pct": min(99, int(got / max(1, total) * 100)), "c": "%s / 약 %s곳" % (format(got, ","), format(round(total, -4), ",")), "eta": "",
+                        "d": d})
         p = near.progress()
         if p:
             pct, eta = pct_eta(p["got"], p["total"], p["t0"], now)
