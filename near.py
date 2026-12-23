@@ -20,9 +20,12 @@ import urllib.parse
 import urllib.request
 
 import owner_watch as ow
+import past
 
 API = "https://apis.data.go.kr/B553077/api/open/sdsc2/storeListInDong"
 SIDO = ["27", "11", "26", "28", "12", "30", "31", "36", "41", "51", "43", "44", "52", "47", "48", "50"]  # 대구 먼저
+SIDO_NAME = dict(zip(SIDO, ["대구", "서울", "부산", "인천", "광주·전남", "대전", "울산", "세종", "경기", "강원", "충북", "충남", "전북", "경북",
+                           "경남", "제주"]))
 BUDGET_S = 150     # 한 회차에 받는 시간. 전국 약 860쪽이라 여러 회차에 나눠 받음
 WORKERS = 3
 CHECK_DAYS = 7     # 새 분기 자료가 나왔는지 보는 간격
@@ -95,6 +98,7 @@ def db():
         lat REAL, lon REAL, PRIMARY KEY(g, id, gen)) WITHOUT ROWID;
       CREATE INDEX IF NOT EXISTS shop_rk ON shop(rk);
       CREATE TABLE IF NOT EXISTS near(lcns TEXT PRIMARY KEY, sig TEXT, v TEXT) WITHOUT ROWID;
+      CREATE TABLE IF NOT EXISTS off(lcns TEXT, ver TEXT, id INTEGER, PRIMARY KEY(lcns, ver)) WITHOUT ROWID;
       CREATE TABLE IF NOT EXISTS meta(k TEXT PRIMARY KEY, v TEXT);
     """)
     return con
@@ -203,7 +207,37 @@ def _b64(dots):
     return base64.b64encode(bytes(v for d, a in dots for v in (a, min(250, round(d / 4))))).decode()
 
 
-def _one(con, r):
+def _off(con, ver, base):
+    """자료 기준 달 이후 문 닫은 가게(같은 건물·같은 상호)의 번호. 동그라미에서 뺌."""
+    con.execute("DELETE FROM off WHERE ver<>?", (ver,))
+    have = {r[0] for r in con.execute("SELECT lcns FROM off")}
+    today = dt.date.today().strftime("%Y%m%d")
+    todo = {lc: (n, b) for lc, n, b, d, _ in past.recent(base) if d <= today}
+    mc = ow.db()
+    try:
+        for r in mc.execute("SELECT lcns_no, bssh_nm, addr FROM closures WHERE closed_dt BETWEEN ? AND ?", (base, today)):
+            todo[r["lcns_no"]] = (r["bssh_nm"], addr_key(r["addr"]))
+    finally:
+        mc.close()
+    for lc, (name, b) in todo.items():
+        if lc not in have:
+            hit = next((i for i, n in con.execute("SELECT id, name FROM shop WHERE rk=?", (b,)) if same_name(name, n)), None) if b else None
+            con.execute("INSERT INTO off VALUES(?,?,?)", (lc, ver, hit))
+    con.execute("INSERT OR REPLACE INTO meta VALUES('off_at', ?)", (today,))
+    return {r[0] for r in con.execute("SELECT id FROM off WHERE id IS NOT NULL")}
+
+
+def off_until():
+    """문 닫은 가게를 어느 날까지 뺐는지."""
+    con = db()
+    try:
+        r = con.execute("SELECT v FROM meta WHERE k='off_at'").fetchone()
+        return r[0] if r else ""
+    finally:
+        con.close()
+
+
+def _one(con, r, off):
     """가게 하나의 주변. 위치를 못 찾으면 None."""
     k = addr_key(r.get("addr"))
     if k is None:
@@ -226,7 +260,7 @@ def _one(con, r):
                 (y * 100000 + gx - 1, y * 100000 + gx + 1)):
             dx, dy = (lo - lon) * kx, (la - lat) * ky
             d = math.hypot(dx, dy)
-            if d <= RADII[-1] and i not in seen and not (me and i == me[0]):
+            if d <= RADII[-1] and i not in seen and i not in off and not (me and i == me[0]):
                 seen.add(i)
                 around.append((d, int(math.atan2(-dy, dx) / math.tau * 256) % 256, i, name, cat))
     around.sort()
@@ -245,14 +279,15 @@ def _one(con, r):
 
 
 def build(rows, bucket_n=64):
-    """→ (가게번호 → 주변 자료)를 bucket_n묶음으로 나눈 목록과 기준 연월. 자료가 아직 없으면 ([], '')."""
+    """→ (가게번호 → 주변 자료)를 bucket_n묶음으로 나눈 목록, 기준 연월, 아직 안 받은 지역. 자료가 아직 없으면 ([], '', [])."""
     if not os.path.exists(os.path.join(ow.DATA_DIR, "near.db")):
-        return [], ""
+        return [], "", []
     con = db()
     try:
         st = _state(con)
         if not st.get("ready"):
-            return [], ""
+            return [], "", []
+        wait = [w for c, n in SIDO_NAME.items() if c not in st["ready"] for w in n.split("·")]
         shops = {}
         for r in rows:  # 같은 가게는 가장 최근 변경 건으로
             o = shops.get(r.get("lcns_no"))
@@ -260,6 +295,13 @@ def build(rows, bucket_n=64):
                 shops[r["lcns_no"]] = r
         # 받은 시·도가 늘거나 새 자료로 바뀌면 다시 셈(시·도 경계 근처까지 맞게)
         ver = hashlib.sha256(json.dumps(st["ready"], sort_keys=True).encode()).hexdigest()[:8]
+        off_at = (con.execute("SELECT v FROM meta WHERE k='off_at'").fetchone() or [""])[0]
+        today, off = dt.date.today().strftime("%Y%m%d"), None
+        if off_at != today or con.execute("SELECT 1 FROM off WHERE ver=? LIMIT 1", (ver,)).fetchone() is None:
+            off = _off(con, ver, min(st["ready"].values()) + "01")  # 하루 한 번(또는 새 자료가 오면) 폐업한 곳을 빼고 모두 다시 셈
+        ver += today
+        if off is None:
+            off = {r[0] for r in con.execute("SELECT id FROM off WHERE id IS NOT NULL")}
         have = {a: (b, c) for a, b, c in con.execute("SELECT lcns, sig, v FROM near")}
         out = {}
         for lc, r in shops.items():
@@ -267,14 +309,13 @@ def build(rows, bucket_n=64):
             if lc in have and have[lc][0] == sig:
                 out[lc] = json.loads(have[lc][1])
                 continue
-            v = _one(con, r)
+            v = _one(con, r, off) if r.get("region") not in wait else None  # 덜 받은 지역은 세지 않음(적게 나오므로)
             out[lc] = json.loads(json.dumps(v))
             con.execute("INSERT OR REPLACE INTO near VALUES(?,?,?)", (lc, sig, json.dumps(v, ensure_ascii=False)))
         con.commit()
     finally:
         con.close()
     # 가까운 같은 업종 가게 중 우리 표에 사장 바뀜이 있는 곳 표시
-    today = dt.date.today().strftime("%Y%m%d")
     changed = {}
     for r in rows:
         v, d = out.get(r.get("lcns_no")), r.get("chng_dt") or ""
@@ -286,4 +327,4 @@ def build(rows, bucket_n=64):
             v = dict(v, s=[[a, d, changed.get(i, "")] for a, d, i in v["s"]])
             v.pop("me")
         buckets[int(lc[-6:]) % bucket_n if lc[-6:].isdigit() else 0][lc] = v
-    return buckets, max(st["ready"].values())
+    return buckets, max(st["ready"].values()), wait

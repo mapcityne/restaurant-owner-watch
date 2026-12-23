@@ -17,6 +17,7 @@ import area  # noqa: E402
 import collect_log  # noqa: E402
 import near  # noqa: E402
 import owner_watch as ow  # noqa: E402
+import past  # noqa: E402
 from cryptography.hazmat.primitives import hashes  # noqa: E402
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM  # noqa: E402
 from cryptography.hazmat.primitives.kdf.pbkdf2 import PBKDF2HMAC  # noqa: E402
@@ -223,6 +224,8 @@ def main():
         m = near.fetch()  # 식품안전나라와 다른 서버라 접속이 안 되는 회차에도 받음
         if "실패" in m or "멈춤" in m:
             print("::warning::" + m)  # 다음 회차에 이어 받으므로 텔레그램 알림은 안 보냄
+        if not no_gov:
+            past.fetch(ow.load_config())
     # 간편판: 기존 대표자 이름 확보용 전국 명부를 뒤에서 조금씩 채움(화면 목록엔 안 나옴)
     if os.environ.get("QUICK") != "1" and os.environ.get("SKIP_ROSTER") != "1" and ow.load_config().get("edition") == "simple":
         m = ow.run_fill_safe()
@@ -298,12 +301,12 @@ def main():
         ar = {}
     try:
         t0 = time.time()
-        buckets, ym = near.build(out_rows, NEAR_N)
+        buckets, ym, wait = near.build(out_rows, NEAR_N)
         for i, b in enumerate(buckets):
             with open(os.path.join(os.path.dirname(OUT), "near-%02d.enc.json" % i), "w", encoding="utf-8") as f:
                 json.dump(encrypt(b, password, gz=True), f)
         if buckets:
-            ar["near"] = {"n": NEAR_N, "ym": ym, "cats": near.CATS}
+            ar["near"] = {"n": NEAR_N, "ym": ym, "cats": near.CATS, "off": near.off_until(), "wait": wait}
             vs = [v for b in buckets for v in b.values()]
             print("주변 가게: %d곳 중 위치 찾음 %d, 업종까지 찾음 %d (%.0f초)" % (
                 len(vs), sum(bool(v) for v in vs), sum(bool(v) and v["c"] is not None for v in vs), time.time() - t0))

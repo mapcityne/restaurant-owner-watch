@@ -390,25 +390,6 @@ CLOSED_ALERT_H = 24      # 이만큼 계속 못 받으면 알림
 CLOSED_MAX_PAGES = 15
 
 
-def closed_probe(key):
-    """옛 폐업 자료(같은 자리에 전에 있던 가게)도 받을 수 있는지 딱 한 번 물어봄. 1건짜리 호출이고 결과는 실행 기록에만 남음."""
-    con = db()
-    try:
-        if con.execute("SELECT 1 FROM meta WHERE k='closed_probe'").fetchone():
-            return
-        d = http_get_json("%s/%s/%s/json/1/1/CLSBIZ_DT=20160101" % (API_BASE, urllib.parse.quote(key), CLOSED_SERVICE))
-        d = d.get(CLOSED_SERVICE) or d
-        row = (d.get("row") or [{}])[0]
-        res = "%s건, 답 %s, 첫 건 폐업일 %s" % (d.get("total_count"), (d.get("RESULT") or {}).get("CODE"), row.get("CLSBIZ_DT"))
-        con.execute("INSERT OR REPLACE INTO meta VALUES('closed_probe', ?)", (res,))
-        con.commit()
-        log("옛 폐업 자료 확인(2016년부터):", res)
-    except Exception as ex:
-        log("옛 폐업 자료 확인 못 함(다음에 다시):", type(ex).__name__)
-    finally:
-        con.close()
-
-
 def closures_once(cfg):
     """최근 7일 사이 폐업으로 등록된 가게(인허가번호·폐업일)를 받아 closures 표에 쌓는다.
     표에 합치는 일은 query_events가 함. 정부 OpenAPI만 쓰고 업체검색 사이트 요청은 늘지 않음.
@@ -462,7 +443,6 @@ def closures_once(cfg):
     finally:
         con.close()
     collected("I2819", got, kept)
-    closed_probe(key)
     msg = "폐업 목록: 최근 7일 %d곳 받음(원본 새로 %d건 쌓음)" % (got, kept)
     log(msg)
     return msg

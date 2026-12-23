@@ -2,7 +2,7 @@
 """
 표의 '상권분석' 열을 누르면 뜨는 창의 자료(site/area.enc.json). 이미 모아 둔 기록만 쓰고 정부 요청은 늘지 않음.
  - 동네 움직임: 같은 동의 영업 중 음식점, 최근 3개월 문 연 곳·문 닫은 곳·사장 바뀐 곳
- - 이 자리의 이력: 같은 주소에서 먼저 문 닫은 가게(폐업 자료 I2819)
+ - 이 자리의 이력: 같은 주소에서 먼저 문 닫은 가게(폐업 자료 I2819, 2026-12-16 전 것은 past.py)
  - 위생과 처분: 위생등급(C004), 행정처분(I2630)
 """
 import datetime as dt
@@ -11,6 +11,7 @@ import os
 import re
 
 import owner_watch as ow
+import past
 
 DAYS = 90                # '최근 3개월'
 OPEN_EVERY_H = 6         # 동별 영업 중 가게 수(전국 150만 줄)는 이 간격으로만 다시 셈
@@ -19,6 +20,7 @@ CLOSED_FROM = "20261216"  # 폐업 기록이 시작된 날
 MAX_PAST, MAX_PENALTY = 4, 5
 
 _DONG = re.compile(r"^[가-힣]+[0-9.·,]*동(?:\d+가)?$|^[가-힣]+\d+가$")  # 상인동, 성수동2가, 종로1가 (롯데상가 같은 건물 이름은 뺌)
+_BLDG = re.compile(r"건축물|상가|아파트|빌딩|단지|빌라|타워")  # 주건축물제1동처럼 건물 이름인 것
 _DIST = re.compile(r"^[가-힣]+(?:시|군|구)$")
 
 
@@ -37,7 +39,7 @@ def dong_of(addr):
         return " ".join(base + [head[i]])
     for part in reversed(re.findall(r"\(([^()]*)\)", a)):  # 도로명 주소는 맨 뒤 괄호에 동 이름이 있음
         for w in re.split(r"[,\s]+", part):
-            if _DONG.match(w):
+            if _DONG.match(w) and not _BLDG.search(w):
                 return " ".join(base + [w])
     if i + 1 < len(head) and _DONG.match(head[i]) and re.match(r"^(산)?\d", head[i + 1]):  # 옛 지번 주소
         return " ".join(base + [head[i]])
@@ -82,7 +84,7 @@ def _open_counts(con, today):
         with open(path, encoding="utf-8") as f:
             old = json.load(f)
         if dt.timedelta(0) <= now - dt.datetime.strptime(old["at"], "%Y-%m-%d %H:%M") < dt.timedelta(hours=OPEN_EVERY_H):
-            return old["n"]
+            return old["n"], old["at"]
     except (OSError, ValueError, KeyError):
         pass
     closed = {r[0] for r in con.execute("SELECT lcns_no FROM closures WHERE closed_dt<=?", (today,))}
@@ -97,7 +99,7 @@ def _open_counts(con, today):
             n[d] = n.get(d, 0) + 1
     with open(path, "w", encoding="utf-8") as f:
         json.dump({"at": now.strftime("%Y-%m-%d %H:%M"), "n": n}, f, ensure_ascii=False)
-    return n
+    return n, now.strftime("%Y-%m-%d %H:%M")
 
 
 def _raw(con, src, want):
@@ -144,7 +146,7 @@ def build(rows):
         need = {d for d in dong.values() if d}
         region = {d: ow.region_of(d) for d in need}
         ready = ready_regions(con)
-        n_open = _open_counts(con, today)
+        n_open, open_at = _open_counts(con, today)
         fill_done = digits(_meta(con, "fill_state").get("done"))
         stat = {d: [n_open.get(d, 0) if region[d] in ready else None, 0 if fill_done else None, 0, 0] for d in need}
 
@@ -160,8 +162,9 @@ def build(rows):
                     d = dong_of(addr)
                     if d in stat:
                         stat[d][1] += 1
-        closed_from = max(since, CLOSED_FROM)
-        past, same, total = {}, 0, 0
+        old = past.have()
+        closed_from = since if old else max(since, CLOSED_FROM)
+        before, same, total, counted = {}, 0, 0, set()
         for c in con.execute("SELECT lcns_no, closed_dt, bssh_nm, addr, prms_dt FROM closures WHERE closed_dt<=?", (today,)):
             if digits(c["prms_dt"]):
                 total += 1
@@ -170,9 +173,18 @@ def build(rows):
                 d = dong_of(c["addr"])
                 if d in stat:
                     stat[d][2] += 1
-            p = place_of(c["addr"])
+                    counted.add(c["lcns_no"])
+            p = past.pkey(c["addr"])
             if p and c["bssh_nm"]:
-                past.setdefault(p, []).append(c)
+                before.setdefault(p, {})[c["lcns_no"]] = [c["bssh_nm"], digits(c["prms_dt"]), c["closed_dt"]]
+        for lc, _, _, d, dg in past.recent(closed_from):
+            if d <= today and dg in stat and lc not in counted:
+                stat[dg][2] += 1
+        place = {lc: past.pkey(r.get("addr")) for lc, r in shops.items()}
+        for k, v in past.at_places({k for k in place.values() if k}).items():
+            for lc, name, prms, d in v:
+                if name and d <= today:
+                    before.setdefault(k, {}).setdefault(lc, [name, prms, d])
         owner_from = max(since, OWNER_FROM)
         seen_change = set()
         for r in rows:
@@ -186,10 +198,9 @@ def build(rows):
         for lc, r in shops.items():
             o = {"d": dong[lc]}
             # 지금 가게가 허가받은 해보다 늦게 문 닫은 곳은 같은 주소를 함께 쓰던 가게라 '전에 있던 가게'가 아님
-            h = [c for c in past.get(place_of(r.get("addr")), ()) if c["lcns_no"] != lc and c["closed_dt"][:4] <= lc[:4]]
+            h = [c for k, c in before.get(place[lc], {}).items() if k != lc and c[2][:4] <= lc[:4]]
             if h:
-                h.sort(key=lambda c: c["closed_dt"], reverse=True)
-                o["h"] = [[c["bssh_nm"], digits(c["prms_dt"]), c["closed_dt"]] for c in h[:MAX_PAST]]
+                o["h"] = sorted(h, key=lambda c: c[2], reverse=True)[:MAX_PAST]
             g = _grade(grades[lc], today) if lc in grades else None
             if g:
                 o["g"] = g
@@ -200,6 +211,10 @@ def build(rows):
         return {
             "dong": stat, "shop": out,
             "from": {"open": opened_from, "closed": closed_from, "owner": owner_from}, "since": since,
+            # 칸마다 적는 기준일
+            "past": {2: past.STEPS[1], 1: past.STEPS[0]}.get(old, CLOSED_FROM),
+            "at": {"made": dt.datetime.now().strftime("%Y-%m-%d %H:%M"), "open": open_at,
+                   "g": (_meta(con, "extra_C004").get("at") or "")[:16], "p": (_meta(con, "extra_I2630").get("at") or "")[:16]},
             # 처음 전체를 다 받은 자료만 '없어요'라고 말할 수 있음
             "ready": {"g": bool(_meta(con, "extra_C004").get("full")), "p": bool(_meta(con, "extra_I2630").get("full"))},
             # 인허가번호 앞 4자리가 허가 연도인지 폐업 자료(허가일자가 있음)로 견줘 봄
