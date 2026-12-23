@@ -230,7 +230,7 @@ header{padding:10px 14px 0;row-gap:4px}header .brand{flex:1 1 0;min-width:0;flex
 @keyframes nwf{from{opacity:0}}@keyframes nwu{from{opacity:0;transform:translateY(14px)}}@media(prefers-reduced-motion:reduce){.nwp,.nwc{animation:none}}
 @media(max-width:640px){.nwp{padding:12px}.nwh{padding:18px 14px 8px 20px}.nws{padding:6px 12px 14px}.nws .bl summary{grid-template-columns:minmax(0,1fr) 14px;gap:4px 10px;padding:12px 16px}.nws .bl .dt{justify-self:start}.nws .bl .ti{grid-column:1;grid-row:2}.nws .bl .nt{white-space:normal;word-break:keep-all}.nws .bl summary:after{grid-column:2;grid-row:1/3}.nws .bl .bb{padding:0 16px 14px}}
 .hb{display:flex;gap:6px;margin-left:auto}header .hb .fbar{height:32px;padding:0 13px;border-radius:999px;font-size:13px;font-weight:700;white-space:nowrap}.hb .fbar:hover{border-color:var(--acc);background:var(--soft)}.hb .pg{border-color:#fcd34d;background:#fffbeb;color:#92400e}.hb .pg:hover{border-color:#f59e0b;background:#fef3c7}
-.ptl{display:flex;align-items:center;gap:10px;margin-top:10px}.ptl .pager{flex:1;margin:0}.ptl .info,.ptl .ps{flex:none;width:215px;margin:0;white-space:nowrap}.ptl .ps{justify-content:flex-end}
+.fcr{display:flex;align-items:center;gap:10px;margin:0 0 8px}.fcr .fc{flex:1;min-width:0;margin:0}.fcr .ps{flex:none;margin-left:auto;align-self:flex-end;white-space:nowrap}.ptl{display:flex;align-items:center;gap:10px;margin-top:10px}.ptl .pager{flex:1;margin:0}.ptl .info,.ptl .ps{flex:none;width:215px;margin:0;white-space:nowrap}.ptl .ps{justify-content:flex-end}
 .fqb details{border-radius:14px;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.08)}.fqb details+details{margin-top:9px}.fqb details[open]{box-shadow:0 8px 24px rgba(21,128,61,.14),inset 0 0 0 2px var(--acc)}
 .fqb summary{display:flex;align-items:center;gap:12px;padding:14px 18px;font-size:15px;font-weight:600;cursor:pointer;list-style:none}.fqb summary::-webkit-details-marker{display:none}.fqb summary:before{content:"Q";color:var(--acc);font-weight:800}.fqb summary:after{content:"";flex:none;margin-left:auto;width:8px;height:8px;border:solid #a8a29e;border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg);transition:transform .15s}.fqb details[open]>summary:after{transform:translateY(2px) rotate(225deg)}.fqb summary:hover{color:var(--acc2)}
 .fqb details p{margin:0;padding:0 20px 18px 41px;color:#44403c;line-height:1.75;font-size:13.5px}.fqb details p b{color:var(--ink)}.fqb .warn{margin:14px 4px 0;color:#dc2626;font-weight:700;font-size:13.5px;line-height:1.6}
@@ -414,7 +414,7 @@ button.br{width:100%;padding:0;border:0;border-radius:4px;background:none;color:
    <label title="고른 간격마다 새 자료가 있는지 보고, 있으면 화면을 저절로 바꿔요">새로고침(자동) <select id="auto"><option value="0">끄기</option><option value="300">5분마다</option><option value="600">10분마다</option><option value="1200">20분마다</option><option value="1800">30분마다</option><option value="3600">1시간마다</option><option value="c">직접 설정</option></select></label><span class="acu" id="acu" hidden><input type="number" id="acN" min="1" step="1" inputmode="numeric" aria-label="새로 고침 간격 숫자"><select id="acU" aria-label="단위"><option value="1">초</option><option value="60">분</option><option value="3600">시간</option></select>마다</span>
    <label title="고른 지역에 새 가게가 들어오면 알려 줘요. 사이트를 켜 둔 동안만 돼요">새 가게 알림 <select id="bell"><option value="0">끄기</option><option value="1">소리와 알림 창</option><option value="2">알림 창만</option></select></label>
    <p>새 자료는 낮에 30분, 밤(저녁 8시~새벽 6시)에 2시간마다 들어와요.<span id="auS"></span></p></div></div></div><button type="button" id="btnCsv" class="csv">엑셀 받기</button></div></div>
-<div class="fc" id="fc"></div>
+<div class="fcr"><div class="fc" id="fc"></div><label class="ps">한 번에 <select id="pgSizeT"><option value="10">10개</option><option value="50" selected>50개</option><option value="100">100개</option><option value="0">전체</option></select> 보기</label></div>
 <div class="scroll"><table id="tbl"><thead><tr><th>번호</th><th>인허가번호</th><th class="arc">상권분석</th><th>업체명</th><th>업종</th>
 <th class="pv">기존 대표자</th><th id="thO">변경 대표자</th><th>소재지</th><th>인허가기관</th><th class="cl">허가일자</th><th class="stc">영업상태</th><th id="thD">변경일</th></tr></thead>
 <tbody id="tb"></tbody></table></div>
@@ -714,6 +714,7 @@ function draw(keep){
    $('progList').innerHTML=pg.map(p=>p.subs?'<div class="pi"><div class="pt"><span>상권분석 자료 받는 중</span></div>'+p.subs.map(q=>'<div class="pgs"><div class="pgh"><b>'+esc(q.t.slice(PA.length))+'</b>'+(q.c?'<span>'+esc(q.c)+'</span>':'')+eta(q)+'<em>'+(+q.pct||0)+'%</em></div>'+bar(q)+'<div class="pd">'+esc(q.d)+'</div></div>').join('')+'</div>':'<div class="pi"><div class="pt"><span>'+esc(p.t)+'</span>'+eta(p)+'</div><div class="pd">'+esc(p.d)+'</div>'+(p.pct!=null?'<div class="pn1">'+(p.c?'<span>'+esc(p.c)+'</span>':'')+'<b>'+(+p.pct||0)+'%</b></div>'+bar(p):'')+'</div>').join('')}
   $('pvNote').hidden=!(!CL&&MODE!=='simple'&&($('showPrev').checked||$('onlyPrev').checked));
   const n=rows.length;
+  $('pgSizeT').value=$('pgSize').value;// 표 위와 아래의 '한 번에 보기'를 늘 같은 값으로
   const size=+$('pgSize').value,pages=size?Math.max(1,Math.ceil(n/size)):1;if(PG>=pages)PG=pages-1;const off=size?PG*size:0;
   $('tb').innerHTML=(size?rows.slice(off,off+size):rows).map((e,j)=>{const i=off+j;
     const fut=(e.chng_dt||'')>today().replace(/-/g,'');
@@ -837,7 +838,7 @@ let newsSeen;
  build();
  if(window.LOG_URL)fetch(window.LOG_URL+'/news').then(r=>r.json()).then(j=>{if(!j.ok||!Array.isArray(j.hidden)||j.hidden.join()===hid.join())return;
   hid=j.hidden;try{localStorage.setItem('ow_news_hid',JSON.stringify(hid))}catch(e){}build()}).catch(()=>{})}
-$('pgSize').addEventListener('change',()=>draw());$('pager').addEventListener('click',e=>{const b=e.target.closest('button[data-p]');if(!b||b.disabled)return;PG=+b.dataset.p;draw(true);document.querySelector('.bar').scrollIntoView({behavior:'smooth'})});
+$('pgSize').addEventListener('change',()=>draw());$('pgSizeT').addEventListener('change',()=>{$('pgSize').value=$('pgSizeT').value;draw()});$('pager').addEventListener('click',e=>{const b=e.target.closest('button[data-p]');if(!b||b.disabled)return;PG=+b.dataset.p;draw(true);document.querySelector('.bar').scrollIntoView({behavior:'smooth'})});
 $('btnOut').onclick=()=>{LOG('logout','나가기');LOG.flush&&LOG.flush();try{localStorage.removeItem('ow_pw')}catch(e){};location.reload()};
 $('btnCsv').onclick=()=>{
   // 화면 표와 똑같은 칸·글자로 내보냄. 두 번 이상 바뀐 가게의 이력만 맨 끝 칸에 따로(변경일로 정렬되게)
@@ -1055,7 +1056,7 @@ function condText(){const r=on.size?[...on].join(','):'전국';const k=$('kw').v
  document.addEventListener('change',e=>{const el=e.target;if(el.id==='pw')return;
   const lab=el.closest('label');
   if(el.type==='checkbox')LOG('click','체크: '+(lab?txt(lab):el.id)+' '+(el.checked?'켬':'끔'));
-  else if(el.tagName==='SELECT')LOG('click','메뉴: '+({ind:'업종',upd:'마지막 갱신',pgSize:'한 번에 보기'}[el.id]||el.id)+' → '+(el.options[el.selectedIndex]?.text||el.value))},true);
+  else if(el.tagName==='SELECT')LOG('click','메뉴: '+({ind:'업종',upd:'마지막 갱신',pgSize:'한 번에 보기',pgSizeT:'한 번에 보기(표 위)'}[el.id]||el.id)+' → '+(el.options[el.selectedIndex]?.text||el.value))},true);
  let kt=null;document.addEventListener('input',e=>{if(e.target.id!=='kw')return;clearTimeout(kt);kt=setTimeout(()=>{const v=e.target.value.trim();if(v)LOG('search','검색: '+v)},1500)},true);}
 }
 </script>
