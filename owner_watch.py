@@ -910,6 +910,17 @@ def newcomers_once(cfg):
 ADDR_PAGES_PER_RUN = 10   # 주소 다시 받기: 급하지 않아 전국 명부보다 천천히
 
 
+ADDR_FIRST = "27"  # 주소는 대구부터 채움(사용자 결정). 그다음은 원래 지역 순서
+
+
+def addr_first_left(fill, st):
+    """주소를 먼저 채울 지역(대구)이 아직 남았는지. 원래 순서로 이미 지났거나 처음부터 주소까지 받은 지역이면 False."""
+    codes = list(dict.fromkeys(SIDO_CODE.values()))
+    f = codes.index(ADDR_FIRST)
+    end_i = (fill.get("addr_from") or [len(codes), 1])[0]
+    return not st.get("done") and not (st.get("first") or {}).get("done") and st.get("i", 0) < f < end_i
+
+
 def addr_fill_once(cfg, max_pages=ADDR_PAGES_PER_RUN):
     """전국 명부를 이름만 저장하던 때 받은 쪽들을 한 번 더 받아 주소·상호·업종을 채움(명부를 다 받은 뒤부터, 한 바퀴만).
     대표자 이름은 이미 있으면 안 건드림: 변경 건보다 먼저 새 이름으로 덮으면 기존 대표자를 잃음."""
@@ -934,20 +945,29 @@ def addr_fill_once(cfg, max_pages=ADDR_PAGES_PER_RUN):
             con.execute("INSERT OR REPLACE INTO meta VALUES('addr_state', ?)", (json.dumps(st),))
             con.commit()
         while True:
-            if st["i"] >= len(codes) or (st["i"], st["page"]) >= (end_i, end_page):
+            first = addr_first_left(fill, st)
+            w = st.setdefault("first", {"page": 1}) if first else st  # 지금 받는 지역의 쪽 번호가 든 곳
+            if not first and st["i"] < len(codes) and codes[st["i"]] == ADDR_FIRST and (st.get("first") or {}).get("done"):
+                st.update(i=st["i"] + 1, page=1, pages=None)
+                continue
+            if not first and (st["i"] >= len(codes) or (st["i"], st["page"]) >= (end_i, end_page)):
                 st["done"] = now
                 save()
                 break
             if got >= max_pages:
                 break
-            code = codes[st["i"]]
-            if not st.get("pages"):
-                st["pages"] = max(1, (site.search(sido=code, cnt=True) + 999) // 1000)
+            code = ADDR_FIRST if first else codes[st["i"]]
+            if not w.get("pages"):
+                w["pages"] = max(1, (site.search(sido=code, cnt=True) + 999) // 1000)
                 time.sleep(site_delay(cfg))
-            if st["page"] > st["pages"]:
-                st.update(i=st["i"] + 1, page=1, pages=None)
+            if w["page"] > w["pages"]:
+                if first:
+                    w["done"] = now
+                    save()
+                else:
+                    st.update(i=st["i"] + 1, page=1, pages=None)
                 continue
-            for b in site.search(sido=code, page=st["page"], size=1000):
+            for b in site.search(sido=code, page=w["page"], size=1000):
                 lc = b.get("LCNS_NO")
                 if not lc:
                     continue
@@ -955,7 +975,7 @@ def addr_fill_once(cfg, max_pages=ADDR_PAGES_PER_RUN):
                 if not con.execute("SELECT 1 FROM owners WHERE lcns_no=?", (lc,)).fetchone():
                     remember_owner(con, lc, b.get("PRSDNT_NM") or "", b.get("CLSBIZ_DVS_CD_NM") or "", now)
                 st["saved"] += 1
-            st["page"] += 1
+            w["page"] += 1
             got += 1
             save()
             time.sleep(max(ROSTER_PAGE_DELAY, site_delay(cfg)))
