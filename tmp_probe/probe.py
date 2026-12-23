@@ -27,3 +27,4 @@ for p in ("general_restaurants","rest_cafes"):
         if r:
             for f in ("BZSTAT_SE_NM","SALS_STTS_NM","DTL_SALS_STTS_NM"): print("  ",f,collections.Counter(x.get(f) for x in r).most_common(20))
             print("   좌표 있음",sum(bool(str(x.get("CRD_INFO_X") or "").strip()) for x in r),"허가일",min(x.get("LCPMT_YMD") or "" for x in r),max(x.get("LCPMT_YMD") or "" for x in r))
+# 2
