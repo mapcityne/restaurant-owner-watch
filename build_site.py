@@ -10,10 +10,15 @@ import gzip
 import json
 import os
 import sys
+import time
 
 os.environ.setdefault("DATA_DIR", os.path.join(os.path.dirname(os.path.abspath(__file__)), "state"))
+import area  # noqa: E402
 import collect_log  # noqa: E402
+import near  # noqa: E402
+import opened  # noqa: E402
 import owner_watch as ow  # noqa: E402
+import past  # noqa: E402
 from cryptography.hazmat.primitives import hashes  # noqa: E402
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM  # noqa: E402
 from cryptography.hazmat.primitives.kdf.pbkdf2 import PBKDF2HMAC  # noqa: E402
@@ -21,6 +26,8 @@ from cryptography.hazmat.primitives.kdf.pbkdf2 import PBKDF2HMAC  # noqa: E402
 ITER = 200000
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "site", "data.enc.json")
 OUT_CLOSED = os.path.join(os.path.dirname(OUT), "closed.enc.json")  # 폐업한 가게(화면에서 켤 때만 받음)
+OUT_AREA = os.path.join(os.path.dirname(OUT), "area.enc.json")  # 상권분석 창(누를 때만 받음)
+NEAR_N = 64  # 주변 가게는 near-00~63.enc.json으로 나눔(인허가번호 끝 6자리를 64로 나눈 나머지, 누른 가게가 든 것만 받음)
 
 
 def encrypt(obj, password, gz=False):
@@ -214,6 +221,13 @@ def main():
         log.append(ow.closures_once(ow.load_config()))
         if not quick and not ow.busy_now():
             log.extend(m for m in ow.extra_once(ow.load_config()) if "실패" in m)  # 평소 진행은 실행 기록에만 남음
+    if not quick and not ow.busy_now():
+        m = near.fetch()  # 식품안전나라와 다른 서버라 접속이 안 되는 회차에도 받음
+        if "실패" in m or "멈춤" in m:
+            print("::warning::" + m)  # 다음 회차에 이어 받으므로 텔레그램 알림은 안 보냄
+        opened.fetch()
+        if not no_gov:
+            past.fetch(ow.load_config())
     # 간편판: 기존 대표자 이름 확보용 전국 명부를 뒤에서 조금씩 채움(화면 목록엔 안 나옴)
     if os.environ.get("QUICK") != "1" and os.environ.get("SKIP_ROSTER") != "1" and ow.load_config().get("edition") == "simple":
         m = ow.run_fill_safe()
@@ -282,6 +296,30 @@ def main():
     with open(OUT_CLOSED, "w", encoding="utf-8") as f:
         json.dump(encrypt(closed, password, gz=True), f)
     print("폐업한 가게 목록: %d곳 (%.0f KB)" % (len(closed), os.path.getsize(OUT_CLOSED) / 1024))
+    try:
+        ar = area.build(out_rows)
+    except Exception as ex:  # 상권 자료를 못 만들어도 갱신은 그대로
+        print("::warning::상권 자료를 만들지 못함: %s %s" % (type(ex).__name__, ex))
+        ar = {}
+    try:
+        t0 = time.time()
+        buckets, ym, wait = near.build(out_rows, NEAR_N)
+        for i, b in enumerate(buckets):
+            with open(os.path.join(os.path.dirname(OUT), "near-%02d.enc.json" % i), "w", encoding="utf-8") as f:
+                json.dump(encrypt(b, password, gz=True), f)
+        if buckets:
+            ar["near"] = {"n": NEAR_N, "ym": ym, "cats": near.CATS, "off": near.off_until(), "fresh": opened.ready(), "wait": wait}
+            vs = [v for b in buckets for v in b.values()]
+            print("주변 가게: %d곳 중 위치 찾음 %d, 업종까지 찾음 %d (%.0f초)" % (
+                len(vs), sum(bool(v) for v in vs), sum(bool(v) and v["c"] is not None for v in vs), time.time() - t0))
+    except Exception as ex:
+        print("::warning::주변 가게 자료를 만들지 못함: %s %s" % (type(ex).__name__, ex))
+    with open(OUT_AREA, "w", encoding="utf-8") as f:
+        json.dump(encrypt(ar, password, gz=True), f)
+    sh = (ar.get("shop") or {}).values()
+    print("상권 자료: 가게 %d곳, 동 못 찾음 %d, 자리 이력 %d, 위생등급 %d, 처분 %d, 허가 연도 일치 %s (%.0f KB)" % (
+        len(sh), sum(not x["d"] for x in sh), sum("h" in x for x in sh), sum("g" in x for x in sh), sum("p" in x for x in sh),
+        ar.get("year_ok"), os.path.getsize(OUT_AREA) / 1024))
     # 이번 갱신에서 새로 들어온 건수 → 알림 단계(notify.py)로 넘김
     last = ow.STATE.get("last_poll") or ""
     fresh = take_unsent(rows, last, quick and not ow.STATE.get("names_done"))

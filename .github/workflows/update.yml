@@ -87,6 +87,7 @@ jobs:
         if: steps.net.outputs.retry != '1'
         env:
           NO_GOV: ${{ steps.net.outputs.no_gov }}
+          DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}   # 상권분석 '주변 가게'(상가정보 API)
         run: python build_site.py
       # 하루치 원본과 주 1회 전체 백업을 암호화해 Releases에 올림. 어디까지 올렸는지 기록(state)에 적으므로 '기록 저장' 앞에 둠
       - name: 원본 보관과 백업

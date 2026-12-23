@@ -29,6 +29,9 @@ jobs:
           for f in data.enc.json closed.enc.json log-config.js; do
             curl -fsS --retry 3 --max-time 60 "https://res.k-apts.co.kr/$f?t=$(date +%s)" -o "site/$f"
           done
+          # 상권 자료는 없어도 화면은 올림(이 기능을 처음 올리는 때 등)
+          curl -fsS --retry 3 --max-time 60 "https://res.k-apts.co.kr/area.enc.json?t=$(date +%s)" -o site/area.enc.json || rm -f site/area.enc.json
+          curl -fsS --retry 3 --max-time 60 -Z "https://res.k-apts.co.kr/near-[00-63].enc.json" -o "site/near-#1.enc.json" || rm -f site/near-*.enc.json
           jq -e '.ct | length > 100' site/data.enc.json >/dev/null
           jq -e '.ct | length > 10' site/closed.enc.json >/dev/null
           grep -q 'LOG_URL="https://' site/log-config.js
