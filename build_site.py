@@ -126,15 +126,38 @@ def recheck_end(r):
     return min(end, dt.datetime.strptime(r["chng_dt"], "%Y%m%d") + dt.timedelta(days=7, hours=23))
 
 
-def pct_eta(got, total, t0, now):
-    """(퍼센트, 끝날 때 예상). 받은 속도로 어림하고, 2% 넘게 받기 전이나 한 시간이 안 됐을 때는 날짜를 안 적음."""
-    p = got / total if total else 0
-    try:
-        spent = now - dt.datetime.strptime(t0 or "", "%Y-%m-%d %H:%M:%S")
-        eta = now + spent * ((1 - p) / p) if p > 0.02 and spent > dt.timedelta(hours=1) else None
-    except ValueError:
-        eta = None
-    return min(99, int(p * 100)), md(eta)
+DAY_GAP_MIN = 35  # 낮에 자료를 받는 회차 사이(12/23 실측 34~35분)
+# 새 가게 이름을 먼저 확인하느라 자료 받기를 쉬는 때(몰리는 시간과 그 뒤 이름 확인까지)
+NAMES_FIRST = (("00:20", "01:10"), ("12:00", "13:50"), ("18:10", "19:50"))
+
+
+def runs_after(now):
+    """앞으로 자료를 받을 회차의 시각들(어림). 낮은 35분마다, 저녁 8시~새벽 6시는 짝수 시."""
+    t = now
+    while True:
+        if t.hour >= 20 or t.hour < 6:
+            t = t.replace(minute=0, second=0, microsecond=0) + dt.timedelta(hours=2 - t.hour % 2)
+        else:
+            t += dt.timedelta(minutes=DAY_GAP_MIN)
+        if not any(a <= t.strftime("%H:%M") < b for a, b in NAMES_FIRST):
+            yield t
+
+
+def end_at(left, per_run, now):
+    """남은 양을 회차마다 per_run(시각)만큼 받으면 언제 끝날지. 하루 반 안이면 시까지, 더 멀면 날짜만. 두 달 넘게 걸리면 안 적음."""
+    t = now
+    for t in runs_after(now):
+        if left <= 0 or t > now + dt.timedelta(days=60):
+            break
+        left -= per_run(t)
+        if left <= 0:
+            break
+    if left > 0:
+        return ""
+    if t - now > dt.timedelta(hours=36):
+        return md(t)
+    t += dt.timedelta(minutes=59)  # 이르게 적지 않게 올림
+    return "%s %d시" % (md(t), t.hour)
 
 
 def area_progress(now):
@@ -154,23 +177,26 @@ def area_progress(now):
             got = st.get("saved", 0)
             total = got + max(0, left)  # 주소를 아직 모르는 가게 수를 더한 어림값
             w = at.get(todo[0], {}) if todo else {}
+            per = lambda t: ow.ADDR_PAGES_PER_RUN * 1000
+            here = end_at((w["pages"] - w["page"] + 1) * 1000, per, now) if w.get("pages") else ""
             d = "%d개 지역 중 %d개 끝남%s. 끝난 지역부터 가게 수가 나와요." % (len(plan), len(plan) - len(todo), ", 지금 %s 받는 중%s" % (
-                near.SIDO_NAME[todo[0][:2]], "(%d%%)" % int((w["page"] - 1) / w["pages"] * 100) if w.get("pages") else "") if todo else "")
-            out.append({"t": "상권분석: 동네별 영업 중 가게 수", "pct": min(99, int(got / max(1, total) * 100)), "c": "%s / 약 %s곳" % (format(got, ","), format(round(total, -4), ",")), "eta": "",
+                near.SIDO_NAME[todo[0][:2]], "(%d%%%s)" % (int((w["page"] - 1) / w["pages"] * 100), here and ", %s쯤 끝" % here) if w.get("pages") else "") if todo else "")
+            out.append({"t": "상권분석: 동네별 영업 중 가게 수", "pct": min(99, int(got / max(1, total) * 100)), "c": "%s / 약 %s곳" % (format(got, ","), format(round(total, -4), ",")), "eta": end_at(total - got, per, now),
                         "d": d})
         p = near.progress()
         if p:
-            pct, eta = pct_eta(p["got"], p["total"], p["t0"], now)
-            out.append({"t": "상권분석: 주변 가게 위치", "pct": pct, "c": c(p, "곳"), "eta": eta,
+            pct, eta = int(p["got"] / p["total"] * 100), end_at(p["total"] - p["got"], lambda t: 60000, now)  # 12/24 실측 한 회차 66,775곳
+            out.append({"t": "상권분석: 주변 가게 위치", "pct": min(99, pct), "c": c(p, "곳"), "eta": eta,
                         "d": "%d개 지역 중 %d개 끝남%s. 끝난 지역부터 주변 가게 그림이 나와요." % (p["n"], p["done"], ", 지금 %s 받는 중" % p["now"] if p["now"] else "")})
         p = opened.progress()
         if p:
-            out.append({"t": "상권분석: 새로 연 가게", "pct": min(99, int(p["got"] / p["total"] * 100)), "c": c(p, "곳"), "eta": "",
+            out.append({"t": "상권분석: 새로 연 가게", "pct": min(99, int(p["got"] / p["total"] * 100)), "c": c(p, "곳"), "eta": end_at(p["total"] - p["got"], lambda t: opened.CALLS_RUN * opened.ROWS, now),
                         "d": "올해 허가받은 음식점을 받아 주변 가게 그림에 더해요."})
         p = past.progress()
         if p:
-            pct, eta = pct_eta(p["got"], p["total"], p["t0"], now)
-            out.append({"t": "상권분석: 옛 폐업 기록", "pct": pct, "c": c(p, "건"), "eta": eta,
+            # 밤에는 시간 제한에 걸려 한 회차 약 14쪽(12/24 실측)
+            pct, eta = int(p["got"] / p["total"] * 100), end_at(p["total"] - p["got"], lambda t: past.PAGES_DAY * 1000 if 6 <= t.hour < 19 else 13000, now)
+            out.append({"t": "상권분석: 옛 폐업 기록", "pct": min(99, pct), "c": c(p, "건"), "eta": eta,
                         "d": "%s년 %d월부터의 기록이에요. %s" % (p["from"][:4], int(p["from"][4:6]),
                              "최근 3개월 문 닫은 곳을 셀 때 써요." if p["from"] == past.STEPS[0] else "이 자리에 전에 있던 가게를 보여 줄 때 써요.")})
     except Exception as ex:
