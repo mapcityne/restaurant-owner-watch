@@ -8,4 +8,5 @@ state/
 site/data.enc.json
 site/closed.enc.json
 site/area.enc.json
+site/near-*.enc.json
 site/log-config.js

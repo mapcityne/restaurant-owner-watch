@@ -1,0 +1,289 @@
+# -*- coding: utf-8 -*-
+"""
+상권분석 창의 '주변 가게'(300m·500m·1km 동그라미). 소상공인시장진흥공단 상가(상권)정보 API(data.go.kr 15012005)를 씀.
+ 1) fetch(): 전국 음식점 상호·업종·좌표를 시·도별로 받아 state/near.db에 둠. 분기마다 새 자료가 나오면 다시 받음
+ 2) build(): 표에 있는 가게의 위치를 도로명 주소로 찾아 주변 가게를 세어 둠(한 번 센 가게는 다시 안 셈)
+기록 백업(archive.py)에는 안 들어감: 언제든 다시 받을 수 있는 자료라서.
+환경변수: DATA_GO_KR_KEY(공공데이터포털 인증키). 없으면 이 칸만 빠짐
+"""
+import base64
+import concurrent.futures as cf
+import datetime as dt
+import hashlib
+import json
+import math
+import os
+import re
+import sqlite3
+import time
+import urllib.parse
+import urllib.request
+
+import owner_watch as ow
+
+API = "https://apis.data.go.kr/B553077/api/open/sdsc2/storeListInDong"
+SIDO = ["27", "11", "26", "28", "12", "30", "31", "36", "41", "51", "43", "44", "52", "47", "48", "50"]  # 대구 먼저
+BUDGET_S = 150     # 한 회차에 받는 시간. 전국 약 860쪽이라 여러 회차에 나눠 받음
+WORKERS = 3
+CHECK_DAYS = 7     # 새 분기 자료가 나왔는지 보는 간격
+RADII = (300, 500, 1000)
+NEAREST = 6
+CATS = ["한식", "고기구이", "족발·보쌈", "횟집·해산물", "국수·냉면", "중식", "일식", "양식", "아시아 음식", "분식",
+        "치킨", "피자", "버거·샌드위치", "빵·디저트", "카페", "주점", "기타"]
+DLAT, DLON = 0.01, 0.0125  # 찾기용 칸 크기(둘 다 1km보다 큼 → 둘레 9칸만 보면 1km 안은 모두 들어 있음)
+
+
+def cat_of(m, s):
+    m, s = (m or "").strip(), (s or "").strip()
+    if m == "한식":
+        if "구이" in s and "해산물" not in s or "곱창" in s:
+            return "고기구이"
+        if "족발" in s:
+            return "족발·보쌈"
+        if "횟집" in s or "해산물" in s:
+            return "횟집·해산물"
+        if "국수" in s or "냉면" in s:
+            return "국수·냉면"
+        return "한식"
+    if m.startswith("비알코올"):
+        return "카페"
+    if m == "서양식":
+        return "양식"
+    if m == "동남아시아":
+        return "아시아 음식"
+    if m in ("중식", "일식", "주점"):
+        return m
+    for w, c in (("치킨", "치킨"), ("피자", "피자"), ("버거", "버거·샌드위치"), ("토스트", "버거·샌드위치"), ("분식", "분식"),
+                 ("빵", "빵·디저트"), ("떡", "빵·디저트"), ("아이스크림", "빵·디저트")):
+        if w in s:
+            return c
+    return "기타"
+
+
+_ROAD = re.compile(r"^(.+?(?:로|길))\s*(?:지하\s*)?(\d+(?:-\d+)?)(?=$|[\s,(])")
+_LOT = re.compile(r"^(.+?(?:동|가|리))\s*(산?\s*\d+(?:-\d+)?)(?=$|[\s,(]|번지)")
+
+
+def addr_key(addr):
+    """건물까지의 주소를 숫자 하나로. 읍·면 이름은 자료마다 있기도 없기도 해서 뺌. 못 읽으면 None."""
+    a = " ".join((addr or "").split())
+    m = _ROAD.match(a) or _LOT.match(a)
+    if not m:
+        return None
+    t = "".join(w for w in m.group(1).split() if not re.fullmatch(r"[가-힣0-9]+[읍면]", w)) + "|" + m.group(2).replace(" ", "")
+    return int.from_bytes(hashlib.sha256(t.encode()).digest()[:8], "big", signed=True)
+
+
+def norm(name):
+    return re.sub(r"\([^)]*\)|[^0-9a-z가-힣]", "", (name or "").lower())
+
+
+def same_name(a, b):
+    """'맘스터치 월배점'과 '맘스터치'처럼 한쪽이 다른 쪽으로 시작하면 같은 가게로 봄(같은 건물 안에서만 견줌)."""
+    a, b = norm(a), norm(b)
+    return len(a) > 1 and len(b) > 1 and (a == b or a.startswith(b) or b.startswith(a))
+
+
+def cell(lat, lon):
+    return int(lat / DLAT) * 100000 + int(lon / DLON)
+
+
+def db():
+    con = sqlite3.connect(os.path.join(ow.DATA_DIR, "near.db"))
+    con.executescript("""
+      CREATE TABLE IF NOT EXISTS shop(g INTEGER, id INTEGER, gen INTEGER, sido TEXT, name TEXT, cat INTEGER, rk INTEGER, lk INTEGER,
+        lat REAL, lon REAL, PRIMARY KEY(g, id, gen)) WITHOUT ROWID;
+      CREATE INDEX IF NOT EXISTS shop_rk ON shop(rk);
+      CREATE TABLE IF NOT EXISTS near(lcns TEXT PRIMARY KEY, sig TEXT, v TEXT) WITHOUT ROWID;
+      CREATE TABLE IF NOT EXISTS meta(k TEXT PRIMARY KEY, v TEXT);
+    """)
+    return con
+
+
+def _state(con):
+    r = con.execute("SELECT v FROM meta WHERE k='st'").fetchone()
+    return json.loads(r[0]) if r else {}
+
+
+def _save(con, st):
+    con.execute("INSERT OR REPLACE INTO meta VALUES('st', ?)", (json.dumps(st),))
+    con.commit()
+
+
+def call(key, sido, page, rows=1000):
+    """한 쪽 받기 → (목록, 전체 건수, 기준 연월). 오류 글에 인증키가 섞이지 않게 종류만 남김."""
+    k = key if "%" in key else urllib.parse.quote(key, safe="")
+    q = urllib.parse.urlencode({"type": "json", "divId": "ctprvnCd", "key": sido, "indsLclsCd": "I2", "numOfRows": rows, "pageNo": page})
+    why = ""
+    for wait in (2, 5, 0):
+        try:
+            req = urllib.request.Request(API + "?serviceKey=" + k + "&" + q, headers={"User-Agent": ow.UA})
+            with urllib.request.urlopen(req, timeout=60) as r:
+                d = json.loads(r.read().decode("utf-8"))
+            h, b = d.get("header") or {}, d.get("body") or {}
+            if h.get("resultCode") == "00":
+                return b.get("items") or [], int(b.get("totalCount") or 0), h.get("stdrYm") or ""
+            why = "답 %s" % h.get("resultCode")
+        except Exception as ex:
+            why = type(ex).__name__ + (" %s" % ex.code if hasattr(ex, "code") else "")
+        time.sleep(wait)
+    raise RuntimeError("상가정보 받기 실패: " + why)
+
+
+def _rows(items, sido, gen):
+    out = []
+    for x in items:
+        try:
+            lat, lon = float(x["lat"]), float(x["lon"])
+            i = int(re.sub(r"\D", "", x["bizesId"])[-18:])
+        except (KeyError, TypeError, ValueError):
+            continue
+        if not (33 < lat < 39.5 and 124 < lon < 132):
+            continue
+        b = (x.get("brchNm") or "").strip()
+        name = (x.get("bizesNm") or "").strip()
+        if b and not name.endswith(b):
+            name += " " + b
+        out.append((cell(lat, lon), i, gen, sido, name, CATS.index(cat_of(x.get("indsMclsNm"), x.get("indsSclsNm"))),
+                    addr_key(x.get("rdnmAdr")), addr_key(x.get("lnoAdr")), round(lat, 6), round(lon, 6)))
+    return out
+
+
+def fetch(budget=BUDGET_S, only=None):
+    """이번 회차 몫만큼 받음. 새 분기 자료를 받는 동안에는 지난 자료가 그대로 쓰이고, 시·도 하나가 끝날 때마다 바뀜."""
+    key = (os.environ.get("DATA_GO_KR_KEY") or "").strip()
+    if not key:
+        return ""
+    con, t0, got = db(), time.time(), 0
+    try:
+        st = _state(con)
+        today = dt.date.today().isoformat()
+        if not st or (st.get("done") and st.get("checked", "") <= (dt.date.today() - dt.timedelta(days=CHECK_DAYS)).isoformat()):
+            ym = call(key, SIDO[0], 1, 1)[2]
+            if not st or ym != st.get("ym"):
+                st = {"ym": ym, "gen": st.get("gen", 0) + 1, "i": 0, "page": 1, "ready": st.get("ready", {})}
+            st["checked"] = today
+            _save(con, st)
+        if st.get("done"):
+            return ""
+        with cf.ThreadPoolExecutor(WORKERS) as pool:
+            while st["i"] < len(SIDO) and time.time() - t0 < budget:
+                sido = SIDO[st["i"]]
+                if only and sido not in only:
+                    break
+                if not st.get("pages"):
+                    st["pages"] = max(1, math.ceil(call(key, sido, 1, 1)[1] / 1000))
+                pages = list(range(st["page"], min(st["page"] + WORKERS * 2, st["pages"] + 1)))
+                for items, _, _ in pool.map(lambda p: call(key, sido, p), pages):
+                    con.executemany("INSERT OR REPLACE INTO shop VALUES(?,?,?,?,?,?,?,?,?,?)", _rows(items, sido, st["gen"]))
+                    got += len(items)
+                st["page"] += len(pages)
+                if st["page"] > st["pages"]:
+                    con.execute("DELETE FROM shop WHERE sido=? AND gen<>?", (sido, st["gen"]))
+                    st["ready"][sido] = st["ym"]
+                    st.update(i=st["i"] + 1, page=1, pages=None)
+                _save(con, st)
+        if st["i"] >= len(SIDO):
+            st["done"] = today
+            _save(con, st)
+    except Exception as ex:
+        con.rollback()
+        msg = str(ex) if isinstance(ex, RuntimeError) else "상가정보 받기 멈춤: " + type(ex).__name__
+        ow.log(msg + " (다음 회차에 이어서)")
+        return msg
+    finally:
+        con.close()
+    msg = "상가정보: 이번 %s곳 받음(%d/%d 지역%s)" % (format(got, ","), min(st["i"] + 1, len(SIDO)), len(SIDO), ", 완료" if st.get("done") else "")
+    ow.log(msg)
+    return msg
+
+
+def _b64(dots):
+    """점들을 [방향 0~255, 거리 0~250(4m 단위)] 두 바이트씩."""
+    return base64.b64encode(bytes(v for d, a in dots for v in (a, min(250, round(d / 4))))).decode()
+
+
+def _one(con, r):
+    """가게 하나의 주변. 위치를 못 찾으면 None."""
+    k = addr_key(r.get("addr"))
+    if k is None:
+        return None
+    inb = con.execute("SELECT id, gen, name, cat, lat, lon FROM shop WHERE rk=?", (k,)).fetchall()
+    if not inb and _LOT.match(" ".join((r.get("addr") or "").split())):
+        inb = con.execute("SELECT id, gen, name, cat, lat, lon FROM shop WHERE lk=? LIMIT 50", (k,)).fetchall()
+    if not inb:
+        return None
+    gen = max(x[1] for x in inb)
+    inb = [x for x in inb if x[1] == gen]
+    me = next((x for n in (r.get("bssh_nm"), r.get("name_before")) if n for x in inb if same_name(n, x[2])), None)
+    lat, lon = (me or inb[0])[4:]
+    kx, ky = 111320 * math.cos(math.radians(lat)), 110950
+    gy, gx = int(lat / DLAT), int(lon / DLON)
+    seen, around = set(), []
+    for y in (gy - 1, gy, gy + 1):
+        for i, g, name, cat, la, lo in con.execute(
+                "SELECT id, gen, name, cat, lat, lon FROM shop WHERE g BETWEEN ? AND ? ORDER BY gen DESC",
+                (y * 100000 + gx - 1, y * 100000 + gx + 1)):
+            dx, dy = (lo - lon) * kx, (la - lat) * ky
+            d = math.hypot(dx, dy)
+            if d <= RADII[-1] and i not in seen and not (me and i == me[0]):
+                seen.add(i)
+                around.append((d, int(math.atan2(-dy, dx) / math.tau * 256) % 256, i, name, cat))
+    around.sort()
+    n = []
+    for R in RADII:
+        c = {}
+        for x in around:
+            if x[0] > R:
+                break
+            c[x[4]] = c.get(x[4], 0) + 1
+        n.append(c)
+    cat = me[3] if me else None
+    same = [x for x in around if x[4] == cat]
+    return {"me": me[0] if me else None, "c": cat, "n": n, "s": [[x[3], round(x[0]), x[2]] for x in same[:NEAREST]],
+            "a": _b64((x[0], x[1]) for x in same), "b": _b64((x[0], x[1]) for x in around if x[4] != cat)}
+
+
+def build(rows, bucket_n=64):
+    """→ (가게번호 → 주변 자료)를 bucket_n묶음으로 나눈 목록과 기준 연월. 자료가 아직 없으면 ([], '')."""
+    if not os.path.exists(os.path.join(ow.DATA_DIR, "near.db")):
+        return [], ""
+    con = db()
+    try:
+        st = _state(con)
+        if not st.get("ready"):
+            return [], ""
+        shops = {}
+        for r in rows:  # 같은 가게는 가장 최근 변경 건으로
+            o = shops.get(r.get("lcns_no"))
+            if r.get("lcns_no") and (not o or (r.get("chng_dt") or "") > (o.get("chng_dt") or "")):
+                shops[r["lcns_no"]] = r
+        # 받은 시·도가 늘거나 새 자료로 바뀌면 다시 셈(시·도 경계 근처까지 맞게)
+        ver = hashlib.sha256(json.dumps(st["ready"], sort_keys=True).encode()).hexdigest()[:8]
+        have = {a: (b, c) for a, b, c in con.execute("SELECT lcns, sig, v FROM near")}
+        out = {}
+        for lc, r in shops.items():
+            sig = ver + hashlib.sha256(("%s|%s|%s" % (r.get("addr"), r.get("bssh_nm"), r.get("name_before"))).encode()).hexdigest()[:8]
+            if lc in have and have[lc][0] == sig:
+                out[lc] = json.loads(have[lc][1])
+                continue
+            v = _one(con, r)
+            out[lc] = json.loads(json.dumps(v))
+            con.execute("INSERT OR REPLACE INTO near VALUES(?,?,?)", (lc, sig, json.dumps(v, ensure_ascii=False)))
+        con.commit()
+    finally:
+        con.close()
+    # 가까운 같은 업종 가게 중 우리 표에 사장 바뀜이 있는 곳 표시
+    today = dt.date.today().strftime("%Y%m%d")
+    changed = {}
+    for r in rows:
+        v, d = out.get(r.get("lcns_no")), r.get("chng_dt") or ""
+        if v and v["me"] and not r.get("gone") and d <= today:
+            changed[v["me"]] = max(d, changed.get(v["me"], ""))
+    buckets = [{} for _ in range(bucket_n)]
+    for lc, v in out.items():
+        if v:
+            v = dict(v, s=[[a, d, changed.get(i, "")] for a, d, i in v["s"]])
+            v.pop("me")
+        buckets[int(lc[-6:]) % bucket_n if lc[-6:].isdigit() else 0][lc] = v
+    return buckets, max(st["ready"].values())
