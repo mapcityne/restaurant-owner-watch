@@ -12,6 +12,7 @@ import os
 import sys
 
 os.environ.setdefault("DATA_DIR", os.path.join(os.path.dirname(os.path.abspath(__file__)), "state"))
+import area  # noqa: E402
 import collect_log  # noqa: E402
 import owner_watch as ow  # noqa: E402
 from cryptography.hazmat.primitives import hashes  # noqa: E402
@@ -21,6 +22,7 @@ from cryptography.hazmat.primitives.kdf.pbkdf2 import PBKDF2HMAC  # noqa: E402
 ITER = 200000
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "site", "data.enc.json")
 OUT_CLOSED = os.path.join(os.path.dirname(OUT), "closed.enc.json")  # 폐업한 가게(화면에서 켤 때만 받음)
+OUT_AREA = os.path.join(os.path.dirname(OUT), "area.enc.json")  # 상권 창(누를 때만 받음)
 
 
 def encrypt(obj, password, gz=False):
@@ -282,6 +284,17 @@ def main():
     with open(OUT_CLOSED, "w", encoding="utf-8") as f:
         json.dump(encrypt(closed, password, gz=True), f)
     print("폐업한 가게 목록: %d곳 (%.0f KB)" % (len(closed), os.path.getsize(OUT_CLOSED) / 1024))
+    try:
+        ar = area.build(out_rows)
+    except Exception as ex:  # 상권 자료를 못 만들어도 갱신은 그대로
+        print("::warning::상권 자료를 만들지 못함: %s %s" % (type(ex).__name__, ex))
+        ar = {}
+    with open(OUT_AREA, "w", encoding="utf-8") as f:
+        json.dump(encrypt(ar, password, gz=True), f)
+    sh = (ar.get("shop") or {}).values()
+    print("상권 자료: 가게 %d곳, 동 못 찾음 %d, 자리 이력 %d, 위생등급 %d, 처분 %d, 허가 연도 일치 %s (%.0f KB)" % (
+        len(sh), sum(not x["d"] for x in sh), sum("h" in x for x in sh), sum("g" in x for x in sh), sum("p" in x for x in sh),
+        ar.get("year_ok"), os.path.getsize(OUT_AREA) / 1024))
     # 이번 갱신에서 새로 들어온 건수 → 알림 단계(notify.py)로 넘김
     last = ow.STATE.get("last_poll") or ""
     fresh = take_unsent(rows, last, quick and not ow.STATE.get("names_done"))

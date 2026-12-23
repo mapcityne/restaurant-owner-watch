@@ -238,6 +238,16 @@ header{padding:10px 14px 0;row-gap:4px}header .brand{flex:1 1 0;min-width:0;flex
 th.cl,td.cl{display:none}body.closed :is(th,td).cl{display:table-cell}
 .clhd{display:none;margin-bottom:14px}.clhd h2{margin:0 0 4px;font-size:20px}.clhd p{margin:0;color:var(--sub);font-size:14px}
 body.closed .clhd{display:block}body.closed :is(.hb .fbar,.stat.sm,.full-only,.qh:has(#dtT) .q){display:none}
+/* 상권 창: 업체명 옆 '상권'을 누르면 열림 */
+.nmb{padding:3px 0;border:0;background:none;font:inherit;font-weight:600;color:inherit;text-align:left;word-break:keep-all}.nmb i{display:inline-block;margin-left:3px;padding:0 6px;border:1px solid var(--acc);border-radius:4px;background:var(--soft);color:var(--acc2);font-style:normal;font-size:12px;font-weight:700;line-height:1.6;white-space:nowrap}.nmb:hover{color:var(--acc2)}.nmb:hover i{background:var(--acc);color:#fff}
+.shc{width:860px}.shc .nwh{padding:20px 20px 10px 26px}.shs{overflow-y:auto;overscroll-behavior:contain;padding:4px 20px 20px}
+.pn{background:#fff;border-radius:14px;box-shadow:0 1px 3px rgba(0,0,0,.08);padding:16px 20px}.pn h3{margin:0;font-size:16px;font-weight:800;letter-spacing:-.4px}.pn .nt0{margin:8px 0 0;font-size:12.5px;line-height:1.6;color:#6b655b;word-break:keep-all}
+.t4{display:grid;grid-template-columns:repeat(4,1fr);margin:12px 0 2px}.t4 div{padding:0 16px;border-left:1px solid var(--line)}.t4 div:first-child{padding-left:0;border:0}.t4 dt{font-size:13px;font-weight:600;color:#57534e}.t4 dd{margin:1px 0 0}.t4 dd b{font-size:22px;font-weight:800;letter-spacing:-.5px}.t4 dd b.na{font-size:15px;line-height:30px;color:#6b655b;letter-spacing:0}.t4 dd small{display:block;font-size:12px;color:#6b655b}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.tl{list-style:none;margin:10px 0 0;padding:0}.tl li{position:relative;padding:0 0 10px 20px;font-size:13.5px;line-height:1.55;word-break:keep-all}.tl li:before{content:"";position:absolute;left:1px;top:6px;width:9px;height:9px;border-radius:50%;background:#c9c5bc}.tl li:not(:last-child):after{content:"";position:absolute;left:5px;top:17px;bottom:-4px;width:1px;background:#ddd8cd}.tl li.now:before{background:#1d4ed8}.tl li:last-child{padding-bottom:0}.tl span{color:#57534e}.tl em{font-style:normal;font-weight:700;color:#1d4ed8}
+.hy{margin:8px 0 0;font-size:13.5px;line-height:1.55}.hy>div{display:grid;grid-template-columns:64px minmax(0,1fr);gap:10px;padding:6px 0}.hy>div+div{border-top:1px solid #eeebe4}.hy dt{font-weight:600;color:#57534e}.hy dd{margin:0;overflow-wrap:anywhere;word-break:keep-all}.hy .ok{color:var(--acc2)}.hy .bad{color:#b42318}.hy p{margin:4px 0 0}
+.shs .sr{margin:12px 4px 0;font-size:12px;line-height:1.6;color:#6b655b;word-break:keep-all}
+@media(max-width:640px){.shc .nwh{padding:16px 12px 8px 18px}.shs{padding:4px 12px 14px}.g2{grid-template-columns:1fr}.pn{padding:15px 16px}.t4{grid-template-columns:1fr 1fr;gap:16px 0}.t4 div:nth-child(odd){padding-left:0;border:0}.nmb{padding:8px 0}}
 </style></head><body>
 <div class="newpg" id="newPg" hidden>화면이 새로 바뀌었어요. 새로 고치면 비밀번호를 다시 넣어야 해요. <button type="button" id="newPgBtn">새로 고침</button></div>
 <div class="pop" id="pop" role="alert" hidden><h3 id="popT"></h3><ul id="popL"></ul><p class="pm" id="popM"></p><div class="pf"><button type="button" class="pri" id="popGo">새 가게만 보기</button><button type="button" id="popX">닫기</button></div></div>
@@ -268,6 +278,7 @@ body.closed .clhd{display:block}body.closed :is(.hb .fbar,.stat.sm,.full-only,.q
 </div>
 
 <div class="nwp" id="nwP" hidden><div class="nwc" id="nwC" role="dialog" aria-modal="true" aria-labelledby="nwT" tabindex="-1"><div class="nwh"><div><h2 id="nwT"></h2><p id="nwM"></p></div><button type="button" id="nwX" aria-label="창 닫기" title="닫기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div class="nws" id="nwS"></div></div></div>
+<div class="nwp" id="shP" hidden><div class="nwc shc" id="shC" role="dialog" aria-modal="true" aria-labelledby="shT" tabindex="-1"><div class="nwh"><div><h2 id="shT"></h2><p id="shM"></p></div><button type="button" id="shX" aria-label="창 닫기" title="닫기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div class="shs" id="shS"></div></div></div>
 <div id="app">
 <header><a class="brand" id="brand" title="눌러서 처음 화면으로"><b>모두의 <i>점빵</i></b><small>음식점 대표자 변경 조회</small><span class="ed" id="ed" hidden></span><span class="spin">새로 고치는 중…</span></a>
 <nav class="nav"><button type="button" id="btnList" class="on">대표자 변경</button><button type="button" id="btnClosed">폐업 가게</button><button type="button" id="btnBoard" hidden>의견 게시판<span class="nnew" id="rqNew" hidden>NEW</span></button><button type="button" id="btnNews" aria-haspopup="dialog">업데이트 소식<span class="nnew" id="newsN" hidden>NEW</span></button></nav><div class="hb"><button type="button" class="fbar" id="faqB" aria-haspopup="dialog">자료 안내</button><button type="button" class="fbar pg" id="prog" aria-haspopup="dialog" hidden>⏳ <span class="pw">지금 진행 중 </span><span id="progN"></span></button></div><button id="btnOut">나가기</button></header>
@@ -434,7 +445,7 @@ async function backView(){
   PG=k.p;draw(true);scrollTo(0,k.y)}
 // 글을 쓰거나 고치는 중, 소식 창을 보는 중, 알림 창을 아직 안 닫았을 때, 방금 무언가 누르거나 친 때(10초)는 새 화면으로 바꾸지 않고 다음 차례로 미룸
 let ACTAT=0;['pointerdown','keydown','wheel','touchmove'].forEach(t=>addEventListener(t,()=>{ACTAT=Date.now()},{passive:true,capture:true}));
-const inWork=()=>!$('ask').hidden||!!$('atx').value||rqBusy||!!EDT||!!ASKPW||!$('pop').hidden||!$('nwP').hidden||!$('setP').hidden;
+const inWork=()=>!$('ask').hidden||!!$('atx').value||rqBusy||!!EDT||!!ASKPW||!$('pop').hidden||!$('nwP').hidden||!$('shP').hidden||!$('setP').hidden;
 const midWork=()=>inWork()||(document.visibilityState==='visible'&&Date.now()-ACTAT<10000);
 let chkAt=Date.now();
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&Date.now()-chkAt>60000){chkAt=Date.now();comeBack()}});
@@ -681,7 +692,7 @@ function draw(keep){
     const fut=(e.chng_dt||'')>today().replace(/-/g,'');
     const cur=CL?esc(oshow(e.owner_now))||'<span class="muted">-</span>':(e.owner_now?esc(oshow(e.owner_now)):'<span class="muted">'+(e.check_tries>=5?'사이트에 없음':'확인 중')+'</span>')+(fut?'<div><button type="button" class="rck yt" aria-expanded="false" data-d="'+fmt(e.chng_dt)+'">'+md(e.chng_dt)+' 새 사장 예정</button></div>':'')+(e.gone?'<div class="muted">정부 목록에서 빠짐(취소 의심)</div>':'')+(e.rck?'<div><button type="button" class="rck" aria-expanded="false">'+rckT(e)+'</button></div>':'');
     const old=e.owner_prev&&okey(e.owner_prev)!==okey(e.owner_now)?esc(oshow(e.owner_prev)):e.same?esc(oshow(e.owner_prev))+'<div class="muted">변경 대표자와 가린 이름이 같아요</div>':'<span class="muted">-</span>';
-    const nm=esc(e.bssh_nm)+(e.name_before?'<div class="muted">(종전 상호 '+esc(e.name_before)+')</div>':'');
+    const nm=(CL?esc(e.bssh_nm):'<button type="button" class="nmb" data-l="'+esc(e.lcns_no)+'" title="상권 보기">'+esc(e.bssh_nm)+' <i>상권</i></button>')+(e.name_before?'<div class="muted">(종전 상호 '+esc(e.name_before)+')</div>':'');
     return `<tr><td>${n-i}</td><td>${esc(e.lcns_no)}</td><td class="nm">${nm}</td><td>${esc(e.induty)}</td>
     <td class="pv old">${old}</td><td class="cur">${cur}</td><td class="addr">${esc(e.addr)}</td><td>${esc(e.instt)||'-'}</td><td class="cl nw">${fmt(e.prms)||'-'}</td>
     <td>${CL?'<b class="clsd nw">'+esc(e.kind||'폐업')+'</b>':esc(e.status)||'-'}</td><td class="nw">${fmt(e.chng_dt)}${CL&&fut?'<span class="yet">예정</span>':''}${(h=>h?'<div><button type="button" class="rck hst" aria-expanded="false" data-l="'+esc(e.lcns_no)+'">변경 '+h.length+'회</button></div>':'')(hist(e))}</td></tr>`}).join('')||
@@ -877,6 +888,34 @@ $('faqB').onclick=()=>boxShow('faq');$('btnNews').onclick=()=>boxShow('news');$(
 // 바깥을 누르면 닫힘(안에서 글자를 끌다가 밖에서 놓은 것은 닫지 않음)
 {let dn=false;$('nwP').onpointerdown=e=>{dn=e.target===$('nwP')};$('nwP').onclick=e=>{if(dn&&e.target===$('nwP'))boxShow(null)}}
 document.addEventListener('keydown',e=>{if(e.key==='Escape')boxShow(null)});
+// 상권 창: 업체명을 누르면 area.enc.json(상권 자료)을 그때 받아 보여 줌. 그리는 사이 표가 새로 그려져도 닫으면 같은 가게로 초점이 돌아감
+let AR=null,AIV='',SHL=null;
+async function loadArea(){
+  const enc=await fetch('area.enc.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw new Error();return r.json()});
+  if(enc.iv!==AIV){AR=await decrypt(enc,PW,true);AIV=enc.iv}}
+const ym=d=>d?d.slice(0,4)+'.'+d.slice(4,6):'';
+function lived(a,b){const n=(+b.slice(0,4)-a.slice(0,4))*12+(+b.slice(4,6)-a.slice(4,6))-(b.slice(6)<a.slice(6)?1:0),y=Math.floor(n/12),m=n%12;return n<1?'한 달 못 채우고 폐업':(y?y+'년 ':'')+(m?m+'개월 ':'')+'영업하고 폐업'}
+function areaHtml(e){
+  const o=(AR.shop||{})[e.lcns_no];if(!o)return'<section class="pn"><h3>아직 준비 중이에요</h3><p class="nt0">방금 들어온 가게라 상권 자료를 만들고 있어요. 다음 갱신 뒤에 다시 눌러 주세요.</p></section>';
+  const t=today().replace(/-/g,''),f=AR.from||{},n=((AR.dong||{})[o.d]||0)&&[...AR.dong[o.d]],L=k=>f[k]&&f[k]>AR.since?md(f[k])+'부터 모은 기록':'최근 3개월',v=x=>x==null?'<b class="na">모으는 중</b>':'<b>'+x.toLocaleString()+'곳</b>',nn=o.d.split(' ').pop();if(n&&!(f.open<=t))n[1]=null;// 문 연 곳은 전국 명부를 다 받은 다음 날부터 셈
+  let h='<section class="pn"><h3>'+(o.d?esc(nn)+' 음식점 움직임':'동네 음식점 움직임')+'</h3>'+(n?'<dl class="t4"><div><dt>영업 중</dt><dd>'+v(n[0])+'<small>'+(n[0]==null?'이 지역 명부 주소를 채우는 중':'전국 명부 기준')+'</small></dd></div><div><dt>문 연 곳</dt><dd>'+v(n[1])+'<small>'+(n[1]==null?(f.open?md(f.open)+'부터 모아요':'전국 명부를 받는 중'):L('open'))+'</small></dd></div><div><dt>문 닫은 곳</dt><dd>'+v(n[2])+'<small>'+L('closed')+'</small></dd></div><div><dt>사장 바뀐 곳</dt><dd>'+v(n[3])+'<small>'+L('owner')+'</small></dd></div></dl>':'<p class="nt0">주소에서 동 이름을 찾지 못해 셀 수 없어요.</p>')+'</section>';
+  const c=DATA.rows.filter(r=>r.lcns_no===e.lcns_no&&!r.gone&&r.chng_dt).map(r=>r.chng_dt).sort(),past=c.filter(d=>d<=t),fut=c.filter(d=>d>t),y=+e.lcns_no.slice(0,4),yr=AR.year_ok>=.95&&y>1950&&y<=+t.slice(0,4);
+  h+='<div class="g2"><section class="pn"><h3>이 자리의 이력</h3><ol class="tl"><li class="now"><b>'+esc(e.bssh_nm)+'</b> <span>'+(yr?y+'년 허가':'지금 가게')+'</span>'+(past.length?'<br><em>사장 '+past.length+'번 바뀜</em> <span>'+past.map(md).join(', ')+'</span>':'')+(fut.length?'<br><em>새 사장 예정</em> <span>'+fut.map(md).join(', ')+'</span>':'')+'</li>'
+  +(o.h||[]).map(x=>'<li><b>'+esc(x[0])+'</b><br><span>'+(x[1]?ym(x[1])+' ~ '+ym(x[2])+', '+lived(x[1],x[2]):ym(x[2])+' 폐업')+'</span></li>').join('')+'</ol><p class="nt0">'+(o.h?'':'이 주소에서 전에 문 닫은 가게는 모은 기록에 없어요. ')+'사장 바뀐 기록은 12/14부터, 폐업 기록은 12/16부터 모았어요.</p></section>';
+  const R=AR.ready||{},ps=o.p||[],lc=past[past.length-1],old=lc?ps.filter(x=>x[0]&&x[0]<lc).length:0;
+  h+='<section class="pn"><h3>위생과 처분 기록</h3><dl class="hy"><div><dt>위생등급</dt><dd>'+(o.g?'<b class="ok">'+esc(o.g[0])+'</b>'+(o.g[1]?' '+fmt(o.g[1])+' 지정':''):R.g?'지금 받은 등급이 없어요':'자료를 모으는 중이에요')+'</dd></div><div><dt>행정처분</dt><dd>'+(ps.length?'<b class="bad">'+ps.length+'건</b>'+ps.map(x=>'<p>'+fmt(x[0])+' <b>'+esc(x[1])+'</b>'+(x[2]?'<br>'+esc(x[2]):'')+'</p>').join(''):R.p?'지금 공개된 처분이 없어요':'자료를 모으는 중이에요')+'</dd></div></dl>'+(old?'<p class="nt0">'+(old===ps.length?'지금 사장으로 바뀌기 전에 받은 처분이에요.':old+'건은 지금 사장으로 바뀌기 전에 받은 처분이에요.')+'</p>':'')+'</section></div>';
+  return h+'<p class="sr">식품안전나라 자료를 모은 기록이에요. 매출과 유동인구는 들어 있지 않아요.</p>'}
+async function areaShow(l){
+  const e=l&&oneRow(DATA.rows).find(r=>r.lcns_no===l),w=innerWidth-document.documentElement.clientWidth,was=SHL;SHL=e?l:null;
+  $('shP').hidden=!e;$('app').inert=!!e;document.body.classList.toggle('nwo',!!e);document.body.style.paddingRight=e&&w?w+'px':'';
+  if(!e){const b=was&&[...document.querySelectorAll('.nmb')].find(x=>x.dataset.l===was);if(b)b.focus({preventScroll:true});return}
+  $('shT').textContent=e.bssh_nm;$('shM').textContent=[e.induty,e.addr].filter(Boolean).join(' · ');$('shS').innerHTML='<p class="sr">불러오는 중…</p>';$('shS').scrollTop=0;$('shC').focus();
+  let h;try{await loadArea();h=areaHtml(e)}catch(x){h='<section class="pn"><h3>불러오지 못했어요</h3><p class="nt0">잠시 뒤 다시 눌러 주세요.</p></section>'}
+  if(SHL===l)$('shS').innerHTML=h}
+$('tb').addEventListener('click',e=>{const b=e.target.closest('.nmb');if(b)areaShow(b.dataset.l)});
+$('shX').onclick=()=>areaShow(null);
+{let dn=false;$('shP').onpointerdown=e=>{dn=e.target===$('shP')};$('shP').onclick=e=>{if(dn&&e.target===$('shP'))areaShow(null)}}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&SHL)areaShow(null)});
 $('brand').addEventListener('click',()=>{if(document.querySelector('.layout').hidden)showView('list')});
 $('btnAsk').onclick=()=>showAsk(true);$('askX').onclick=()=>showAsk(false);
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('ask').hidden)showAsk(false)});
@@ -954,6 +993,7 @@ function condText(){const r=on.size?[...on].join(','):'전국';const k=$('kw').v
  document.addEventListener('click',e=>{const el=e.target.closest('button,.chip,summary');if(!el||el.disabled)return;
   if(['lbtn','btnCsv','btnOut'].includes(el.id))return;
   if(el.closest('#cal')){if(el.dataset.d)LOG('click','달력: '+el.dataset.d.replace(/(\d{4})(\d\d)(\d\d)/,'$1-$2-$3')+' 이후 고름');else if(el.dataset.all)LOG('click','달력: 전체 기간');return}
+  if(el.closest('.nmb'))return LOG('click','상권 보기: '+el.firstChild.data);
   if(el.closest('#pager'))return LOG('click','쪽 넘김: '+txt(el));
   if(el.closest('#bl')&&el.tagName!=='SUMMARY')return LOG('click','의견 게시판 버튼: '+txt(el));
   if(el.closest('#bl'))return LOG('click','의견 게시판 글 열기: '+el.parentNode.dataset.id+'번');

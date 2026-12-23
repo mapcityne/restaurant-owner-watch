@@ -7,4 +7,5 @@ __pycache__/
 state/
 site/data.enc.json
 site/closed.enc.json
+site/area.enc.json
 site/log-config.js
