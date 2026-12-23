@@ -1,28 +1,22 @@
-import os,sys,time,json,collections,re
+import os,sys,json,collections,urllib.request,urllib.parse
 sys.path.insert(0,os.getcwd())
-import owner_watch as ow, near, area, past
-from concurrent.futures import ThreadPoolExecutor
-past.BUDGET_S=200
-with ThreadPoolExecutor(2) as ex:
-    a=ex.submit(past.fetch,{"api_key":os.environ["FSK_API_KEY"]},14);b=ex.submit(near.fetch,170,["27"]);a.result();b.result()
-con=ow.db();c=collections.Counter();dg=[]
-for lc,nm,ad,ind,fs in con.execute("select lcns_no,bssh_nm,addr,induty,first_seen from shop_hist where lcns_no>='2026'"):
-    c[lc[:4],ow.region_of(ad),bool(ad)]+=1
-    if (ad or "").startswith("대구"): dg.append((lc,nm,ad,ind))
-print("2026 허가",sum(c.values()),c.most_common(20))
-print("대구 명부 전체",con.execute("select count(*) from shop_hist where addr like '대구%'").fetchone()[0])
-# 번호 순서와 허가일: 폐업 자료(허가일 있음)로
-p=past.db();x=[(r[0],r[1]) for r in p.execute("select lcns,prms from gone where lcns>='2026' and prms>='2026'")]
-g=collections.defaultdict(list)
-for lc,d in x: g[lc[:7]].append((lc,d))
-inv=tot=0
-for k,v in g.items():
-    v.sort()
-    for (a1,d1),(a2,d2) in zip(v,v[1:]): tot+=1;inv+=d2<d1
-print("길이",collections.Counter(len(l) for l,_ in x),"순서 어긋남",inv,"/",tot,"표본",x[:3], "기관",len(g))
-n=near.db();r=collections.Counter()
-for lc,nm,ad,ind in dg:
-    k=near.addr_key(ad);v=n.execute("select name from shop where rk=?",(k,)).fetchall() if k else []
-    r["이름 맞음" if any(near.same_name(nm,q[0]) for q in v) else "건물만" if v else "건물 없음"]+=1
-print("대구 2026 허가 대조",len(dg),r)
-rows=n.execute("select count(distinct rk) from shop").fetchone();print("건물",rows)
+import owner_watch as ow, near
+K=os.environ["DATA_GO_KR_KEY"].strip()
+k=K if "%" in K else urllib.parse.quote(K,safe="")
+for path in ("general_restaurants/info","rest_cafes/info"):
+    try:
+        u="https://apis.data.go.kr/1741000/%s?serviceKey=%s&pageNo=1&numOfRows=2&returnType=json"%(path,k)
+        with urllib.request.urlopen(urllib.request.Request(u,headers={"User-Agent":ow.UA}),timeout=40) as r: t=r.read().decode()
+        d=json.loads(t);it=json.dumps(d,ensure_ascii=False)
+        print(path,it.replace(K,"*")[:1500])
+    except Exception as e:
+        b=e.read().decode(errors="replace")[:200] if hasattr(e,"read") else ""
+        print(path,type(e).__name__,getattr(e,"code",""),b.replace(K,"*").replace(k,"*"))
+con=ow.db();c=collections.Counter();s=collections.defaultdict(list)
+for lc,nm,ad,ind,fs,ls in con.execute("select * from shop_hist where lcns_no>='2026'"):
+    c[ow.region_of(ad),bool(ad)]+=1
+    s[lc[:7]].append((lc,fs))
+print(sum(c.values()),c.most_common(22))
+print([v[-1] for v in list(map(sorted,s.values()))[:6]],"기관",len(s))
+print(con.execute("select count(*) from shop_hist where addr like '대구%'").fetchone()[0], con.execute("select count(*) from shop_hist where addr=''").fetchone()[0])
+print(con.execute("select v from meta where k='addr_state'").fetchone()[0][:300])
