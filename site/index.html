@@ -59,7 +59,8 @@ label.ck:has(input:checked){border-color:var(--acc);background:var(--soft);color
 .wq{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}.wq .q{margin:-3px 0}.wn{margin-top:6px}.rpop .wn b{display:inline}
 .rpop.in{position:relative;width:auto;max-width:none;margin:6px 0 8px;box-shadow:none;background:var(--soft)}/* '?' 도움말: 칸 사이에 끼워 아래 칸을 가리지 않고 밀어냄 */
 .rpop b{display:block;margin-bottom:3px;color:#92400e}
-.updnote{margin:8px 0 4px;padding:8px 12px;border:1px solid var(--acc);border-radius:8px;background:var(--soft);font-size:13px;color:var(--ink)}.updnote button{margin-left:8px;padding:2px 10px;font-size:12px;border:1px solid var(--acc);border-radius:6px;background:#fff;color:var(--acc);cursor:pointer;font-weight:600}
+.updnote{margin:8px 0 4px;padding:8px 12px;border:1px solid var(--acc);border-radius:8px;background:var(--soft);font-size:13px;color:var(--ink)}.updnote.say{border-color:#f59e0b;background:#fffbeb}.updnote.say button{border-color:#b45309;color:#92400e}.updnote.fl{animation:upf .5s ease-out 2}@keyframes upf{50%{background:#fde68a;box-shadow:0 0 0 4px #fde68a}}@media(prefers-reduced-motion:reduce){.updnote.fl{animation:none}}.updnote.fx{position:fixed;left:12px;right:12px;bottom:14px;z-index:59;max-width:520px;margin:0 auto;line-height:1.6;box-shadow:0 6px 20px rgba(0,0,0,.16)}
+.updnote button{margin-left:8px;padding:2px 10px;font-size:12px;border:1px solid var(--acc);border-radius:6px;background:#fff;color:var(--acc);cursor:pointer;font-weight:600}
 .scroll{overflow-x:auto;border-top:2px solid var(--acc);background:var(--paper)}
 table{width:100%;border-collapse:collapse;min-width:980px}
 th,td{border-bottom:1px solid var(--line);padding:8px;text-align:center;vertical-align:middle;word-break:keep-all}
@@ -420,7 +421,7 @@ button.br{width:100%;padding:0;border:0;border-radius:4px;background:none;color:
 </div>
 </section>
 <section class="fsrc" id="progH"><div class="pgb" id="progList"></div></section>
-<div class="updnote" id="updNote" hidden></div>
+<div class="updnote" id="updNote" role="status" hidden></div><div class="updnote say fx" id="updT" hidden></div>
 <div class="pvnote" id="pvNote" hidden>기존 대표자는 자료를 받아 둔 때 기준이라 실제와 다를 수 있어요. 확실한 건 <b>변경 대표자</b>예요.</div>
 <div class="bar"><div class="bar-l"><div class="bar-n">총 <strong id="tot">0</strong>건이 검색되었습니다<span class="fn" id="futN" hidden></span></div></div><div class="bar-r"><div class="stat sm"><div class="ul"><span id="updL">마지막 갱신</span><select id="upd" hidden></select><div class="cb"><button type="button" id="updB" aria-expanded="false" aria-controls="updP" aria-describedby="updL" title="시각을 고르면 그때 새로 들어온 가게만 보여요"></button><div class="cp up" id="updP" hidden></div></div></div>
   <div class="cb"><button type="button" id="setB" aria-expanded="false" aria-controls="setP"></button><div class="cp" id="setP" hidden>
@@ -771,12 +772,23 @@ $('kwX').onclick=()=>{$('kw').value='';draw();$('kw').focus()};
 $('fc').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.i)return FC[b.dataset.i][1]();resetConds()};
 const ARI='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" aria-hidden="true"><path d="M5 20v-7M12 20V5M19 20v-10"/></svg>';// 상권분석 열의 막대그래프 그림
 let MARK=()=>{},POPX=()=>{},PG=0;
+// 갱신 시각을 골라 둔 동안의 안내. 그 상태에서 왼쪽 조건을 바꾸면 노란색으로 바뀌며 깜빡여 다시 알려 줌. 안내가 화면 밖이면 아래쪽에 잠깐 띄움
+let UPS0=null,UPW='',UPD='',UPT=0,UPAT=0;// UPS0: 앞서 그릴 때의 조건, UPW: 마지막에 바꾼 조건, UPD: 달력에서 방금 고름(같은 날을 다시 골라도 알려 줌)
+function updNote(){
+  const up=$('upd').value,nb=$('updNote'),tb=$('updT'),c={'지역은':[...on].sort().join(),'검색어는':$('kw').value.trim(),'업종은':$('ind').value,'변경일은':$('since').value,'예정 건은':$('fut').checked,'대표자 조건은':$('onlyPrev').checked};
+  const w=!up||!KEEP||!UPS0||UPS0.up!==up?'':UPD||Object.keys(c).find(k=>c[k]!==UPS0.c[k])||'';
+  if(!up||!UPS0||UPS0.up!==up){UPW='';tb.hidden=true}
+  UPS0={up,c};UPD='';if(w)UPW=w;nb.hidden=!up;if(!up)return;
+  const d=UPW==='변경일은',b='<b>'+esc(up)+'</b>';
+  nb.innerHTML=(UPW?(d?'<b>고른 변경일은 지금 적용되지 않아요.</b> ':'<b>바꾼 '+UPW+' 이 갱신 안에서만 적용돼요.</b> ')+b+'에 새로 들어온 가게만 보고 있어요.':'지금은 '+b+' 갱신에 새로 들어온 가게만 보여요(변경일 조건은 적용 안 됨).')+'<button type="button">'+(d?'고른 변경일로 보기':UPW?'전체에서 찾기':'전체 보기')+'</button>';
+  nb.classList.toggle('say',!!UPW);if(!w)return;
+  const t=Date.now();if(t-UPAT>1500){nb.classList.remove('fl');void nb.offsetWidth;nb.classList.add('fl')}UPAT=t;// 검색어를 이어서 치는 동안엔 한 번만 깜빡임
+  const q=nb.getBoundingClientRect();tb.innerHTML=nb.innerHTML;tb.hidden=q.top>=0&&q.bottom<=innerHeight;clearTimeout(UPT);UPT=setTimeout(()=>{tb.hidden=true},7000)}
+['updNote','updT'].forEach(i=>{$(i).onclick=e=>{if(e.target.closest('button')){$('upd').value='';draw()}}});
 function draw(keep){
   if(keep!==true)PG=0;
   updList();fillInd();const rows=filtered();
-  {const up=$('upd').value,nb=$('updNote');nb.hidden=!up;
-   if(up){nb.innerHTML='지금은 <b>'+esc(up)+'</b> 갱신에 새로 들어온 가게만 보여요(변경일 조건은 적용 안 됨).<button type="button" id="updAll">전체 보기</button>';
-    $('updAll').onclick=()=>{$('upd').value='';draw()}}}
+  updNote();
   $('tot').textContent=rows.length.toLocaleString();
   {const t=today().replace(/-/g,''),n=CL?0:filtered(false,true).filter(r=>(r.chng_dt||'')>t).length;$('futN').hidden=!n;$('futN').textContent='예정 '+n.toLocaleString()+'건 '+($('fut').checked?'포함':'제외')}
   chips();
@@ -825,8 +837,8 @@ function initCal(){
   $('dpBtn').onclick=e=>{e.stopPropagation();render();$('cal').classList.toggle('open')};
   $('cal').onclick=e=>{e.stopPropagation();const b=e.target.closest('button');if(!b)return;
     if(b.dataset.n){CM[1]+=+b.dataset.n;if(CM[1]<0){CM[1]=11;CM[0]--}if(CM[1]>11){CM[1]=0;CM[0]++}render()}
-    else if(b.dataset.d){const d=b.dataset.d;setSince(d.slice(0,4)+'-'+d.slice(4,6)+'-'+d.slice(6))}
-    else if(b.dataset.all)setSince('');else $('cal').classList.remove('open')};
+    else if(b.dataset.d){UPD='변경일은';const d=b.dataset.d;setSince(d.slice(0,4)+'-'+d.slice(4,6)+'-'+d.slice(6))}
+    else if(b.dataset.all){UPD='변경일은';setSince('')}else $('cal').classList.remove('open')};
   document.addEventListener('click',()=>$('cal').classList.remove('open'));
 }
 function start(){
