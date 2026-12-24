@@ -73,31 +73,37 @@ def span(sec):
     return "%d초" % sec if sec < 60 else "%d분" % m if m < 60 else "%d시간 %d분" % divmod(m, 60)
 
 
+def when(at):
+    """'12/24 낮'처럼. ljh.html의 when과 같은 구분."""
+    h = int(at[11:13])
+    part = "새벽" if h < 6 else "오전" if h < 11 else "낮" if h < 17 else "저녁" if h < 21 else "밤"
+    return "%d/%d %s" % (int(at[5:7]), int(at[8:10]), part)
+
+
 def speed_text(rows):
-    """이번에 이름 확인이 끝난 묶음을 바로 앞 묶음과 비교한 알림 글. 끝난 묶음이 없거나 가게가 적으면 빈 글."""
+    """이번에 이름 확인이 끝난 묶음을 앞 묶음들과 비교한 보고 글. 끝난 묶음이 없거나 가게가 적으면 빈 글."""
     cur = next((r for r in rows if r[1] == "speed" and r[2] >= SPEED_MIN), None)
     if not cur:
         return ""
-
-    def read(end, n, note):
-        sec = (dt.datetime.fromisoformat(end) - dt.datetime.fromisoformat(json.loads(note)["from"])).total_seconds()
-        return end, n, sec, sec / n
     con = sqlite3.connect(DB_PATH, timeout=30)
     try:
         table(con)
         speed_past(con)
-        old = con.execute("SELECT at, got, note FROM collect_log WHERE src='speed' AND at<? AND got>=? ORDER BY at DESC LIMIT 1",
-                          (cur[0], SPEED_MIN)).fetchone()
+        old = con.execute("SELECT at, got, note FROM collect_log WHERE src='speed' AND at<? AND got>=? ORDER BY at DESC LIMIT 3",
+                          (cur[0], SPEED_MIN)).fetchall()
     finally:
         con.close()
-    end, n, sec, per = read(cur[0], cur[2], cur[5])
-    text = "새 가게 %d곳 사장 이름 확인 끝\n걸린 시간 %s (한 곳당 %.1f초), %s에 끝남" % (n, span(sec), per, end[11:16])
+    lines, pers = [], []
+    for end, n, note in [(cur[0], cur[2], cur[5])] + old:
+        beg = json.loads(note)["from"]
+        sec = (dt.datetime.fromisoformat(end) - dt.datetime.fromisoformat(beg)).total_seconds()
+        pers.append(round(sec / n, 1))
+        lines.append("%s: %s · %d곳 · 한 곳당 %.1f초" % (when(beg), span(sec), n, pers[-1]))
+    text = "새 사장 이름 확인 비교 보고\n\n▶ 이번 %s\n   (%s ~ %s)" % (lines[0], json.loads(cur[5])["from"][11:16], cur[0][11:16])
     if old:
-        o_end, o_n, o_sec, o_per = read(*old)
-        gap = round(per, 1) - round(o_per, 1)
-        text += "\n바로 앞(%d/%d %s 끝): %d곳 %s, 한 곳당 %.1f초\n→ 한 곳당 %s" % (
-            int(o_end[5:7]), int(o_end[8:10]), o_end[11:16], o_n, span(o_sec), o_per,
-            "%.1f초 %s" % (abs(gap), "느려짐" if gap > 0 else "빨라짐") if abs(gap) >= 0.05 else "속도 같음")
+        gap = round(pers[0] - pers[1], 1)
+        text += "\n→ 바로 앞보다 한 곳당 %s\n\n이전 기록\n%s" % (
+            "%.1f초 %s" % (abs(gap), "느려짐" if gap > 0 else "빨라짐") if gap else "속도 같음", "\n".join("· " + x for x in lines[1:]))
     return text
 
 
