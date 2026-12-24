@@ -390,6 +390,8 @@ def main():
     out_rows = []
     for r in rows:
         o = {k: r.get(k) for k in keep}
+        if r.get("owner_now"):  # 이름을 확인한 시각. 이 칸이 생기기 전 건은 확인을 마친 회차 시각
+            o["named_at"] = r.get("named_at") or r.get("checked_at")
         # 다시 확인을 다 해도 기존=변경 이름이 같음 → 가린 이름이 같아 구분이 안 되는 경우(가족 승계 등)
         if (r.get("owner_prev") and ow.norm_owner(r["owner_prev"]) == ow.norm_owner(r.get("owner_now"))
                 and r.get("checked_at") and ((r.get("recheck_n") or 0) >= ow.RECHECK_MAX or (r.get("chng_dt") or "") < old_d)):

@@ -127,6 +127,11 @@ def speed_track(con, now, new_count, done, left, failed):
     con.commit()
 
 
+def stamp_now():
+    """회차가 시작한 때가 아니라 바로 지금. 가게마다 이름을 확인한 순서를 남길 때 씀."""
+    return dt.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+
+
 def log(*a):
     print(time.strftime("[%H:%M:%S]"), *a, flush=True)
 
@@ -220,6 +225,8 @@ def db():
         con.execute("UPDATE events SET recheck_n=1 WHERE rechecked_at IS NOT NULL")
     if "missing_n" not in cols:  # 정부 변경 목록에서 연속으로 안 보인 횟수(취소·정정 의심)
         con.execute("ALTER TABLE events ADD COLUMN missing_n INTEGER DEFAULT 0")
+    if "named_at" not in cols:  # 지금 보이는 대표자 이름을 처음 확인한 시각(이름이 바뀌면 바뀐 때). 표는 이 순서로 보임
+        con.execute("ALTER TABLE events ADD COLUMN named_at TEXT")
     have = [r[1] for r in con.execute("PRAGMA table_info(closures)")]
     more = [c for c in ("bssh_nm", "induty", "addr", "instt", "prms_dt") if c not in have]  # 폐업 가게 메뉴에 보여 줄 칸
     if more:
@@ -795,9 +802,9 @@ def roster_once(cfg, force=False):
                     if not dup:
                         con.execute(
                             "INSERT OR IGNORE INTO events(lcns_no,chng_dt,bssh_nm,induty,addr,owner_prev,owner_now,status,"
-                            "instt,detected_at,is_new,checked_at,check_tries,source) VALUES(?,?,?,?,?,?,?,?,?,?,1,?,0,'명부비교')",
+                            "instt,detected_at,is_new,checked_at,check_tries,source,named_at) VALUES(?,?,?,?,?,?,?,?,?,?,1,?,0,'명부비교',?)",
                             (lc, today, b.get("BSSH_NM"), b.get("INDUTY_CD_NM"), b.get("SITE_ADDR"), old["owner"], owner,
-                             b.get("CLSBIZ_DVS_CD_NM"), b.get("INSTT_CD_NM"), now, now))
+                             b.get("CLSBIZ_DVS_CD_NM"), b.get("INSTT_CD_NM"), now, now, now))
                         changed += 1
                         log("대표자 변경 발견:", lc, b.get("BSSH_NM"), old["owner"], "→", owner)
                 remember_owner(con, lc, owner, b.get("CLSBIZ_DVS_CD_NM") or "", now)
@@ -1234,9 +1241,9 @@ def poll_once(cfg, verbose=False):
                 # 처음 확인 때 본 이름이 옛 사장이었음 → 그 이름이 기존 대표자, 지금 이름이 변경 대표자
                 # (더 오래된 기록의 이름을 쓰면 그 전 주인이 들어가므로 쓰지 않음)
                 prev = e["owner_now"]
-                con.execute("UPDATE events SET owner_now=?, owner_prev=?, status=?, instt=?, rechecked_at=?, recheck_n=99 "
+                con.execute("UPDATE events SET owner_now=?, owner_prev=?, status=?, instt=?, rechecked_at=?, recheck_n=99, named_at=? "
                             "WHERE lcns_no=? AND chng_dt=?",
-                            (info["owner"], prev, info["status"], info.get("instt", ""), now, e["lcns_no"], e["chng_dt"]))
+                            (info["owner"], prev, info["status"], info.get("instt", ""), now, stamp_now(), e["lcns_no"], e["chng_dt"]))
                 remember_owner(con, e["lcns_no"], info["owner"], info["status"], now)
                 log("다시 확인해 이름 고침:", e["lcns_no"], e["owner_now"], "→", info["owner"])
             elif alt:
@@ -1275,8 +1282,10 @@ def poll_once(cfg, verbose=False):
                     # 5번 봐도 그대로면 일단 확인 끝으로 두고, 20시간 뒤 '다음 날 확인'에서 한 번 더 봄
                     done = now
                 con.execute("UPDATE events SET owner_now=?, owner_prev=?, status=?, instt=?, checked_at=?, "
-                            "check_tries=check_tries+? WHERE lcns_no=? AND chng_dt=?",
+                            "check_tries=check_tries+?, named_at=CASE WHEN ?='' OR owner_now=? THEN named_at ELSE ? END "
+                            "WHERE lcns_no=? AND chng_dt=?",
                             (owner, prev, info["status"], info.get("instt", ""), done, 0 if future else 1,
+                             owner or "", owner, stamp_now(),
                              e["lcns_no"], e["chng_dt"]))
                 remember_owner(con, e["lcns_no"], owner, info["status"], now)
             else:

@@ -744,6 +744,8 @@ async function refresh(){
 // 대표자 변경 목록에는 영업 중인 가게만. 폐업한 가게는 '폐업 가게' 메뉴에서 봄(12/23 사용자 결정으로 체크 칸을 없앰)
 const isOpen=r=>!r.closed_dt&&(!r.status||r.status==='정상');
 // anyInd: 업종 조건 빼고, addFut: '예정 건도 보기'를 켠 것처럼, anyDate: 날짜·갱신 시각 조건 빼고(달력 숫자)
+// 이름을 가장 최근에 확인한 가게가 맨 위. 아직 확인 전인 가게는 들어온 시각으로 쳐서, 같은 때 들어와 확인된 가게 바로 아래에 옴. 폐업 가게는 원래 순서
+const byName=rows=>{if(CL)return rows;const k=r=>r.named_at||r.detected_at||'';return rows.sort((a,b)=>{const x=k(a),y=k(b);return x<y?1:x>y?-1:0})};
 function filtered(anyInd,addFut,anyDate){
   const kws=$('kw').value.split(',').map(s=>s.trim()).filter(Boolean);
   const inds=anyInd?[]:$('ind').value.split(',').map(s=>s.trim()).filter(Boolean);
@@ -834,7 +836,7 @@ $('uqY').onclick=()=>uqEnd(true);$('uqN').onclick=()=>uqEnd(false);
 document.addEventListener('keydown',e=>{if(e.key==='Escape')uqEnd(false)});
 function draw(keep){
   if(keep!==true)PG=0;
-  updList();fillInd();const rows=filtered();
+  updList();fillInd();const rows=byName(filtered());
   updNote();nmDraw();
   $('tot').textContent=rows.length.toLocaleString();
   {const t=today().replace(/-/g,''),n=CL?0:filtered(false,true).filter(r=>(r.chng_dt||'')>t).length;$('futN').hidden=!n;$('futN').textContent='예정 '+n.toLocaleString()+'건 '+($('fut').checked?'포함':'제외')}
@@ -984,7 +986,7 @@ $('btnCsv').onclick=()=>{
   // 화면 표와 똑같은 칸·글자로 내보냄. 두 번 이상 바뀐 가게의 이력만 맨 끝 칸에 따로(변경일로 정렬되게)
   const pv=!CL&&MODE!=='simple'&&$('showPrev').checked,t0=today().replace(/-/g,'');
   const head=['번호','인허가번호','업체명','업종'].concat(pv?['기존 대표자']:[],[CL?'대표자':'변경 대표자','소재지','인허가기관'],CL?['허가일자']:[],CL?['영업상태','폐업일']:['변경일','등록일시'],CL?[]:['변경 이력']);
-  const rows=filtered(),n=rows.length;LOG('excel',n.toLocaleString()+'건 받음 · '+condText());
+  const rows=byName(filtered()),n=rows.length;LOG('excel',n.toLocaleString()+'건 받음 · '+condText());
   const body=rows.map((e,i)=>{const fut=(e.chng_dt||'')>t0;
     const cur=CL?oshow(e.owner_now)||'-':(e.owner_now?oshow(e.owner_now)+(fut?' (예정일 지나면 다시 확인)':''):(e.check_tries>=5?'사이트에 없음':'확인 중'))+(e.gone?' (정부 목록에서 빠짐, 취소 의심)':'')+(e.rck?' ('+rckT(e)+')':'');
     const old=e.owner_prev&&okey(e.owner_prev)!==okey(e.owner_now)?oshow(e.owner_prev):e.same?oshow(e.owner_prev)+' (변경 대표자와 가린 이름이 같아요)':'-';
