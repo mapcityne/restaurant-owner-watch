@@ -14,28 +14,21 @@ def get(name, url, n=1500, head=None):
     except Exception as ex:
         b = ex.read().decode("utf-8", "replace")[:300] if hasattr(ex, "read") else ""
         print("==", name, "실패", type(ex).__name__, getattr(ex, "code", ""), hide(str(getattr(ex, "reason", ""))), hide(b)); return ""
-V = "https://api.vworld.kr/ned/data/getIndvdLandPriceAttr?key=%s&domain=res.k-apts.co.kr&pnu=%s&stdrYear=%s&format=json&numOfRows=%d&pageNo=1"
 import time
-for pnu, y, n in (("2729010200112020021", "2026", 5), ("2729010200", "2026", 1000), ("2729010200", "2025", 3)):
-    t0 = time.time(); get("땅값 %s %s" % (pnu, y), V % (K["VWORLD_KEY"], pnu, y, n), 1100, {"Referer": "https://res.k-apts.co.kr/"}); print("%.1f초" % (time.time() - t0))
-if K["REB_KEY"]:
-    B = "https://www.reb.or.kr/r-one/openapi/%s?KEY=" + K["REB_KEY"] + "&Type=json"
-    names = []
-    for p in range(1, 6):
-        t = get("통계표 %d" % p, B % "SttsApiTbl.do" + "&pIndex=%d&pSize=1000" % p, 300)
-        try:
-            rows = [r for x in json.loads(t)["SttsApiTbl"] for r in x.get("row", [])]
-        except Exception:
-            break
-        names += rows
-        if len(rows) < 1000:
-            break
-    hit = [r for r in names if "임대" in json.dumps(r, ensure_ascii=False)]
-    print(len(names), len(hit))
-    for r in hit:
-        print(r.get("STATBL_ID"), r.get("STATBL_NM"), r.get("DTACYCLE_CD"), r.get("DATA_START_YY"), r.get("DATA_END_YY"))
-    for r in [r for r in hit if "소규모" in str(r.get("STATBL_NM")) and "임대료" in str(r.get("STATBL_NM"))][:3]:
-        for q in ("202603", "202602"):
-            t = get(r["STATBL_NM"], B % "SttsApiTblData.do" + "&pIndex=1&pSize=1000&STATBL_ID=%s&DTACYCLE_CD=QY&WRTTIME_IDTFK_ID=%s" % (r["STATBL_ID"], q), 900)
-            for l in re.findall(r'"CLS_FULLNM"\s*:\s*"([^"]*대구[^"]*)"', t)[:40]:
-                print("  ", l)
+H = {"Referer": "https://res.k-apts.co.kr/"}
+KV = K["VWORLD_KEY"]
+q = urllib.parse.quote
+for n in range(3):
+    get("땅값ned %d" % n, "https://api.vworld.kr/ned/data/getIndvdLandPriceAttr?key=%s&domain=res.k-apts.co.kr&pnu=2729010200112020021&stdrYear=2026&format=json&numOfRows=5&pageNo=1" % KV, 900, H); time.sleep(1)
+get("땅값ned http", "http://api.vworld.kr/ned/data/getIndvdLandPriceAttr?key=%s&domain=res.k-apts.co.kr&pnu=2729010200112020021&stdrYear=2026&format=json&numOfRows=5&pageNo=1" % KV, 900, H)
+F = "https://api.vworld.kr/req/data?service=data&request=GetFeature&data=LP_PA_CBND_BUBUN&key=%s&domain=res.k-apts.co.kr&format=json&geometry=false&size=1000&page=1" % KV
+get("지적도 pnu", F + "&attrFilter=" + q("pnu:=:2729010200112020021"), 900, H)
+get("지적도 상자", F + "&geomFilter=" + q("BOX(128.569,35.859,128.574,35.863)"), 900, H)
+get("첫 화면", "https://www.vworld.kr/", 100)
+for q3 in ("202603", "202602"):
+  for sid in ("T269273143698159", "T248223134698125"):
+    t = get("임대료 %s %s" % (sid, q3), "https://www.reb.or.kr/r-one/openapi/SttsApiTblData.do?KEY=" + K["REB_KEY"] + "&Type=json&pIndex=1&pSize=1000&STATBL_ID=%s&DTACYCLE_CD=QY&WRTTIME_IDTFK_ID=%s" % (sid, q3), 1300)
+    try:
+        R = [r for x in json.loads(t)["SttsApiTblData"] for r in x.get("row", [])]
+        print(len(R)); print([(r["CLS_FULLNM"], r["ITM_NM"], r["DTA_VAL"], r["UI_NM"]) for r in R if "대구" in r["CLS_FULLNM"] or r["CLS_FULLNM"].count(">") == 0])
+    except Exception as ex: print(type(ex).__name__)
