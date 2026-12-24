@@ -431,18 +431,35 @@ $('cCsv').onclick=async()=>{const D=CT==='day',q=v=>'"'+String(v??'').replace(/"
  try{await api('/admin/note',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({did,detail:'수집 이력 '+name+' '+body.length+'줄 · '+$('cFrom').value+' ~ '+$('cTo').value})})}catch(e){}
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+[head].concat(body).map(r=>r.map(q).join(',')).join('\r\n')],{type:'text/csv'}));a.download='수집이력_'+name+'_'+day(0).replace(/-/g,'')+'.csv';a.click()};
 
+// 새로 고쳐도 보던 메뉴·탭·조건·쪽·자리 그대로: 이 창에 적어 두었다가 되돌림. 제목을 누르거나 나가면 버리고 처음부터
+let KEEP=false;const VF=['kind','q','cFrom','cTo','cSrc','cNew'],vp=i=>$(i).type==='checkbox'?'checked':'value';
+const keepView=()=>{if(KEEP)try{sessionStorage.setItem('ow_akeep',JSON.stringify({day:day(0),from:$('from').value,to:$('to').value,f:VF.map(i=>$(i)[vp(i)]),TAB,PG,IPF,DF,FX,CT,CP,c:!$('vCol').hidden,fo:[...document.querySelectorAll('.fold')].map(b=>b.getAttribute('aria-expanded')),y:scrollY}))}catch(e){}};
+const keepDrop=()=>{KEEP=false;try{sessionStorage.removeItem('ow_akeep')}catch(e){}};
+addEventListener('pagehide',keepView);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')keepView()});
+async function backView(k){
+ VF.forEach((i,n)=>{$(i)[vp(i)]=k.f[n]});TAB=k.TAB;IPF=k.IPF;DF=k.DF;Object.assign(FX,k.FX);PG=k.PG;tabMark();draw(true);
+ document.querySelectorAll('.fold').forEach((b,i)=>{if(k.fo[i]==='true')b.click()});
+ CT=k.CT;document.querySelectorAll('#cTabs button').forEach(x=>x.classList.toggle('on',x.dataset.t===CT));
+ if(k.c)document.querySelector('.menu [data-v=col]').click();
+ await Promise.all([reqLoad(),newsLoad(),k.c&&colLoad()]);if(k.c){CP=k.CP;colList(true)}
+ scrollTo(0,k.y)}
 async function enter(pw){PW=pw;$('from').value=$('to').value=day(0);
+ let k=null;try{k=JSON.parse(sessionStorage.getItem('ow_akeep'))}catch(e){}
+ if(k&&k.day!==day(0))k=null;// 날이 바뀌었으면 오늘 기록부터
+ if(k){$('from').value=k.from;$('to').value=k.to}
  const j=await api('/admin/logs?from='+$('from').value+'&to='+$('to').value+'&limit=20000&did='+encodeURIComponent(did));
  try{sessionStorage.setItem('ow_admin',pw)}catch(e){}
- $('login').style.display='none';$('app').style.display='block';ROWS=j.rows||[];RET=j.retention||180;NAMES=j.names||{};DEVS=j.devs||{};draw();reqLoad();newsLoad()}
+ $('login').style.display='none';$('app').style.display='block';ROWS=j.rows||[];RET=j.retention||180;NAMES=j.names||{};DEVS=j.devs||{};
+ try{history.scrollRestoration='manual'}catch(e){}
+ if(k)await backView(k).catch(()=>{});else{draw();reqLoad();newsLoad()}KEEP=true}
 $('lf').addEventListener('submit',async ev=>{ev.preventDefault();$('lerr').textContent='';$('lbtn').disabled=true;
  try{await enter($('pw').value)}catch(e){$('lerr').textContent=e.message}$('lbtn').disabled=false});
-$('btnOut').onclick=()=>{try{sessionStorage.removeItem('ow_admin')}catch(e){}location.reload()};
+$('btnOut').onclick=()=>{keepDrop();try{sessionStorage.removeItem('ow_admin')}catch(e){}location.reload()};
 // 제목을 누르면 화면을 통째로 다시 열어 새로 접속한 것처럼 됨(조건·탭·기록·의견·소식 모두). 비밀번호는 이 창이 기억해 다시 묻지 않음
 $('brand').onclick=e=>{if(e.ctrlKey||e.metaKey||e.shiftKey)return;e.preventDefault();
  if([...$('rqL').querySelectorAll('textarea')].some(t=>t.value!==t.defaultValue)&&!confirm('쓰던 답변이 있어요. 새로 고치면 지워져요. 그래도 새로 고칠까요?'))return;
  $('kind').value=$('q').value='';// 새로 고쳐도 고른 값을 되살리는 브라우저가 있어 먼저 비움
- try{history.scrollRestoration='manual'}catch(x){}scrollTo(0,0);location.reload()};
+ keepDrop();scrollTo(0,0);location.reload()};
 (async()=>{let pw='';try{pw=sessionStorage.getItem('ow_admin')||''}catch(e){}if(!pw)return;
  $('login').classList.add('re');try{await enter(pw)}catch(e){$('lerr').textContent=e.message}$('login').classList.remove('re')})();
 }
