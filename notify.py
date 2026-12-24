@@ -61,7 +61,8 @@ def telegram_send(text):
 def main():
     test = env("TEST") == "1"
     alert = env("ALERT_TEXT")
-    if not test and not alert and int(env("NEW_TOTAL") or 0) < 1:
+    note = env("NOTE_TEXT")  # 확인할 일은 아니고 알려 주기만 하는 글
+    if not test and not alert and not note and int(env("NEW_TOTAL") or 0) < 1:
         print("새로 들어온 건이 없어 알림을 보내지 않아요.")
         return 0
     channels = []
@@ -76,6 +77,8 @@ def main():
         text = "시험 알림이에요. 앞으로 새로 들어온 가게가 있을 때 이렇게 알려 드릴게요."
     elif alert:
         text = "⚠ 확인 필요\n" + alert
+    elif note:
+        text = note
     else:
         text = message()
     sent = []

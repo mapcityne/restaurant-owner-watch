@@ -381,8 +381,10 @@ export default {
         // 자료별로 처음·마지막 받은 때, 마지막으로 새 자료가 온 때, 마지막 시도가 성공했는지
         const { results: last } = await env.DB.prepare(`SELECT src, MIN(CASE WHEN ok=1 THEN at END) first, MAX(CASE WHEN ok=1 THEN at END) last,
           MAX(CASE WHEN new>0 THEN at END) fresh, MAX(at) tried FROM collect GROUP BY src`).all();
+        // 새 가게 이름을 모두 확인하는 데 걸린 시간. 이전 묶음과 비교하므로 고른 기간과 상관없이 최근 것부터
+        const { results: speed } = await env.DB.prepare("SELECT at, got, note FROM collect WHERE src='speed' ORDER BY at DESC LIMIT 300").all();
         const sum = await env.DB.prepare("SELECT data FROM collect_sum WHERE id=1").first("data");
-        return json({ ok: true, rows, last, sum: sum ? JSON.parse(sum) : null }, 200, h);
+        return json({ ok: true, rows, last, speed, sum: sum ? JSON.parse(sum) : null }, 200, h);
       }
       // IP 이름 메모 저장 (name이 비어 있으면 메모 지움)
       if (url.pathname === "/admin/ipname" && req.method === "POST") {

@@ -19,6 +19,15 @@ STATE = os.environ.get("DATA_DIR") or os.path.join(HERE, "state")
 DB_PATH = os.path.join(STATE, "watch.db")
 BACKFILL = os.path.join(HERE, "collect_backfill.json")  # 이 기능이 생기기 전(12/18~) 회차. 실행 기록에서 옮김
 CHUNK = 500
+SPEED_MIN = 20  # 이보다 적은 묶음은 한 곳당 시간이 들쭉날쭉해 비교에 쓰지 않음(ljh.html과 같은 값)
+# 걸린 시간을 자동으로 재기 전 묶음(실행 기록에서 옮김): 끝난 시각, 가게 수, 시작 시각, 응답 없던 횟수
+SPEED_PAST = [
+    ("2026-12-22 23:01:40", 253, "2026-12-22 19:30:20", 0),
+    ("2026-12-23 13:13:26", 156, "2026-12-23 12:52:51", 0),
+    ("2026-12-23 19:34:52", 342, "2026-12-23 18:51:18", 0),
+    ("2026-12-24 00:46:31", 4, "2026-12-24 00:46:00", 0),
+    ("2026-12-24 13:21:11", 191, "2026-12-24 12:50:08", 1),
+]
 
 
 def stamp():
@@ -50,6 +59,54 @@ def backfill(con):
     con.commit()
 
 
+def speed_past(con):
+    if con.execute("SELECT 1 FROM meta WHERE k='speed_past'").fetchone():
+        return
+    con.executemany("INSERT OR IGNORE INTO collect_log(at,src,got,new,ok,note) VALUES(?,'speed',?,NULL,1,?)",
+                    [(end, n, json.dumps({"from": beg, "fail": fail})) for end, n, beg, fail in SPEED_PAST])
+    con.execute("INSERT OR REPLACE INTO meta VALUES('speed_past', ?)", (stamp(),))
+    con.commit()
+
+
+def span(sec):
+    m = round(sec / 60)
+    return "%d초" % sec if sec < 60 else "%d분" % m if m < 60 else "%d시간 %d분" % divmod(m, 60)
+
+
+def when(at):
+    """'12/24 낮'처럼. ljh.html의 when과 같은 구분."""
+    h = int(at[11:13])
+    part = "새벽" if h < 6 else "오전" if h < 11 else "낮" if h < 17 else "저녁" if h < 21 else "밤"
+    return "%d/%d %s" % (int(at[5:7]), int(at[8:10]), part)
+
+
+def speed_text(rows):
+    """이번에 이름 확인이 끝난 묶음을 앞 묶음들과 비교한 보고 글. 끝난 묶음이 없거나 가게가 적으면 빈 글."""
+    cur = next((r for r in rows if r[1] == "speed" and r[2] >= SPEED_MIN), None)
+    if not cur:
+        return ""
+    con = sqlite3.connect(DB_PATH, timeout=30)
+    try:
+        table(con)
+        speed_past(con)
+        old = con.execute("SELECT at, got, note FROM collect_log WHERE src='speed' AND at<? AND got>=? ORDER BY at DESC LIMIT 3",
+                          (cur[0], SPEED_MIN)).fetchall()
+    finally:
+        con.close()
+    lines, pers = [], []
+    for end, n, note in [(cur[0], cur[2], cur[5])] + old:
+        beg = json.loads(note)["from"]
+        sec = (dt.datetime.fromisoformat(end) - dt.datetime.fromisoformat(beg)).total_seconds()
+        pers.append(round(sec / n, 1))
+        lines.append("%s: %s · %d곳 · 한 곳당 %.1f초" % (when(beg), span(sec), n, pers[-1]))
+    text = "새 사장 이름 확인 비교 보고\n\n▶ 이번 %s\n   (%s ~ %s)" % (lines[0], json.loads(cur[5])["from"][11:16], cur[0][11:16])
+    if old:
+        gap = round(pers[0] - pers[1], 1)
+        text += "\n→ 바로 앞보다 한 곳당 %s\n\n이전 기록\n%s" % (
+            "%.1f초 %s" % (abs(gap), "느려짐" if gap > 0 else "빨라짐") if gap else "속도 같음", "\n".join("· " + x for x in lines[1:]))
+    return text
+
+
 def totals(con):
     """지금까지 쌓인 양."""
     meta = dict(con.execute("SELECT k, v FROM meta").fetchall())
@@ -63,6 +120,7 @@ def totals(con):
         "closed": one("SELECT COUNT(*) FROM closures"),
         "raw": {s: n for s, n in con.execute("SELECT src, COUNT(*) FROM raw_log GROUP BY src")},
         "fill": {"i": fill.get("i", 0), "page": fill.get("page"), "pages": fill.get("pages"), "done": fill.get("done")},
+        "speed": json.loads(meta.get("speed_open") or "null"),  # 지금 이름을 확인하는 중인 묶음
         "raw_done": meta.get("raw_done"),
         "backup_at": meta.get("backup_at"),
         "mb": round(sum(os.path.getsize(os.path.join(STATE, f)) for f in os.listdir(STATE)
@@ -94,6 +152,7 @@ def send(url, password):
     try:
         table(con)
         backfill(con)
+        speed_past(con)
         rows = con.execute("SELECT at, src, got, new, ok, note FROM collect_log WHERE sent=0 ORDER BY at").fetchall()
         total = totals(con)
         for i in range(0, max(1, len(rows)), CHUNK):  # 새 줄이 없어도 쌓인 양은 보냄
