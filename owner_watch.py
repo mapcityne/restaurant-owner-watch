@@ -1028,18 +1028,35 @@ def addr_fill_once(cfg, max_pages=ADDR_PAGES_PER_RUN):
     return msg
 
 
+FILL_STOP_ALERT = 3  # 명부 채우기가 이만큼 연달아 멈추면 알림
+
+
+def fill_stops(stopped):
+    """명부 채우기가 연달아 멈춘 횟수. 끝까지 돌면 0으로."""
+    con = db()
+    r = con.execute("SELECT v FROM meta WHERE k='fill_stops'").fetchone()
+    n = (int(r["v"]) if r else 0) + 1 if stopped else 0
+    con.execute("INSERT OR REPLACE INTO meta VALUES('fill_stops', ?)", (str(n),))
+    con.commit()
+    con.close()
+    return n
+
+
 def run_fill_safe():
     if busy_now():
         log("새 가게 이름이 먼저라 전국 명부는 다음에 받음")
         return ""
     try:
-        msg = roster_fill_once(load_config())
-        return msg or newcomers_once(load_config()) or addr_fill_once(load_config())
+        msg = roster_fill_once(load_config()) or newcomers_once(load_config()) or addr_fill_once(load_config())
+        fill_stops(False)
+        return msg
     except Exception as ex:
-        msg = "전국 명부 채우기 멈춤(다음 실행에 이어서): %s" % ex
+        n = fill_stops(True)
+        msg = "전국 명부 채우기 멈춤(다음 실행에 이어서, 연달아 %d번째): %s" % (n, ex)
         collected("roster", ok=0, note="받다가 끊김, 다음 회차에 이어서")
         log(msg)
-        return msg
+        # 한두 번은 다음 회차에 저절로 이어지므로 실행 기록에만 남기고, 계속 멈출 때만 돌려주어 텔레그램으로 알림
+        return msg if n >= FILL_STOP_ALERT else ""
 
 
 # ---------------------------------------------------------------- 감시 1회
