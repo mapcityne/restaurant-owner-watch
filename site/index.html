@@ -1129,7 +1129,8 @@ function condText(){const r=on.size?[...on].join(','):'전국';const k=$('kw').v
    $('fut').checked?'예정 포함':''].filter(Boolean).join(' / ')}
 // 누른 버튼·메뉴 모두 기록
 {const txt=el=>(el.textContent||'').replace(/\s+/g,' ').trim().slice(0,60);
- document.addEventListener('click',e=>{const el=e.target.closest('button,.chip,summary');if(!el||el.disabled)return;
+ document.addEventListener('click',e=>{const el=e.target.closest('button,.chip,summary,#shP a');if(!el||el.disabled)return;
+  if(el.closest('#shP'))return LOG('click','상권분석 창('+$('shT').firstChild.textContent.trim()+'): '+('etc' in el.dataset?'그 밖 '+(ETC?'접기':'펼치기'):el.ariaLabel||txt(el)));
   if(['lbtn','btnCsv','btnOut'].includes(el.id))return;
   if(el.closest('#cal')){if(el.dataset.d)LOG('click','달력: '+el.dataset.d.replace(/(\d{4})(\d\d)(\d\d)/,'$1-$2-$3')+' 이후 고름');else if(el.dataset.all)LOG('click','달력: 전체 기간');return}
   if(el.closest('.arb'))return LOG('click','상권분석 보기: '+el.dataset.n);
