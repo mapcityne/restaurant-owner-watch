@@ -64,7 +64,7 @@ def db():
 def parse(items):
     out = []
     for x in items:
-        x = {re.sub(r"\s", "", k): v for k, v in x.items()}
+        x = {re.sub(r"\s|\(.*", "", k): v for k, v in x.items()}  # 실제 칸 이름은 '토지대장번호(PNU)'
         pnu = re.sub(r"\D", "", str(x.get("토지대장번호") or ""))
         won = re.sub(r"\D", "", str(x.get("공시지가") or "").split(".")[0])
         if len(pnu) == 19 and won and int(won) and USE.search(str(x.get("이용상황") or "")):
