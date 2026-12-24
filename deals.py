@@ -68,12 +68,12 @@ def parse(xml):
 def call(key, sgg, ym):
     k = key if "%" in key else urllib.parse.quote(key, safe="")
     why = ""
-    for wait in (2, 5, 0):
+    for wait in (2, 0):  # GitHub 컴퓨터에 따라 접속이 안 될 때가 있어 오래 기다리지 않음
         try:
             out, page = [], 1
             while True:
                 req = urllib.request.Request("%s?serviceKey=%s&LAWD_CD=%s&DEAL_YMD=%s&numOfRows=1000&pageNo=%d" % (API, k, sgg, ym, page), headers={"User-Agent": ow.UA})
-                with urllib.request.urlopen(req, timeout=30) as r:
+                with urllib.request.urlopen(req, timeout=12) as r:
                     rows, total = parse(r.read())
                 out += rows
                 if page * 1000 >= total:
