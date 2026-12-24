@@ -221,6 +221,36 @@ def near_fresh():
         return False
 
 
+NAME_SEC = 9.0  # 새 가게 한 곳 이름을 확인하는 데 걸리는 시간(초). 잰 기록이 없을 때만 씀(12/23~24 실측 7.6~9.8초)
+
+
+def names_state():
+    """새 사장 이름 확인이 어디까지 됐는지(표 위 진행 막대). 남은 수와 끝날 때(예상). 확인할 가게가 없으면 None.
+    몇 곳 확인했는지는 화면이 표 자료로 직접 셈."""
+    try:
+        con = ow.db()
+        try:
+            r = con.execute("SELECT v FROM meta WHERE k='speed_open'").fetchone()
+            past = con.execute("SELECT at, got, note FROM collect_log WHERE src='speed' ORDER BY at DESC LIMIT 5").fetchall()
+        finally:
+            con.close()
+        t = lambda v: dt.datetime.strptime(v, "%Y-%m-%d %H:%M:%S")
+        now = dt.datetime.now()
+        b = json.loads(r["v"]) if r else None
+        if b and b.get("left"):
+            big = next((x for x in past if x["got"] >= collect_log.SPEED_MIN), None)
+            sec = (t(big["at"]) - t(json.loads(big["note"])["from"])).total_seconds() / big["got"] if big else NAME_SEC
+            if b["done"] >= collect_log.SPEED_MIN:  # 이번 묶음의 빠르기를 알면 그걸로
+                sec = (now - t(b["from"])).total_seconds() / b["done"]
+            stop = ow.blocked_until()
+            return {"from": b["from"], "at": int(now.timestamp()), "left": b["left"],
+                    "end": None if stop else int(now.timestamp() + b["left"] * sec), "stop": stop and stop[:16],
+                    "order": [n for c in ow.COLLECT_ORDER for n, v in ow.SIDO_CODE.items() if v == c]}
+    except Exception as ex:
+        print("::warning::이름 확인 진행 상황을 읽지 못함: %s %s" % (type(ex).__name__, ex))
+    return None
+
+
 def progress_items(rows):
     """화면 '지금 진행 중' 칸: 진행 중인 일만 담고, 끝나면 빠져서 칸이 저절로 사라짐."""
     now = dt.datetime.now()
@@ -358,6 +388,8 @@ def main():
     out_rows = []
     for r in rows:
         o = {k: r.get(k) for k in keep}
+        if r.get("owner_now"):  # 이름을 확인한 시각. 이 칸이 생기기 전 건은 확인을 마친 회차 시각
+            o["named_at"] = r.get("named_at") or r.get("checked_at")
         # 다시 확인을 다 해도 기존=변경 이름이 같음 → 가린 이름이 같아 구분이 안 되는 경우(가족 승계 등)
         if (r.get("owner_prev") and ow.norm_owner(r["owner_prev"]) == ow.norm_owner(r.get("owner_now"))
                 and r.get("checked_at") and ((r.get("recheck_n") or 0) >= ow.RECHECK_MAX or (r.get("chng_dt") or "") < old_d)):
@@ -387,6 +419,7 @@ def main():
         "rows": out_rows,
         "progress": progress_items(rows),
         "near_fresh": near_fresh(),
+        "names": names_state(),
     }
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     with open(OUT, "w", encoding="utf-8") as f:

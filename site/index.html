@@ -26,7 +26,7 @@ main{padding:14px 24px 16px;max-width:1400px;margin:auto}
 .stat span{color:var(--sub);font-size:13px}
 .stat b{font-size:30px;font-weight:800;letter-spacing:-1px;color:var(--acc)}
 .stat.sm b{font-size:14px;font-weight:600;color:var(--ink);letter-spacing:0}
-.stat.sm{margin-left:auto;align-items:center;gap:14px}.ul{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--sub);white-space:nowrap}.upd{width:auto;font-size:13px;font-weight:700;color:var(--ink);padding:5px 8px;max-width:100%;min-width:0}
+.stat.sm{margin-left:auto;align-items:center;gap:14px}.ul{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--sub);white-space:nowrap}.cp.up{width:380px;padding:12px}.upa{display:flex;justify-content:space-between;width:100%;padding:8px 12px;font-size:13.5px;font-weight:700}.upa span{font-weight:400}.ups{max-height:min(340px,55vh);overflow-y:auto;margin-top:8px}.upt{width:100%;min-width:0;table-layout:fixed}.upt th,.upt td{padding:4px 3px;font-size:13px}.upt thead th{position:sticky;top:0;z-index:1;padding:6px 3px}.upt tbody th{background:none;color:var(--ink)}.upt tr:last-child>*{border-bottom:0}.upt button{display:block;width:100%;padding:4px 2px;border-color:transparent;font-size:14px;font-weight:700;line-height:1.35;color:var(--acc2)}.upt button small{display:block;font-size:12px;font-weight:400;color:var(--sub)}.upa:hover,.upt button:hover{border-color:var(--acc)}.upa.on,.upt .on{border-color:var(--acc);background:var(--soft)}
 .cb{position:relative}.cb>button{padding:5px 11px;font-size:13px;font-weight:700;white-space:nowrap}.cb>button:after{content:"▾";margin-left:7px}.cb>button.on{border-color:var(--acc);background:var(--soft);color:var(--acc2)}
 .cp{white-space:normal;position:absolute;right:0;top:calc(100% + 6px);z-index:30;width:330px;max-width:calc(100vw - 24px);padding:14px 16px;border:1px solid var(--line);border-radius:8px;background:#fff;box-shadow:0 10px 28px rgba(0,0,0,.14)}.cp[hidden]{display:none}.cp label{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:10px;font-size:13.5px;font-weight:600;white-space:nowrap}.cp select,.cp input{padding:6px 9px;font-size:13.5px;font-weight:700}.cp label select{width:155px}.cp p{margin:0;padding-top:10px;border-top:1px solid var(--line);font-size:12.5px;line-height:1.6;color:var(--sub);word-break:keep-all}.stat.sm .cp p span{display:block;font-size:inherit}.stat.sm .cp p span:empty{display:none}
 .acu{display:flex;justify-content:flex-end;align-items:center;gap:6px;margin:-2px 0 10px;white-space:nowrap}.acu[hidden]{display:none}.cp .acu input{width:70px;border:1px solid var(--acc);border-radius:4px;font-family:inherit}.cp .acu select{width:auto}
@@ -56,9 +56,15 @@ label.ck:has(input:checked){border-color:var(--acc);background:var(--soft);color
 .rck.hst{border-color:var(--acc);background:#fff;color:var(--acc2)}.rck.hst:hover,.rck.hst[aria-expanded=true]{border-color:var(--acc2);background:#f0fdf4}.rpop.h{border-color:var(--acc)}.rpop.h b{color:var(--acc2)}.rpop .hl{display:flex;gap:12px}.rpop small{display:block;margin-top:6px;color:#78716c;font-size:12px}
 .rpop{position:absolute;z-index:30;width:300px;max-width:calc(100vw - 24px);padding:12px 14px;border:1px solid #f59e0b;border-radius:8px;background:#fff;box-shadow:0 6px 20px rgba(0,0,0,.14);font-size:13.5px;line-height:1.65;color:#44403c;text-align:left}.rpop[hidden]{display:none}
 .rpop{padding-right:40px}.rpop .px{position:absolute;right:4px;top:4px;width:32px;height:32px;padding:0;border:0;border-radius:6px;background:none;color:var(--sub);font:inherit;font-size:20px;line-height:1;cursor:pointer}.rpop .px:hover{background:var(--soft);color:var(--ink)}
+.wq{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}.wq .q{margin:-3px 0}.wn{margin-top:6px}.rpop .wn b{display:inline}
 .rpop.in{position:relative;width:auto;max-width:none;margin:6px 0 8px;box-shadow:none;background:var(--soft)}/* '?' 도움말: 칸 사이에 끼워 아래 칸을 가리지 않고 밀어냄 */
 .rpop b{display:block;margin-bottom:3px;color:#92400e}
-.updnote{margin:8px 0 4px;padding:8px 12px;border:1px solid var(--acc);border-radius:8px;background:var(--soft);font-size:13px;color:var(--ink)}.updnote button{margin-left:8px;padding:2px 10px;font-size:12px;border:1px solid var(--acc);border-radius:6px;background:#fff;color:var(--acc);cursor:pointer;font-weight:600}
+.nmb{margin:0 0 10px;padding:11px 16px 10px;border:1px solid #93c5fd;border-radius:10px;background:#eff6ff;font-size:13.5px}.nmb[hidden]{display:none}.nmh{display:flex;flex-wrap:wrap;align-items:center;gap:2px 10px}.nmh b{font-size:15.5px;font-weight:800;letter-spacing:-.3px;color:#1e40af}.nmh em{margin-left:auto;font-style:normal;color:#44403c}.nmh em strong{font-size:15.5px;color:#1d4ed8}
+.nmh .sp{flex:none;width:15px;height:15px;border:2.5px solid #bfdbfe;border-top-color:#1d4ed8;border-radius:50%;animation:nms 1s linear infinite}@keyframes nms{to{transform:rotate(1turn)}}.nmp{height:8px;margin:8px 0 7px;border-radius:4px;background:#dbeafe;overflow:hidden}.nmp i{display:block;height:100%;border-radius:4px;background:#2563eb}
+.nmr{display:flex;flex-wrap:wrap;gap:2px 12px;font-size:12.5px;color:#57534e}.nmr span{white-space:nowrap}.nmr .ok{color:var(--acc2)}.nmr .on{font-weight:800;color:#1d4ed8}.nmb.off{border-color:#f59e0b;background:#fffbeb}.nmb.off b{color:#92400e}
+.dot{display:inline-block;width:9px;height:9px;margin-right:6px;border-radius:50%;background:#2563eb;animation:nmd 1.4s ease-in-out infinite}.dot[hidden]{display:none}@keyframes nmd{50%{opacity:.25}}tr.nw1>td{animation:nmw 8s ease-out}@keyframes nmw{0%,50%{background:#dbeafe}}@media(prefers-reduced-motion:reduce){.nmh .sp,.dot{animation:none}}
+.updnote{margin:8px 0 4px;padding:8px 12px;border:1px solid var(--acc);border-radius:8px;background:var(--soft);font-size:13px;color:var(--ink)}
+.updnote button{margin-left:8px;padding:2px 10px;font-size:12px;border:1px solid var(--acc);border-radius:6px;background:#fff;color:var(--acc);cursor:pointer;font-weight:600}
 .scroll{overflow-x:auto;border-top:2px solid var(--acc);background:var(--paper)}
 table{width:100%;border-collapse:collapse;min-width:980px}
 th,td{border-bottom:1px solid var(--line);padding:8px;text-align:center;vertical-align:middle;word-break:keep-all}
@@ -69,6 +75,9 @@ td.old{color:var(--sub);text-decoration:line-through}td.old .muted{text-decorati
 td.nw{white-space:nowrap}
 td.cur{font-weight:800;color:#1d4ed8}
 table.hidepv .pv{display:none}
+/* PC: 띄어쓰기 없는 긴 이름도 줄을 바꿔 표가 오른쪽으로 넘치지 않게. '기존 대표자'를 켜면 칸 사이를 좁힘 */
+@media(min-width:901px){#tbl{min-width:0}td.nm,td.addr,td.idy{overflow-wrap:anywhere}td.nm{min-width:124px}td.addr{min-width:150px}td.idy{min-width:82px}#tbl:not(.hidepv) :is(th,td){padding-left:5px;padding-right:5px}}
+@media(min-width:901px) and (max-width:1360px){#tbl :is(th,td){padding-left:4px;padding-right:4px;font-size:13px}#tbl th{font-size:12.5px}td.nm{min-width:104px}td.addr{min-width:120px}td.idy{min-width:75px}#tbl .rck{white-space:normal}}
 .badge{background:var(--new);color:#fff;border-radius:3px;padding:1px 5px;font-size:11px;margin-left:5px;font-weight:600}
 .muted{color:var(--sub);font-size:12px;font-weight:400}.err{color:#b42318;margin-top:6px}
 #login{min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:34px 20px;gap:16px;background:#f4f5f7}
@@ -113,7 +122,7 @@ header{height:auto;padding:10px 14px;flex-wrap:wrap;gap:8px}
 header button{flex:1;padding:8px 6px;font-size:13px}
 main{padding:14px 12px 30px}
 .stat b{font-size:26px}
-.stat.sm{margin-left:0;flex-basis:100%}.stat.sm{flex-wrap:wrap;gap:8px}.ul{flex:1 1 100%}.upd{flex:1}.cp{right:auto;left:0}
+.stat.sm{margin-left:0;flex-basis:100%}.stat.sm{flex-wrap:wrap;gap:8px}.ul{flex:1 1 100%;position:relative}.ul .cb{position:static}.cp{right:auto;left:0}
 .stat span{white-space:nowrap}.stat.sm b{font-size:13px}
 .info{font-size:12px;line-height:1.6}
 header button{flex:0 0 auto;padding:6px 10px;font-size:12px}
@@ -221,6 +230,7 @@ header{padding:10px 14px 0;row-gap:4px}header .brand{flex:1 1 0;min-width:0;flex
 .pop{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);z-index:70;width:400px;max-height:calc(100vh - 24px);overflow:auto;max-width:calc(100vw - 24px);background:#fff;border:1px solid var(--acc);border-top:4px solid var(--acc);border-radius:10px;box-shadow:0 14px 40px rgba(0,0,0,.18);padding:14px 16px}.pop[hidden]{display:none}.pop h3{margin:0 0 4px;font-size:16.5px;color:var(--acc2)}.pop ul{margin:8px 0 0;padding:0;list-style:none}.pop li{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-top:1px solid var(--line);font-size:13.5px}.pop li b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pop li small{color:var(--sub);font-size:12px;font-weight:400;margin-left:6px}.pop li span{flex:none;color:#1d4ed8;font-weight:700}.pop li span.w{color:var(--sub);font-weight:400}.pop .pm{margin:4px 0 0;font-size:12.5px;color:var(--sub)}.pop .pf{display:flex;gap:8px;margin-top:12px}.pop .pf button{flex:1}
 #boot{position:fixed;inset:0;z-index:80;display:grid;place-items:center;padding:24px;background:var(--bg);color:var(--sub);font-size:15px;text-align:center}#boot[hidden]{display:none}#boot:not([hidden])~#login{visibility:hidden}
 .nwp{position:fixed;inset:0;z-index:60;display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr);place-items:center;padding:24px;background:rgba(31,29,26,.5);animation:nwf .16s ease-out}.nwp[hidden]{display:none}body.nwo{overflow:hidden}
+.uqc{width:440px;max-width:100%;padding:26px 28px 24px;border-top:4px solid var(--acc);border-radius:16px;background:#fff;box-shadow:0 24px 64px rgba(0,0,0,.28);text-align:center;animation:nwu .2s ease-out}.uqc:focus{outline:0}.uqc h2{margin:0;font-size:21px;font-weight:800;letter-spacing:-.6px}.uqc h3{margin:0 0 8px;font-size:14px;font-weight:700;color:var(--sub)}.uqc dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 16px;margin:0 0 20px;padding:13px 18px;border-radius:10px;background:var(--soft);font-size:14.5px;line-height:1.5;text-align:left}.uqc dt{color:var(--sub)}.uqc dd{margin:0;font-weight:700;overflow-wrap:anywhere}.uqc p{margin:8px 0 18px;font-size:14px;line-height:1.65;color:#44403c;word-break:keep-all}.uqb{display:flex;gap:8px}.uqb button{flex:1;padding:11px 8px;font-size:15px;font-weight:700}.uqc small{display:block;margin-top:12px;font-size:12.5px;color:var(--sub)}.uqc small:empty{display:none}
 .nwc{display:flex;flex-direction:column;width:700px;max-width:100%;max-height:min(760px,100%);background:#f3f4f1;border-radius:16px;box-shadow:0 24px 64px rgba(0,0,0,.28);overflow:hidden;animation:nwu .2s ease-out}.nwc:focus{outline:0}
 .nwh{flex:none;display:flex;align-items:center;gap:14px;padding:24px 22px 12px 28px}.nwh>div{flex:1;min-width:0}.nwh h2{margin:0;font-size:23px;font-weight:800;letter-spacing:-.6px}.nwh p{margin:4px 0 0;font-size:13px;color:#57534e}
 .nwh button{flex:none;display:grid;place-items:center;width:38px;height:38px;padding:0;border:0;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.12);color:#57534e}.nwh button:hover{background:#dcfce7;color:var(--ink)}.nwh svg{width:20px;height:20px}
@@ -228,7 +238,7 @@ header{padding:10px 14px 0;row-gap:4px}header .brand{flex:1 1 0;min-width:0;flex
 .nws .bl{border:0;background:none}.nws .bl .no{display:none}.nws .bl details{border:0;border-radius:14px;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.08)}.nws .bl details+details{margin-top:9px}.nws .bl details[open]{box-shadow:0 8px 24px rgba(21,128,61,.14),inset 0 0 0 2px var(--acc)}.nws .bl details[open]>summary:hover{background:none}
 .nws .bl summary{grid-template-columns:auto minmax(0,1fr) 14px;gap:12px;padding:15px 18px;border-radius:14px}.nws .bl summary:after{content:"";width:8px;height:8px;border:solid #a8a29e;border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg);transition:transform .15s}.nws .bl details[open]>summary:after{transform:translateY(2px) rotate(225deg)}
 .nws .bl .dt{grid-column:1;grid-row:1;font-size:12px;font-weight:700;color:var(--acc2);background:var(--soft);border-radius:999px;padding:3px 10px;font-variant-numeric:tabular-nums}.nws .bl .ti{grid-column:2;grid-row:1;font-size:15px}.nws .bl .bb{padding:2px 20px 18px}.nws .bl .bb .ncaut{margin-bottom:0}
-@keyframes nwf{from{opacity:0}}@keyframes nwu{from{opacity:0;transform:translateY(14px)}}@media(prefers-reduced-motion:reduce){.nwp,.nwc{animation:none}}
+@keyframes nwf{from{opacity:0}}@keyframes nwu{from{opacity:0;transform:translateY(14px)}}@media(prefers-reduced-motion:reduce){.nwp,.nwc,.uqc{animation:none}}
 @media(max-width:640px){.nwp{padding:12px}.nwh{padding:18px 14px 8px 20px}.nws{padding:6px 12px 14px}.nws .bl summary{grid-template-columns:minmax(0,1fr) 14px;gap:4px 10px;padding:12px 16px}.nws .bl .dt{justify-self:start}.nws .bl .ti{grid-column:1;grid-row:2}.nws .bl .nt{white-space:normal;word-break:keep-all}.nws .bl summary:after{grid-column:2;grid-row:1/3}.nws .bl .bb{padding:0 16px 14px}}
 .hb{display:flex;gap:6px;margin-left:auto}header .hb .fbar{height:32px;padding:0 13px;border-radius:999px;font-size:13px;font-weight:700;white-space:nowrap}.hb .fbar:hover{border-color:var(--acc);background:var(--soft)}.hb .pg{border-color:#fcd34d;background:#fffbeb;color:#92400e}.hb .pg:hover{border-color:#f59e0b;background:#fef3c7}
 .fcr{display:flex;align-items:center;gap:10px;margin:0 0 8px}.fcr .fc{flex:1;min-width:0;margin:0}.fcr .ps{flex:none;margin-left:auto;align-self:flex-end;white-space:nowrap}.ptl{display:flex;align-items:center;gap:10px;margin-top:10px}.ptl .pager{flex:1;margin:0}.ptl .info,.ptl .ps{flex:none;width:215px;margin:0;white-space:nowrap}.ptl .ps{justify-content:flex-end}
@@ -242,7 +252,7 @@ th.cl,td.cl{display:none}body.closed :is(th,td).cl{display:table-cell}
 body.closed .clhd{display:block}body.closed :is(.hb .fbar,.stat.sm,.full-only,.qh:has(#dtT) .q){display:none}
 /* 상권분석 창: 표의 '상권분석' 열에서 그림을 누르면 열림. 영업상태는 폐업 가게 메뉴에서만 보임(대표자 변경 목록은 늘 영업 중만 나옴) */
 .arb{position:relative;display:inline-grid;place-items:center;width:28px;height:28px;margin:-3px 0;padding:0;border:0;border-radius:50%;background:#e7f6ec;color:var(--acc);vertical-align:middle}.arb svg{width:16px;height:16px}.arb:hover{background:var(--acc);color:#fff}.arb:after{content:"";position:absolute;inset:-6px -14px}/* 누르는 자리는 40px */
-body.closed .arc,body:not(.closed) .stc{display:none}
+body.closed :is(.arc,.rgt),body:not(.closed) .stc{display:none}
 .shc{width:960px}.shc h2 small{margin-left:4px;font-size:15px;font-weight:700;letter-spacing:-.3px;color:var(--acc2);white-space:nowrap}.shc .nwh{padding:20px 20px 10px 26px}.shs{overflow-y:auto;overscroll-behavior:contain;padding:4px 20px 20px}
 .pn{background:#fff;border-radius:14px;box-shadow:0 1px 3px rgba(0,0,0,.08);padding:16px 20px}.pn h3{margin:0;font-size:16px;font-weight:800;letter-spacing:-.4px}.pn .nt0{margin:8px 0 0;font-size:12.5px;line-height:1.6;color:#6b655b;word-break:keep-all}
 .t4{display:grid;grid-template-columns:repeat(4,1fr);margin:12px 0 2px}.t4 div{padding:0 16px;border-left:1px solid var(--line)}.t4 div:first-child{padding-left:0;border:0}.t4 dt{font-size:13px;font-weight:600;color:#57534e}.t4 dd{margin:1px 0 0}.t4 dd b{font-size:22px;font-weight:800;letter-spacing:-.5px}.t4 dd b.na{font-size:15px;line-height:30px;color:#6b655b;letter-spacing:0}.t4 dd small{display:block;font-size:12px;color:#6b655b}
@@ -306,6 +316,7 @@ button.br{width:100%;padding:0;border:0;border-radius:4px;background:none;color:
 <div class="foot"><span>모두의 점빵 · 음식점 대표자 변경 조회</span><span>자료 출처: 식품의약품안전처 식품안전나라 공공데이터(OpenAPI)</span></div>
 </div>
 
+<div class="nwp" id="uqP" hidden><div class="uqc" id="uqC" role="dialog" aria-modal="true" aria-labelledby="uqT" aria-describedby="uqL uqM" tabindex="-1"><h3>지금 걸려 있는 조건</h3><dl id="uqL"></dl><h2 id="uqT"></h2><p id="uqM"></p><div class="uqb"><button type="button" class="pri" id="uqY"></button><button type="button" id="uqN"></button></div><small id="uqS"></small></div></div>
 <div class="nwp" id="nwP" hidden><div class="nwc" id="nwC" role="dialog" aria-modal="true" aria-labelledby="nwT" tabindex="-1"><div class="nwh"><div><h2 id="nwT"></h2><p id="nwM"></p></div><button type="button" id="nwX" aria-label="창 닫기" title="닫기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div class="nws" id="nwS"></div></div></div>
 <div class="nwp" id="shP" hidden><div class="nwc shc" id="shC" role="dialog" aria-modal="true" aria-labelledby="shT" tabindex="-1"><div class="nwh"><div><h2 id="shT"></h2><p id="shM"></p></div><button type="button" id="shX" aria-label="창 닫기" title="닫기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div class="shs" id="shS"></div></div></div>
 <div id="app">
@@ -332,8 +343,8 @@ button.br{width:100%;padding:0;border:0;border-radius:4px;background:none;color:
 
 <section class="fsrc" id="faq"><div class="fqb" id="fqb"><details><summary>아래 목록은 무엇인가요?</summary><p><b>인허가번호는 그대로인데 대표자(사장님)가 바뀐 음식점</b>만 모은 목록이에요. 가게를 넘겨받는 영업자 지위승계가 여기에 해당해요. 새로 문을 연 가게는 들어가지 않아요. 정부 자료는 최근 7일 것까지 받을 수 있고, 받은 건 계속 쌓여요.</p></details>
 <details><summary>어떻게 찾나요?</summary><p>1) 정부 공개 자료(식품안전나라 인허가 변경 목록)에서 <b>대표자가 바뀐 가게</b>를 전국에서 골라요.<br>2) 정부 자료에는 이름이 없어서 식품안전나라 사이트에 <b>지금 대표자 이름</b>을 물어봐요. 새 이름이 늦게 반영될 때가 있어 <b>다음 날 한 번 더</b> 확인해 고쳐요.</p></details>
-<details><summary>얼마나 자주 새로 바뀌나요?</summary><p>낮에는 <b>30분마다</b>, 저녁 8시부터 새벽 6시까지는 <b>2시간마다</b> 자동으로 새 자료를 받아요. 화면 위 <b>마지막 갱신</b> 맨 위 줄이 마지막으로 확인한 시각이에요. 그 아래 목록에는 <b>새로 들어온 가게가 있었던 시각만</b> 남고, 새 가게가 없던 확인은 목록에 나오지 않아요. 정부 자료는 몇 시간씩 모였다가 한꺼번에 들어오기도 해요. <b>모두의 점빵</b> 제목을 누르면 최신 자료와 화면으로 바뀌어요.</p></details>
-<details><summary>"확인 중"은 왜 뜨나요?</summary><p>아직 이름을 물어보지 않은 가게예요. 사이트가 잦은 조회를 막아서 <b>한 번 갱신할 때 60곳씩</b>, 대구부터 확인해요. 자료가 한꺼번에 많이 들어온 날엔 다른 지역은 몇 시간 걸릴 수 있어요.</p></details>
+<details><summary>얼마나 자주 새로 바뀌나요?</summary><p>낮에는 <b>30분마다</b>, 저녁 8시부터 새벽 6시까지는 <b>2시간마다</b> 자동으로 새 자료를 받아요. 화면 위 <b>마지막 갱신</b>에 적힌 시각이 마지막으로 확인한 때예요. 그 시각을 누르면 <b>새로 들어온 가게가 있었던 시각만</b> 날짜별로 새벽·낮·저녁으로 나눠 보여 주고, 새 가게가 없던 확인은 목록에 나오지 않아요. 정부 자료는 몇 시간씩 모였다가 한꺼번에 들어오기도 해요. <b>모두의 점빵</b> 제목을 누르면 최신 자료와 화면으로 바뀌어요.</p></details>
+<details><summary>"확인 중"은 왜 뜨나요?</summary><p>아직 이름을 물어보지 않은 가게예요. 사이트가 잦은 조회를 막아서 <b>한 번 갱신할 때 60곳씩</b>, 대구부터 확인해요. 인허가기관도 그때 함께 채워져요. 자료가 한꺼번에 많이 들어온 날엔 다른 지역은 몇 시간 걸릴 수 있어요.</p></details>
 <details><summary>"예정" 표시는 무엇인가요?</summary><p>변경일이 아직 오지 않은 대표자 변경이에요(예: 구청이 "1월 5일부터 새 대표자"로 등록). 그날 전엔 이름이 <b>아직 옛 사장님일 수 있어</b> 그날이 지나면 다시 확인해요. 기본으로 숨겨 두었고, 왼쪽 <b>예정 건도 보기</b>를 켜면 보여요.</p></details>
 <details><summary>기존 대표자는 왜 비어 있나요?</summary><p>바뀌기 전 사장님 이름은 어디에도 공개되지 않아서, 이 프로그램이 <b>전에 확인해 둔 가게만</b> 나와요. 대구는 12월 18일에 받아 둔 이름이 있고, 다른 지역은 전국 가게 이름을 조금씩 받아 두는 중이라 점점 채워져요. 다만 <b>자료를 받아 둔 때 기준</b>이라, 그 뒤에 주인이 또 바뀌었으면 실제와 다를 수 있어요.</p></details>
 <p class="warn">※ 기존 대표자는 자료를 받아 둔 때 기준이라 틀릴 때가 꽤 있어요. 웬만하면 조건의 '대표자'에서 <u>기존 대표자 함께 보기</u>, <u>기존 대표자 확인된 가게만</u> 체크를 끄고 보세요.</p></div>
@@ -341,7 +352,11 @@ button.br{width:100%;padding:0;border:0;border-radius:4px;background:none;color:
 <!-- 지운 번호(다시 쓰지 말 것): 20261222-29, 20261222-33 -->
 <!-- 업데이트 소식: 고칠 때마다 새 <details data-id="YYYYMMDD-번호">를 맨 위에 따로 추가(같은 날도 따로) -->
 <section class="fsrc" id="news">
-<div class="nl"><details data-id="20261223-33"><summary><span class="nd">12.23</span><span class="nt">가게마다 '상권분석'을 볼 수 있어요</span><span class="nnew" hidden>NEW</span></summary>
+<div class="nl"><details data-id="20261224-34"><summary><span class="nd">12.24</span><span class="nt">새 사장 이름을 어디까지 확인했는지 보여 줘요</span><span class="nnew" hidden>NEW</span></summary>
+<ul><li>변경된 가게가 새로 들어와 대표자 이름을 확인하는 동안, 표 위에 <b>파란 진행 막대</b>가 나와요.</li>
+<li>몇 곳을 확인했는지, 지금 <b>어느 지역</b>을 보고 있는지, <b>몇 시쯤 끝나는지</b> 볼 수 있어요. 다 끝나면 막대는 사라져요.</li></ul>
+<div class="ncaut"><b>⚠ 주의</b><ul><li>끝나는 시각은 <b>예상</b>이라 늦어질 수 있어요. 숫자는 새 자료가 올라올 때마다 한꺼번에 바뀌어요.</li></ul></div></details>
+<details data-id="20261223-33"><summary><span class="nd">12.23</span><span class="nt">가게마다 '상권분석'을 볼 수 있어요</span><span class="nnew" hidden>NEW</span></summary>
 <ul><li>대표자 변경 목록의 업체명 앞 <b>그래프 그림</b>을 누르면 상권분석 창이 열려요.</li>
 <li><b>주변 가게</b>: 300m·500m·1km 안에 음식점이 몇 곳인지, 같은 업종은 어디에 있는지 그림으로 보여 줘요.</li>
 <li><b>동네 움직임</b>: 같은 동네에서 영업 중인 곳, 문 연 곳, 문 닫은 곳, 사장 바뀐 곳을 세어 줘요.</li>
@@ -421,16 +436,17 @@ button.br{width:100%;padding:0;border:0;border-radius:4px;background:none;color:
 <section class="fsrc" id="progH"><div class="pgb" id="progList"></div></section>
 <div class="updnote" id="updNote" hidden></div>
 <div class="pvnote" id="pvNote" hidden>기존 대표자는 자료를 받아 둔 때 기준이라 실제와 다를 수 있어요. 확실한 건 <b>변경 대표자</b>예요.</div>
-<div class="bar"><div class="bar-l"><div class="bar-n">총 <strong id="tot">0</strong>건이 검색되었습니다<span class="fn" id="futN" hidden></span></div></div><div class="bar-r"><div class="stat sm"><label class="ul">마지막 갱신 <select id="upd" class="upd" title="갱신 시각을 고르면 그때 새로 들어온 가게만 보여요"></select></label>
+<div class="bar"><div class="bar-l"><div class="bar-n">총 <strong id="tot">0</strong>건이 검색되었습니다<span class="fn" id="futN" hidden></span></div></div><div class="bar-r"><div class="stat sm"><div class="ul"><span id="updL"><i class="dot" id="nmDot" title="새 사장 이름 확인 중" hidden></i>마지막 갱신</span><select id="upd" hidden></select><div class="cb"><button type="button" id="updB" aria-expanded="false" aria-controls="updP" aria-describedby="updL" title="시각을 고르면 그때 새로 들어온 가게만 보여요"></button><div class="cp up" id="updP" hidden></div></div></div>
   <div class="cb"><button type="button" id="setB" aria-expanded="false" aria-controls="setP"></button><div class="cp" id="setP" hidden>
    <label title="고른 간격마다 새 자료가 있는지 보고, 있으면 화면을 저절로 바꿔요">새로고침(자동) <select id="auto"><option value="0">끄기</option><option value="300">5분마다</option><option value="600">10분마다</option><option value="1200">20분마다</option><option value="1800">30분마다</option><option value="3600">1시간마다</option><option value="c">직접 설정</option></select></label><span class="acu" id="acu" hidden><input type="number" id="acN" min="1" step="1" inputmode="numeric" aria-label="새로 고침 간격 숫자"><select id="acU" aria-label="단위"><option value="1">초</option><option value="60">분</option><option value="3600">시간</option></select>마다</span>
    <label title="고른 지역에 새 가게가 들어오면 알려 줘요. 사이트를 켜 둔 동안만 돼요">새 가게 알림 <select id="bell"><option value="0">끄기</option><option value="1">소리와 알림 창</option><option value="2">알림 창만</option></select></label>
    <p>새 자료는 낮에 30분, 밤(저녁 8시~새벽 6시)에 2시간마다 들어와요.<span id="auS"></span></p></div></div></div><button type="button" id="btnCsv" class="csv">엑셀 받기</button></div></div>
-<div class="fcr"><div class="fc" id="fc"></div><label class="ps">한 번에 <select id="pgSizeT"><option value="10">10개</option><option value="50" selected>50개</option><option value="100">100개</option><option value="0">전체</option></select> 보기</label></div>
+<div class="fcr"><div class="fc" id="fc"></div><label class="ps">한 번에 <select id="pgSizeT"><option value="10" selected>10개</option><option value="50">50개</option><option value="100">100개</option><option value="0">전체</option></select> 보기</label></div>
+<div class="nmb" id="nmb" hidden></div>
 <div class="scroll"><table id="tbl"><thead><tr><th>번호</th><th>인허가번호</th><th class="arc">상권분석</th><th>업체명</th><th>업종</th>
-<th class="pv">기존 대표자</th><th id="thO">변경 대표자</th><th>소재지</th><th>인허가기관</th><th class="cl">허가일자</th><th class="stc">영업상태</th><th id="thD">변경일</th></tr></thead>
+<th class="pv">기존 대표자</th><th id="thO">변경 대표자</th><th>소재지</th><th>인허가기관</th><th class="cl">허가일자</th><th class="stc">영업상태</th><th id="thD">변경일</th><th class="rgt" title="이 사이트가 정부 자료에서 찾아 목록에 올린 날짜와 시각">등록일시</th></tr></thead>
 <tbody id="tb"></tbody></table></div>
-<div class="ptl"><div class="info" id="info"></div><div class="pager" id="pager"></div><label class="ps">한 번에 <select id="pgSize"><option value="10">10개</option><option value="50" selected>50개</option><option value="100">100개</option><option value="0">전체</option></select> 보기</label></div>
+<div class="ptl"><div class="info" id="info"></div><div class="pager" id="pager"></div><label class="ps">한 번에 <select id="pgSize"><option value="10" selected>10개</option><option value="50">50개</option><option value="100">100개</option><option value="0">전체</option></select> 보기</label></div>
 </section></div></main></div>
 
 <script src="log-config.js"></script>
@@ -478,7 +494,7 @@ const viewNow=()=>({btnClosed:'closed',btnBoard:'board'})[(document.querySelecto
 const opens=l=>[...$(l).querySelectorAll('details')].map(d=>d.open);
 function keepView(){
   if(!KEEP||!PW)return;const s=CL?CSAVE:$('since').value;
-  sessionStorage.setItem('ow_keep',JSON.stringify({day:today(),v:viewNow(),s,df:s===lastDay(DATA.rows),cs:CL?$('since').value:'',u:$('upd').value,n:$('pgSize').value,p:PG,y:scrollY,
+  sessionStorage.setItem('ow_keep',JSON.stringify({day:today(),v:viewNow(),s,df:s===lastDay(DATA.rows),cs:CL?$('since').value:'',u:$('upd').value,n:$('pgSize').value,nv:4,p:PG,y:scrollY,
     r:[...on],kw:$('kw').value,ind:$('ind').value,ck:CKS.map(i=>$(i).checked),
     bx:BX,bo:BX&&opens(BOX[BX].l),by:$('nwS').scrollTop,sh:SHL,sr:SHR,sy:$('shS').scrollTop,ask:!$('ask').hidden,rk:RK,rf:RQF,ro:[...$('bl').querySelectorAll('details[open]')].map(d=>d.dataset.id)}))}
 const keepTry=()=>{try{keepView()}catch(e){}};
@@ -488,7 +504,7 @@ async function backView(){
   let k=null;try{k=JSON.parse(sessionStorage.getItem('ow_keep'))}catch(e){}
   if(!k||!k.day)return;const at=ACTAT;
   on=new Set(k.r);MARK();$('kw').value=k.kw;CKS.forEach((id,i)=>{$(id).checked=k.ck[i]});
-  $('pgSize').value=k.n;if($('pgSize').selectedIndex<0)$('pgSize').value='50';
+  if(k.nv===4)$('pgSize').value=k.n;else k.p=k.y=0;if($('pgSize').selectedIndex<0)$('pgSize').value='10';// nv 없음: 기본이 50개이던 때 저장된 값
   $('upd').value=k.u;if($('upd').selectedIndex<0)$('upd').value='';
   setSince(k.df&&k.day!==today()?lastDay(DATA.rows):k.s);// '가장 최근 변경일' 그대로 두고 날이 바뀌었으면 새 최근 날로
   if(k.v==='closed'){await showView('closed');if(!CL)return;setSince(k.cs)}
@@ -505,13 +521,13 @@ const histView=k=>{if(!HOLD&&(history.state||{}).v!==k)history.pushState({v:k},'
 const histPop=open=>{if(HOLD)return;const p=(history.state||{}).p;if(open&&!p)history.pushState({v:viewNow(),p:1},'');else if(!open&&p)history.back()};
 addEventListener('popstate',async e=>{
   if(!PW||!KEEP)return;const s=e.state||{},v=s.v||'list';
-  if(!s.p){HOLD=true;if(BX)boxShow(null);if(SHL)areaShow(null);HOLD=false}
+  if(!s.p){HOLD=true;if(BX)boxShow(null);if(SHL)areaShow(null);uqEnd(false);HOLD=false}
   if(v===viewNow())return;const o=VAT[v];
   HOLD=true;const w=v==='board'?showBoard(true):showView(v);HOLD=false;await w;
   if(viewNow()!==v||!o)return;if(v!=='board'){PG=o.p;draw(true)}scrollTo(0,o.y)});
 // 글을 쓰거나 고치는 중, 소식 창을 보는 중, 알림 창을 아직 안 닫았을 때, 방금 무언가 누르거나 친 때(10초)는 새 화면으로 바꾸지 않고 다음 차례로 미룸
 let ACTAT=0;['pointerdown','keydown','wheel','touchmove'].forEach(t=>addEventListener(t,()=>{ACTAT=Date.now()},{passive:true,capture:true}));
-const inWork=()=>!$('ask').hidden||!!$('atx').value||rqBusy||!!EDT||!!ASKPW||!$('pop').hidden||!$('nwP').hidden||!$('shP').hidden||!$('setP').hidden;
+const inWork=()=>!$('ask').hidden||!!$('atx').value||rqBusy||!!EDT||!!ASKPW||!$('pop').hidden||!$('nwP').hidden||!$('shP').hidden||!$('setP').hidden||!$('updP').hidden||!$('uqP').hidden;
 const midWork=()=>inWork()||(document.visibilityState==='visible'&&Date.now()-ACTAT<10000);
 let chkAt=Date.now();
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&Date.now()-chkAt>60000){chkAt=Date.now();comeBack()}});
@@ -525,6 +541,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const md=d=>+d.slice(4,6)+'/'+(+d.slice(6));// 20261230 → 12/30
 // 다시 확인이 끝날 날(예상). 순서가 밀려 그날이 지났으면 오늘로 보여 줌
 const rckT=e=>{const t=today().replace(/-/g,'');return e.rck_end?md(e.rck_end<t?t:e.rck_end)+'까지 이름 확인':'다시 확인 중'};
+const regAt=r=>(r.detected_at||'').slice(0,16).replace('T',' ');// 등록일시: 이 사이트가 처음 찾아 목록에 올린 때(분까지)
 const fmt=d=>d&&d.length==8?d.slice(0,4)+'-'+d.slice(4,6)+'-'+d.slice(6):(d||'');
 // 대표자가 여러 명이면 '박*해 외 1명'처럼 보여 줌. 비교는 순서와 상관없이
 const onm=s=>[...new Set(String(s||'').split(',').map(x=>x.trim()).filter(Boolean))];
@@ -573,9 +590,30 @@ async function setClosed(v){
 function fillMenus(){
   {const v=$('upd').value,c={};oneRow(DATA.rows,r=>(r.detected_at||'').slice(0,16)).forEach(r=>{const k=(r.detected_at||'').slice(0,16);if(k)c[k]=(c[k]||0)+1});
    $('upd').innerHTML='<option value="">'+esc(DATA.updated)+' (전체 보기)</option>'+Object.keys(c).filter(k=>k>=LIST_FROM).sort().reverse().slice(0,100).map(k=>'<option value="'+esc(k)+'">'+esc(k)+' 새로 들어온 '+(c[k]||0).toLocaleString()+'건</option>').join('');
+   UPC=c;
    $('upd').value=v;if($('upd').selectedIndex<0)$('upd').value=''}
-  fillInd();
+  updList();fillInd();
 }
+// 갱신 시각 고르는 창: 정부 자료가 하루 세 번쯤(새벽·낮·저녁) 들어와서 날짜마다 한 줄, 시간대마다 한 칸. 같은 시간대에 두 번 들어왔으면 한 칸에 이어 적음
+// 고른 값은 숨겨 둔 #upd에 그대로 두고, 이 창은 보여 주고 고르기만 함
+let UPC={};
+const UPS=['새벽','낮','저녁'],upSlot=k=>{const h=+k.slice(11,13);return h<6?0:h<17?1:2};
+const upDay=k=>+k.slice(5,7)+'/'+(+k.slice(8,10))+'('+'일월화수목금토'[new Date(k.slice(0,10)+'T00:00:00').getDay()]+')';
+function updList(){
+  const v=$('upd').value,m=new Map();
+  [...$('upd').options].forEach(o=>{const k=o.value;if(!k)return;const d=k.slice(0,10);if(!m.has(d))m.set(d,[[],[],[]]);m.get(d)[upSlot(k)].unshift(k)});
+  const on=k=>k===v?' class="on" aria-pressed="true"':' aria-pressed="false"';
+  const h='<button type="button" data-u="" class="upa'+(v?'':' on')+'" aria-pressed="'+!v+'">전체 보기<span>'+esc(DATA.updated)+' 기준</span></button>'+(m.size?'<div class="ups"><table class="upt"><thead><tr><th>날짜</th>'+UPS.map(t=>'<th>'+t+'</th>').join('')+'</tr></thead><tbody>'+
+    [...m].map(([d,a])=>'<tr><th>'+upDay(d)+'</th>'+a.map(ks=>'<td>'+(ks.map(k=>'<button type="button" data-u="'+esc(k)+'"'+on(k)+'>'+(UPC[k]||0).toLocaleString()+'건<small>'+esc(k.slice(11))+'</small></button>').join('')||'<span class="muted">-</span>')+'</td>').join('')+'</tr>').join('')+'</tbody></table></div><p>칸을 누르면 그때 새로 들어온 가게만 보여요.</p>':'');
+  if(h!==UPH){const s=$('updP').querySelector('.ups'),y=s?s.scrollTop:0;UPH=h;$('updP').innerHTML=h;if(y)$('updP').querySelector('.ups').scrollTop=y}
+  $('updB').textContent=v?upDay(v)+' '+UPS[upSlot(v)]+' '+v.slice(11)+' · '+(UPC[v]||0).toLocaleString()+'건':DATA.updated+' (전체 보기)';
+  $('updB').classList.toggle('on',!!v)}
+let UPH='';
+function updOpen(v){$('updP').hidden=!v;$('updB').setAttribute('aria-expanded',v);if(v)setOpen(false)}
+$('updB').onclick=()=>updOpen($('updP').hidden);
+$('updP').onclick=e=>{const b=e.target.closest('button');if(!b)return;const u=b.dataset.u;updOpen(false);$('updB').focus();if(u===$('upd').value)return;$('upd').value=u;$('upd').dispatchEvent(new Event('change',{bubbles:true}))};
+document.addEventListener('click',e=>{if(!$('updP').hidden&&!e.target.closest('#updP,#updB'))updOpen(false)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('updP').hidden){updOpen(false);$('updB').focus()}});
 // 업종 옆 숫자: 업종만 빼고 지금 고른 조건을 모두 적용한 건수. 0건인 업종도 목록에는 남김
 function fillInd(){
   const v=$('ind').value,c={};src().forEach(r=>{if(r.induty)c[r.induty]=0});filtered(true).forEach(r=>{if(r.induty)c[r.induty]++});
@@ -599,6 +637,12 @@ function hist(e){
   const t=today().replace(/-/g,''),h=(HM[e.lcns_no]||[]).filter(r=>$('fut').checked||(r.chng_dt||'')<=t).sort((a,b)=>a.chng_dt<b.chng_dt?1:-1);
   return h.length>1?h:null;
 }
+// '확인 중' 옆 '?' 설명(w 1: 아직 안 물어봄, 2: 물어봤는데 답에 없어 다시 물어볼 가게). 끝나는 시간은 잰 값(한 곳 7.6~9.8초)으로 넉넉히 10초씩, 10분 단위로 올려 적음
+function waitT(w){
+  const end='<small>이름을 확인하면 인허가기관도 함께 채워져요.</small>';
+  if(w==='2')return '<b>물어봤는데 아직 이름을 찾지 못했어요.</b>식품안전나라에 이 가게가 아직 안 나와서, 다음 갱신 때 다시 물어봐요. 5번 물어봐도 없으면 \'사이트에 없음\'으로 바뀌어요.'+end;
+  const n=Math.max(1,oneRow(DATA.rows).filter(r=>!r.owner_now&&!r.check_tries).length),m=Math.ceil(n/60)*10;
+  return '<b>새 사장 이름을 확인하고 있어요.</b>정부 변경 자료에는 이름이 없어서, 식품안전나라에 가게마다 하나씩 물어봐요. 대구부터 하고, 그다음은 변경이 많은 지역 순서예요.<div class="wn">전국에 <b>'+n.toLocaleString()+'곳</b> 남았고, '+(nmEta()?'<b>'+nmEta()+'</b>날 것 같아요.':'다 확인하는 데 보통 <b>'+(m<60?m+'분':Math.floor(m/60)+'시간'+(m%60?' '+m%60+'분':''))+'</b> 안쪽이에요.')+' 식품안전나라가 느리면 더 걸려요.</div>'+end}
 const hname=r=>oshow(r.owner_now)||(r.check_tries>=5?'사이트에 없음':'확인 중');
 // 다른 앱에 있다가 돌아왔을 때: 새 화면이면 새로 고침, 아니면 새 자료만 받아 바꿈(그대로면 아무것도 안 함)
 async function comeBack(){
@@ -611,7 +655,8 @@ async function pull(){
   let lm=0;const enc=await fetch('data.enc.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw new Error();lm=upAt(r);return r.json()});
   if(lm&&lm<LM)return false;// 올린 직후에는 옛 자료가 잠깐 섞여 올 수 있음
   LM=lm;if(enc.iv===IV)return false;
-  DATA=await decrypt(enc,PW);IV=enc.iv;if(CL)await loadClosed().catch(()=>{});
+  const wait=new Set(DATA.rows.filter(r=>!r.owner_now).map(rid));
+  DATA=await decrypt(enc,PW);IV=enc.iv;NMNEW=new Set(DATA.rows.filter(r=>r.owner_now&&wait.has(rid(r))).map(rid));NMT=Date.now();if(CL)await loadClosed().catch(()=>{});
   keepPlace(()=>{fillMenus();draw(true)});tellNew();return true;
 }
 // 표를 내려 보던 중이면 위에 새 줄이 끼어도 보던 가게가 제자리에 있게
@@ -703,6 +748,8 @@ async function refresh(){
 // 대표자 변경 목록에는 영업 중인 가게만. 폐업한 가게는 '폐업 가게' 메뉴에서 봄(12/23 사용자 결정으로 체크 칸을 없앰)
 const isOpen=r=>!r.closed_dt&&(!r.status||r.status==='정상');
 // anyInd: 업종 조건 빼고, addFut: '예정 건도 보기'를 켠 것처럼, anyDate: 날짜·갱신 시각 조건 빼고(달력 숫자)
+// 이름을 가장 최근에 확인한 가게가 맨 위. 아직 확인 전인 가게는 들어온 시각으로 쳐서, 같은 때 들어와 확인된 가게 바로 아래에 옴. 폐업 가게는 원래 순서
+const byName=rows=>{if(CL)return rows;const k=r=>r.named_at||r.detected_at||'';return rows.sort((a,b)=>{const x=k(a),y=k(b);return x<y?1:x>y?-1:0})};
 function filtered(anyInd,addFut,anyDate){
   const kws=$('kw').value.split(',').map(s=>s.trim()).filter(Boolean);
   const inds=anyInd?[]:$('ind').value.split(',').map(s=>s.trim()).filter(Boolean);
@@ -742,12 +789,58 @@ $('kwX').onclick=()=>{$('kw').value='';draw();$('kw').focus()};
 $('fc').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.i)return FC[b.dataset.i][1]();resetConds()};
 const ARI='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" aria-hidden="true"><path d="M5 20v-7M12 20V5M19 20v-10"/></svg>';// 상권분석 열의 막대그래프 그림
 let MARK=()=>{},POPX=()=>{},PG=0;
+// 새 사장 이름 확인 진행 막대. 확인하는 동안만 보이고 끝나면 사라짐. 몇 곳 했는지는 표 자료로 세고, 끝날 때는 자료를 만들 때 셈해 둔 값(DATA.names)
+let NMNEW=new Set(),NMT=0;// 방금 새 자료에서 이름이 채워진 가게: 8초 동안 줄을 밝게
+const hm=t=>new Date(t*1000).toLocaleTimeString('en-GB',{timeZone:'Asia/Seoul',hour:'2-digit',minute:'2-digit'});
+const nmWait=r=>!r.owner_now&&!r.check_tries;
+function nmEta(){const n=DATA.names,t=Date.now()/1000;return !n||!n.end?'':n.end>t+60?hm(Math.ceil(n.end/600)*600)+'쯤 끝':t-n.at<3600?'곧 끝':''}
+function nmDraw(){
+  const n=DATA.names,el=$('nmb'),t=Date.now()/1000,go=!!n&&!!n.left&&t-n.at<3*3600;
+  $('nmDot').hidden=!go||!!n.stop;el.hidden=CL||!go;if(el.hidden)return;
+  const rs=DATA.rows.filter(r=>nmWait(r)||(r.detected_at||'')>=n.from),k=n.from.slice(0,16),at='<span>'+upDay(k)+' '+UPS[upSlot(k)]+' '+k.slice(11)+'에 들어온 가게</span>';
+  el.className='nmb'+(n.stop?' off':'');
+  const w=rs.filter(nmWait),d=rs.length-w.length,t0=today().replace(/-/g,''),g={};
+  rs.forEach(r=>{const x=g[r.region]=g[r.region]||{a:0,w:0,f:0};x.a++;if(nmWait(r)){x.w++;if((r.chng_dt||'')<=t0)x.f++}});
+  const names=n.order.concat(Object.keys(g).filter(x=>!n.order.includes(x))).filter(x=>g[x]),now=names.find(x=>g[x].f)||names.find(x=>g[x].w);// 예정일이 남은 가게는 맨 뒤에 물어봄
+  const eta=nmEta();
+  el.innerHTML='<div class="nmh">'+(n.stop?'<b>새 사장 이름 확인을 잠시 쉬는 중</b><span>식품안전나라가 조회를 막아 '+esc(+n.stop.slice(5,7)+'/'+(+n.stop.slice(8,10))+' '+n.stop.slice(11))+' 뒤에 이어서 해요</span>':'<i class="sp"></i><b>새 사장 이름 확인 중</b>'+at)+'<em><strong>'+d.toLocaleString()+'</strong> / '+rs.length.toLocaleString()+'곳'+(eta?' · <strong>'+eta+'</strong>':'')+' ('+hm(n.at)+' 기준)</em></div><div class="nmp"><i style="width:'+(d/Math.max(1,rs.length)*100)+'%"></i></div><div class="nmr">'+
+    names.map(x=>'<span class="'+(!g[x].w?'ok':x===now?'on':'')+'">'+(!g[x].w?'✓ ':'')+esc(x)+' '+(x===now&&g[x].w<g[x].a?(g[x].a-g[x].w)+'/':'')+g[x].a+(x===now&&!n.stop?' 확인 중':'')+'</span>').join('')+'</div>'}
+setInterval(()=>{if(PW&&DATA&&DATA.names)nmDraw()},60000);// 새 자료가 없어도 끝날 때(예상)를 지금 시각에 맞춤
+// 갱신 시각을 골라 둔 동안의 안내. 그 상태에서 왼쪽 조건을 바꾸면 가운데 창으로 어떻게 볼지 물어봄
+// 변경일은 아예 적용되지 않아 바꿀 때마다, 다른 조건은 그 갱신 안에서 적용되니 한 갱신에 한 번만 물어봄
+let UPS0=null,UPD='',UPN='',UQ=null;// UPS0: 앞서 그릴 때의 조건, UPD: 방금 달력에서 고름(같은 날도 물어봄)·검색어를 다 침, UPN: 이미 물어본 갱신, UQ: 떠 있는 창
+function updNote(){
+  const up=$('upd').value,nb=$('updNote'),c={'지역은':[...on].sort().join(),'검색어는':$('kw').value.trim(),'업종은':$('ind').value,'변경일은':$('since').value,'예정 건은':$('fut').checked,'대표자 조건은':$('onlyPrev').checked};
+  const o=UPS0&&UPS0.up===up?UPS0.c:null,f=UPD;UPD='';UPS0={up,c};nb.hidden=!up;if(!up){UPN='';return}
+  nb.innerHTML='지금은 <b>'+esc(up)+'</b> 갱신에 새로 들어온 가게만 보여요(변경일 조건은 적용 안 됨).<button type="button">전체 보기</button>';
+  if(!o||!KEEP||UQ)return;
+  const K='검색어는';if(c[K]&&c[K]!==o[K]&&f!==K)c[K]=o[K];// 검색어는 치는 중엔 묻지 않고 다 친 뒤(엔터나 다른 곳 누름)에
+  const w=f==='변경일은'?f:Object.keys(c).find(k=>c[k]!==o[k]&&c[k]!=='');if(!w||(w!=='변경일은'&&UPN===up))return;
+  uqAsk(w,up,o['변경일은'])}
+$('updNote').onclick=e=>{if(e.target.closest('button')){$('upd').value='';draw()}};
+$('kw').addEventListener('change',()=>{UPD='검색어는'});
+function uqAsk(w,up,was){
+  const d=w==='변경일은',k=$('kw').value.trim();
+  UQ={d,was,el:document.activeElement};if(!d)UPN=up;
+  $('uqL').innerHTML=[['갱신',upDay(up)+' '+UPS[upSlot(up)]+' '+up.slice(11)+'에 새로 들어온 가게만'],['지역',on.size?[...on].join(', '):'전국'],$('ind').value&&['업종',$('ind').value],k&&['검색',k],$('fut').checked&&['예정 건','함께 보기'],$('onlyPrev').checked&&['대표자','기존 대표자 확인된 가게만']].filter(Boolean).map(x=>'<dt>'+x[0]+'</dt><dd>'+esc(x[1])+'</dd>').join('');
+  $('uqT').textContent=d?'고른 변경일로 볼까요?':'전체에서 찾을까요?';
+  $('uqM').innerHTML=d?'<b>'+esc($('dpBtn').textContent)+'</b> 변경분을 보려면 갱신 조건을 풀어야 해요. 나머지 조건은 그대로 둬요.':'바꾼 '+w.slice(0,-1)+'도 이 갱신에 들어온 가게 안에서만 적용돼요.';
+  $('uqY').textContent=d?'고른 변경일로 보기':'전체에서 찾기';$('uqN').textContent=d?'그대로 보기':'이 갱신에서만 보기';
+  $('uqS').textContent=d?'':'이 갱신을 보는 동안에는 다시 묻지 않아요.';
+  $('uqP').hidden=false;$('app').inert=true;histPop(true);$('uqC').focus()}
+// yes: 갱신 보기를 풀고 고른 조건으로 봄. 아니면 갱신 보기를 그대로 두고, 적용 안 된 변경일은 앞의 날짜로 되돌림
+function uqEnd(yes){
+  if(!UQ)return;const q=UQ;$('uqP').hidden=true;$('app').inert=false;histPop(false);
+  if(yes)$('upd').value='';UQ=null;
+  if(!yes&&q.d){UPS0.c['변경일은']=q.was;setSince(q.was)}else if(yes)draw();
+  const t=q.d?$('dpBtn'):q.el;if(t&&t.isConnected)t.focus({preventScroll:true})}
+$('uqY').onclick=()=>uqEnd(true);$('uqN').onclick=()=>uqEnd(false);
+{let dn=false;$('uqP').onpointerdown=e=>{dn=e.target===$('uqP')};$('uqP').onclick=e=>{if(dn&&e.target===$('uqP'))uqEnd(false)}}
+document.addEventListener('keydown',e=>{if(e.key==='Escape')uqEnd(false)});
 function draw(keep){
   if(keep!==true)PG=0;
-  fillInd();const rows=filtered();
-  {const up=$('upd').value,nb=$('updNote');nb.hidden=!up;
-   if(up){nb.innerHTML='지금은 <b>'+esc(up)+'</b> 갱신에 새로 들어온 가게만 보여요(변경일 조건은 적용 안 됨).<button type="button" id="updAll">전체 보기</button>';
-    $('updAll').onclick=()=>{$('upd').value='';draw()}}}
+  updList();fillInd();const rows=byName(filtered());
+  updNote();nmDraw();
   $('tot').textContent=rows.length.toLocaleString();
   {const t=today().replace(/-/g,''),n=CL?0:filtered(false,true).filter(r=>(r.chng_dt||'')>t).length;$('futN').hidden=!n;$('futN').textContent='예정 '+n.toLocaleString()+'건 '+($('fut').checked?'포함':'제외')}
   chips();
@@ -766,19 +859,19 @@ function draw(keep){
   const size=+$('pgSize').value,pages=size?Math.max(1,Math.ceil(n/size)):1;if(PG>=pages)PG=pages-1;const off=size?PG*size:0;
   $('tb').innerHTML=(size?rows.slice(off,off+size):rows).map((e,j)=>{const i=off+j;
     const fut=(e.chng_dt||'')>today().replace(/-/g,'');
-    const cur=CL?esc(oshow(e.owner_now))||'<span class="muted">-</span>':(e.owner_now?esc(oshow(e.owner_now)):'<span class="muted">'+(e.check_tries>=5?'사이트에 없음':'확인 중')+'</span>')+(fut?'<div><button type="button" class="rck yt" aria-expanded="false" data-d="'+fmt(e.chng_dt)+'">'+md(e.chng_dt)+' 새 사장 예정</button></div>':'')+(e.gone?'<div class="muted">정부 목록에서 빠짐(취소 의심)</div>':'')+(e.rck?'<div><button type="button" class="rck" aria-expanded="false">'+rckT(e)+'</button></div>':'');
+    const cur=CL?esc(oshow(e.owner_now))||'<span class="muted">-</span>':(e.owner_now?esc(oshow(e.owner_now)):e.check_tries>=5?'<span class="muted">사이트에 없음</span>':'<span class="wq"><span class="muted">확인 중</span><button type="button" class="q" aria-label="확인 중 설명" aria-expanded="false" data-w="'+(e.check_tries?2:1)+'">?</button></span>')+(fut?'<div><button type="button" class="rck yt" aria-expanded="false" data-d="'+fmt(e.chng_dt)+'">'+md(e.chng_dt)+' 새 사장 예정</button></div>':'')+(e.gone?'<div class="muted">정부 목록에서 빠짐(취소 의심)</div>':'')+(e.rck?'<div><button type="button" class="rck" aria-expanded="false">'+rckT(e)+'</button></div>':'');
     const old=e.owner_prev&&okey(e.owner_prev)!==okey(e.owner_now)?esc(oshow(e.owner_prev)):e.same?esc(oshow(e.owner_prev))+'<div class="muted">변경 대표자와 가린 이름이 같아요</div>':'<span class="muted">-</span>';
     const nm=esc(e.bssh_nm)+(e.name_before?'<div class="muted">(종전 상호 '+esc(e.name_before)+')</div>':'');
-    return `<tr><td>${n-i}</td><td>${esc(e.lcns_no)}</td><td class="arc">${CL?'':'<button type="button" class="arb" data-l="'+esc(e.lcns_no)+'" data-n="'+esc(e.bssh_nm)+'" aria-label="'+esc(e.bssh_nm)+' 상권분석 보기" title="상권분석 보기">'+ARI+'</button>'}</td><td class="nm">${nm}</td><td>${esc(e.induty)}</td>
+    return `<tr${NMNEW.has(rid(e))&&Date.now()-NMT<8000?' class="nw1"':''}><td>${n-i}</td><td>${esc(e.lcns_no)}</td><td class="arc">${CL?'':'<button type="button" class="arb" data-l="'+esc(e.lcns_no)+'" data-n="'+esc(e.bssh_nm)+'" aria-label="'+esc(e.bssh_nm)+' 상권분석 보기" title="상권분석 보기">'+ARI+'</button>'}</td><td class="nm">${nm}</td><td class="idy">${esc(e.induty)}</td>
     <td class="pv old">${old}</td><td class="cur">${cur}</td><td class="addr">${esc(e.addr)}</td><td>${esc(e.instt)||'-'}</td><td class="cl nw">${fmt(e.prms)||'-'}</td>
-    <td class="stc">${CL?'<b class="clsd nw">'+esc(e.kind||'폐업')+'</b>':''}</td><td class="nw">${fmt(e.chng_dt)}${CL&&fut?'<span class="yet">예정</span>':''}${(h=>h?'<div><button type="button" class="rck hst" aria-expanded="false" data-l="'+esc(e.lcns_no)+'">변경 '+h.length+'회</button></div>':'')(hist(e))}</td></tr>`}).join('')||
+    <td class="stc">${CL?'<b class="clsd nw">'+esc(e.kind||'폐업')+'</b>':''}</td><td class="nw">${fmt(e.chng_dt)}${CL&&fut?'<span class="yet">예정</span>':''}${(h=>h?'<div><button type="button" class="rck hst" aria-expanded="false" data-l="'+esc(e.lcns_no)+'">변경 '+h.length+'회</button></div>':'')(hist(e))}</td><td class="nw rgt" title="${esc(regAt(e))}">${esc(regAt(e).slice(5))||'-'}</td></tr>`}).join('')||
     '<tr><td colspan="10" class="muted nod"><span>'+(CL?'조건에 맞는 폐업한 가게가 없습니다.':!$('upd').value&&$('since').value===today()&&!DATA.rows.some(r=>r.chng_dt===today().replace(/-/g,''))?'오늘 변경된 자료는 아직 정부에서 들어오지 않았어요. 들어오면 다음 갱신 때 나와요.':'조건에 맞는 대표자 변경이 없습니다.')+'</span></td></tr>';
   {let h='';if(pages>1){const btn=(p,t,dis,on)=>'<button type="button" data-p="'+p+'"'+(dis?' disabled':'')+(on?' class="on"':'')+'>'+t+'</button>';
     h+=btn(PG-1,'‹ 이전',PG===0);let a=Math.max(0,PG-4),z=Math.min(pages,a+9);a=Math.max(0,z-9);
     if(a>0)h+=btn(0,'1')+(a>1?'<span class="muted">…</span>':'');for(let p=a;p<z;p++)h+=btn(p,p+1,false,p===PG);
     if(z<pages)h+=(z<pages-1?'<span class="muted">…</span>':'')+btn(pages-1,pages);h+=btn(PG+1,'다음 ›',PG>=pages-1)}
    $('pager').innerHTML=h}
-  try{localStorage.setItem('ow_f',JSON.stringify({v:3,r:[...on],kw:$('kw').value,ind:$('ind').value,fut:$('fut').checked,sp:$('showPrev').checked,opv:$('onlyPrev').checked,m:$('multi').checked,n:$('pgSize').value}))}catch(e){}
+  try{localStorage.setItem('ow_f',JSON.stringify({v:4,r:[...on],kw:$('kw').value,ind:$('ind').value,fut:$('fut').checked,sp:$('showPrev').checked,opv:$('onlyPrev').checked,m:$('multi').checked,n:$('pgSize').value}))}catch(e){}
 }
 
 let CM=null;
@@ -796,21 +889,21 @@ function initCal(){
   $('dpBtn').onclick=e=>{e.stopPropagation();render();$('cal').classList.toggle('open')};
   $('cal').onclick=e=>{e.stopPropagation();const b=e.target.closest('button');if(!b)return;
     if(b.dataset.n){CM[1]+=+b.dataset.n;if(CM[1]<0){CM[1]=11;CM[0]--}if(CM[1]>11){CM[1]=0;CM[0]++}render()}
-    else if(b.dataset.d){const d=b.dataset.d;setSince(d.slice(0,4)+'-'+d.slice(4,6)+'-'+d.slice(6))}
-    else if(b.dataset.all)setSince('');else $('cal').classList.remove('open')};
+    else if(b.dataset.d){UPD='변경일은';const d=b.dataset.d;setSince(d.slice(0,4)+'-'+d.slice(4,6)+'-'+d.slice(6))}
+    else if(b.dataset.all){UPD='변경일은';setSince('')}else $('cal').classList.remove('open')};
   document.addEventListener('click',()=>$('cal').classList.remove('open'));
 }
 function start(){
   $('login').style.display='none';$('app').style.display='block';
   let f={};try{f=JSON.parse(localStorage.getItem('ow_f')||'{}')}catch(e){}
-  if(!f.v)delete f.r;if(f.v!==3)delete f.fut;// 기본값이 바뀌면(v2 전국, v3 예정 건 빼기) 예전에 저장된 값은 한 번만 버림
+  if(!f.v)delete f.r;if(!(f.v>=3))delete f.fut;if(!(f.v>=4))delete f.n;// 기본값이 바뀌면(v2 전국, v3 예정 건 빼기, v4 10개씩 보기) 예전에 저장된 값은 한 번만 버림
   on=new Set(f.r||[]);
   fillMenus();$('upd').addEventListener('change',draw);
   $('kw').value=f.kw||'';$('ind').value=f.ind||'';if($('ind').selectedIndex<0)$('ind').value='';{const t=today().replace(/-/g,'');const ds=DATA.rows.map(r=>r.chng_dt).filter(d=>d&&d<=t).sort();$('since').value=ds.length?fmt(ds[ds.length-1]):today()}
   initCal();
   if(f.fut!==undefined)$('fut').checked=f.fut;
   $('multi').checked=f.m!==undefined?f.m:on.size>1;$('multi').onchange=()=>draw(true);// 전부터 여러 지역을 골라 둔 기기는 켜진 채로
-  if(f.n!==undefined)$('pgSize').value=f.n;if($('pgSize').selectedIndex<0)$('pgSize').value='50';
+  if(f.n!==undefined)$('pgSize').value=f.n;if($('pgSize').selectedIndex<0)$('pgSize').value='10';
   $('regions').innerHTML='';
   const all=document.createElement('span');all.className='chip';all.textContent='전국';$('regions').appendChild(all);
   const chips=DATA.region_list.map(n=>{const c=document.createElement('span');c.className='chip';c.textContent=n;$('regions').appendChild(c);
@@ -862,8 +955,8 @@ $('brand').onclick=async e=>{e.preventDefault();LOG('refresh','제목 눌러 처
  const isIn=()=>pop.classList.contains('in');
  document.addEventListener('click',e=>{const b=e.target.closest('.rck,.q');if(!b){if(e.target.closest('.px')){const c=cur;close();if(c)c.focus()}else if(!isIn())close();return}
   const again=b===cur&&!pop.hidden;close();if(again)return;cur=b;b.setAttribute('aria-expanded','true');
-  const qh=b.dataset.h,hs=b.dataset.l&&hist({lcns_no:b.dataset.l});const yd=b.dataset.d;pop.classList.toggle('h',!!hs||!!qh);pop.classList.toggle('y',!!yd);
-  pop.innerHTML=qh?esc(qh):hs?'<b>대표자 변경 이력</b>'+hs.map(r=>'<div class="hl"><span>'+fmt(r.chng_dt)+((r.chng_dt||'')>today().replace(/-/g,'')?' 예정':'')+'</span><span>'+esc(hname(r))+'</span></div>').join('')+'<small>이름은 변경을 확인했을 때 본 이름이에요. 짧은 사이에 두 번 바뀌면 둘 다 최근 이름으로 나올 수 있어요.</small>':yd?'<b>'+(+yd.slice(5,7))+'월 '+(+yd.slice(8))+'일부터 대표자가 바뀔 예정이에요.</b>그날 전엔 이름이 아직 옛 사장님일 수 있어요. 그날이 지나면 다시 확인해요.':RCK;
+  const qh=b.dataset.h,hs=b.dataset.l&&hist({lcns_no:b.dataset.l});const yd=b.dataset.d,wt=b.dataset.w;pop.classList.toggle('h',!!hs||!!qh||!!wt);pop.classList.toggle('y',!!yd);
+  pop.innerHTML=qh?esc(qh):wt?waitT(wt):hs?'<b>대표자 변경 이력</b>'+hs.map(r=>'<div class="hl"><span>'+fmt(r.chng_dt)+((r.chng_dt||'')>today().replace(/-/g,'')?' 예정':'')+'</span><span>'+esc(hname(r))+'</span></div>').join('')+'<small>이름은 변경을 확인했을 때 본 이름이에요. 짧은 사이에 두 번 바뀌면 둘 다 최근 이름으로 나올 수 있어요.</small>':yd?'<b>'+(+yd.slice(5,7))+'월 '+(+yd.slice(8))+'일부터 대표자가 바뀔 예정이에요.</b>그날 전엔 이름이 아직 옛 사장님일 수 있어요. 그날이 지나면 다시 확인해요.':RCK;
   pop.insertAdjacentHTML('beforeend','<button type="button" class="px" title="닫기" aria-label="닫기">×</button>');pop.hidden=false;pop.classList.toggle('in',!!qh);
   if(qh){pop.style.left=pop.style.top='';b.closest('.qh').after(pop);return}document.body.append(pop);
   const q=b.getBoundingClientRect(),w=document.documentElement.clientWidth,h=pop.offsetHeight,ct=(b.closest('td')||b).getBoundingClientRect().top+4,up=q.bottom+6+h>innerHeight&&ct-h>0; // 위로 뜰 때는 이름을 가리지 않게 칸 위에
@@ -895,13 +988,13 @@ $('btnOut').onclick=()=>{LOG('logout','나가기');LOG.flush&&LOG.flush();KEEP=f
 $('btnCsv').onclick=()=>{
   // 화면 표와 똑같은 칸·글자로 내보냄. 두 번 이상 바뀐 가게의 이력만 맨 끝 칸에 따로(변경일로 정렬되게)
   const pv=!CL&&MODE!=='simple'&&$('showPrev').checked,t0=today().replace(/-/g,'');
-  const head=['번호','인허가번호','업체명','업종'].concat(pv?['기존 대표자']:[],[CL?'대표자':'변경 대표자','소재지','인허가기관'],CL?['허가일자']:[],CL?['영업상태','폐업일']:['변경일'],CL?[]:['변경 이력']);
-  const rows=filtered(),n=rows.length;LOG('excel',n.toLocaleString()+'건 받음 · '+condText());
+  const head=['번호','인허가번호','업체명','업종'].concat(pv?['기존 대표자']:[],[CL?'대표자':'변경 대표자','소재지','인허가기관'],CL?['허가일자']:[],CL?['영업상태','폐업일']:['변경일','등록일시'],CL?[]:['변경 이력']);
+  const rows=byName(filtered()),n=rows.length;LOG('excel',n.toLocaleString()+'건 받음 · '+condText());
   const body=rows.map((e,i)=>{const fut=(e.chng_dt||'')>t0;
     const cur=CL?oshow(e.owner_now)||'-':(e.owner_now?oshow(e.owner_now)+(fut?' (예정일 지나면 다시 확인)':''):(e.check_tries>=5?'사이트에 없음':'확인 중'))+(e.gone?' (정부 목록에서 빠짐, 취소 의심)':'')+(e.rck?' ('+rckT(e)+')':'');
     const old=e.owner_prev&&okey(e.owner_prev)!==okey(e.owner_now)?oshow(e.owner_prev):e.same?oshow(e.owner_prev)+' (변경 대표자와 가린 이름이 같아요)':'-';
     const nm=(e.bssh_nm||'')+(e.name_before?' (종전 상호 '+e.name_before+')':'');
-    return [n-i,e.lcns_no?'="'+e.lcns_no+'"':'',nm,e.induty].concat(pv?[old]:[],[cur,e.addr,e.instt||'-'].concat(CL?[fmt(e.prms)||'-']:[],(CL?[e.kind||'폐업']:[]).concat(fmt(e.chng_dt)+(fut?' 예정':'')),CL?[]:[(h=>h?'변경 '+h.length+'회: '+h.map(r=>fmt(r.chng_dt)+' '+hname(r)).join(', '):'')(hist(e))]))});
+    return [n-i,e.lcns_no?'="'+e.lcns_no+'"':'',nm,e.induty].concat(pv?[old]:[],[cur,e.addr,e.instt||'-'].concat(CL?[fmt(e.prms)||'-']:[],(CL?[e.kind||'폐업']:[]).concat(fmt(e.chng_dt)+(fut?' 예정':'')),CL?[]:[regAt(e)||'-',(h=>h?'변경 '+h.length+'회: '+h.map(r=>fmt(r.chng_dt)+' '+hname(r)).join(', '):'')(hist(e))]))});
   const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
   const csv='\ufeff'+[head].concat(body).map(r=>r.map(q).join(',')).join('\r\n');
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='대표자변경_'+today().replace(/-/g,'')+'.csv';a.click();
@@ -1131,7 +1224,7 @@ function condText(){const r=on.size?[...on].join(','):'전국';const k=$('kw').v
 {const txt=el=>(el.textContent||'').replace(/\s+/g,' ').trim().slice(0,60);
  document.addEventListener('click',e=>{const el=e.target.closest('button,.chip,summary,#shP a');if(!el||el.disabled)return;
   if(el.closest('#shP'))return LOG('click','상권분석 창('+$('shT').firstChild.textContent.trim()+'): '+('etc' in el.dataset?'그 밖 '+(ETC?'접기':'펼치기'):el.ariaLabel||txt(el)));
-  if(['lbtn','btnCsv','btnOut'].includes(el.id))return;
+  if(['lbtn','btnCsv','btnOut'].includes(el.id)||el.closest('#updP'))return;// 갱신 시각 창은 아래 change에서 적음
   if(el.closest('#cal')){if(el.dataset.d)LOG('click','달력: '+el.dataset.d.replace(/(\d{4})(\d\d)(\d\d)/,'$1-$2-$3')+' 이후 고름');else if(el.dataset.all)LOG('click','달력: 전체 기간');return}
   if(el.closest('.arb'))return LOG('click','상권분석 보기: '+el.dataset.n);
   if(el.closest('#pager'))return LOG('click','쪽 넘김: '+txt(el));
