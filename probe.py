@@ -1,18 +1,13 @@
-import json, os, re, urllib.parse, urllib.request
-key = (os.environ.get("DATA_GO_KR_KEY") or "").strip()
-print({"DATA": bool(key)})
-def get(u, n):
-    try:
-        with urllib.request.urlopen(urllib.request.Request(u, headers={"User-Agent": "Mozilla/5.0"}), timeout=20) as r:
-            t = r.read().decode("utf-8", "replace"); print(len(t), t[:n]); return t
-    except Exception as ex:
-        print(type(ex).__name__, getattr(ex, "code", ""), ex.read().decode("utf-8", "replace")[:300] if hasattr(ex, "read") else getattr(ex, "reason", "")); return ""
-t = get("https://infuser.odcloud.kr/oas/docs?namespace=15004246/v1", 200)
-P = {}
-try:
-    d = json.loads(t); P = d["paths"]
-    for p, v in P.items(): print(p, v["get"].get("summary"))
-except Exception as ex: print(type(ex).__name__)
-k = key if "%" in key else urllib.parse.quote(key, safe="")
-p = sorted(P, key=lambda p: str(P[p]["get"].get("summary")))[-1] if P else "/15004246/v1/uddi:x"
-get("https://api.odcloud.kr/api%s?page=1&perPage=3&serviceKey=%s" % (p, k), 2500)
+import os, tempfile, sys, statistics
+os.environ["DATA_DIR"] = tempfile.mkdtemp()
+import owner_watch as ow; ow.DATA_DIR = os.environ["DATA_DIR"]
+import deals, rent, land, near, datetime as dt
+con = near.db()
+for i, c in enumerate(("27290", "27200")): con.execute("INSERT INTO shop(g,id,gen,pnu) VALUES(1,?,1,?)", (i, int(c + "10200" + "1" * 9)))
+con.commit(); con.close()
+print(rent.fetch(), deals.fetch(60)); print(land.fetch(40))
+R = [("대구광역시 달서구 상인로 7 (%s)" % d) for d in "상인동 월성동 진천동 두류동 이곡동 죽전동 본리동 송현동 감삼동 도원동".split()] + ["대구광역시 남구 대명로 1 (대명동)"]
+B = [{str(i): {"sg": 27290 if i < 10 else 27200} for i in range(len(R))}]; rows = [dict(lcns_no=str(i), region="대구", addr=a) for i, a in enumerate(R)]
+print(deals.attach(B, rows), rent.attach(B, rows))
+for i, a in enumerate(R): print(a[-8:], B[0][str(i)])
+con = near.db(); print(con.execute("SELECT * FROM land LIMIT 3").fetchall(), con.execute("SELECT COUNT(*) FROM rent").fetchone())

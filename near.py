@@ -16,6 +16,7 @@ import math
 import os
 import re
 import sqlite3
+import statistics
 import time
 import urllib.parse
 import urllib.request
@@ -32,6 +33,8 @@ WORKERS = 3
 CHECK_DAYS = 7     # 새 분기 자료가 나왔는지 보는 간격
 RADII = (300, 500, 1000)
 NEAREST = 6
+ZONES = (30, 10)   # 1km 안 그 길의 음식점 수: 30곳부터 메인, 10곳부터 이면, 나머지 배후(index.html zone과 같게)
+LAND_MIN = 3       # 땅값을 보여 주는 표준지 최소 수
 ROAD_TOP = 7       # '길별'에 이름을 적는 길 수
 NO_ROAD = 255      # 길 이름을 모르는 가게(한 바이트에 담는 길 번호는 0~254)
 CATS = ["한식", "고기구이", "족발·보쌈", "횟집·해산물", "국수·냉면", "중식", "일식", "양식", "아시아 음식", "분식",
@@ -110,6 +113,8 @@ def db():
         g INTEGER, rd TEXT);
       CREATE INDEX IF NOT EXISTS fresh_g ON fresh(g);
       CREATE INDEX IF NOT EXISTS fresh_rk ON fresh(rk);
+      CREATE TABLE IF NOT EXISTS land_at(g INTEGER, won INTEGER, rd TEXT, lat REAL, lon REAL);
+      CREATE INDEX IF NOT EXISTS land_at_g ON land_at(g);
       CREATE TABLE IF NOT EXISTS near(lcns TEXT PRIMARY KEY, sig TEXT, v TEXT) WITHOUT ROWID;
       CREATE TABLE IF NOT EXISTS off(lcns TEXT, ver TEXT, id INTEGER, PRIMARY KEY(lcns, ver)) WITHOUT ROWID;
       CREATE TABLE IF NOT EXISTS meta(k TEXT PRIMARY KEY, v TEXT);
@@ -401,6 +406,14 @@ def _one(con, r, off, roads=False):
         no, w = _roads([(x[5], x[0]) for x in around], home)
         idx = lambda xs: base64.b64encode(bytes(no.get(x[5], NO_ROAD) for x in xs)).decode()
         out["w"] = dict(w, a=idx(same), b=idx(x for x in around if x[4] != cat))  # a·b: 위 점들과 같은 차례의 길 번호
+        won = ([], [], [])
+        for y in (gy - 1, gy, gy + 1):
+            for p, rd, la, lo in con.execute("SELECT won, rd, lat, lon FROM land_at WHERE g BETWEEN ? AND ?", (y * 100000 + gx - 1, y * 100000 + gx + 1)):
+                if rd in no and math.hypot((lo - lon) * kx, (la - lat) * ky) <= RADII[-1]:
+                    c = w["k"][no[rd]]
+                    won[0 if c >= ZONES[0] else 1 if c >= ZONES[1] else 2].append(p)
+        if any(len(x) >= LAND_MIN for x in won):  # 상권마다 [평당 만원, 표준지 수]
+            out["w"]["l"] = [[round(statistics.median(x) * 3.305785 / 10000), len(x)] if len(x) >= LAND_MIN else None for x in won]
     return out
 
 
@@ -421,7 +434,7 @@ def build(rows, bucket_n=64):
             if r.get("lcns_no") and (not o or (r.get("chng_dt") or "") > (o.get("chng_dt") or "")):
                 shops[r["lcns_no"]] = r
         # 받은 시·도가 늘거나 새 자료로 바뀌면 다시 셈(시·도 경계 근처까지 맞게)
-        ver = hashlib.sha256(json.dumps([st["ready"], st.get("road", [])], sort_keys=True).encode()).hexdigest()[:8]
+        ver = hashlib.sha256(json.dumps([st["ready"], st.get("road", []), con.execute("SELECT v FROM meta WHERE k='land_at'").fetchone()], sort_keys=True).encode()).hexdigest()[:8]
         off_at = (con.execute("SELECT v FROM meta WHERE k='off_at'").fetchone() or [""])[0]
         today, off = dt.date.today().strftime("%Y%m%d"), None
         if off_at != today or con.execute("SELECT 1 FROM off WHERE ver=? LIMIT 1", (ver,)).fetchone() is None:

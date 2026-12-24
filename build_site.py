@@ -16,7 +16,9 @@ os.environ.setdefault("DATA_DIR", os.path.join(os.path.dirname(os.path.abspath(_
 import area  # noqa: E402
 import collect_log  # noqa: E402
 import deals  # noqa: E402
+import land  # noqa: E402
 import near  # noqa: E402
+import rent  # noqa: E402
 import opened  # noqa: E402
 import owner_watch as ow  # noqa: E402
 import past  # noqa: E402
@@ -320,6 +322,8 @@ def main():
             print("::warning::" + m)  # 다음 회차에 이어 받으므로 텔레그램 알림은 안 보냄
         opened.fetch()
         deals.fetch()
+        rent.fetch()
+        land.fetch()
         if not no_gov:
             past.fetch(ow.load_config())
     # 간편판: 기존 대표자 이름 확보용 전국 명부를 뒤에서 조금씩 채움(화면 목록엔 안 나옴)
@@ -398,11 +402,16 @@ def main():
         ar = {}
     try:
         t0 = time.time()
-        buckets, ym, wait = near.build(out_rows, NEAR_N)
         try:
-            print("상가 매매가: %d곳에 붙임" % deals.attach(buckets, out_rows))
-        except Exception as ex:  # 매매가를 못 붙여도 주변 가게는 그대로
-            print("::warning::상가 매매가를 붙이지 못함: %s %s" % (type(ex).__name__, ex))
+            land.place()
+        except Exception as ex:  # 땅값을 못 정해도 주변 가게는 그대로
+            print("::warning::땅값의 길을 정하지 못함: %s %s" % (type(ex).__name__, ex))
+        buckets, ym, wait = near.build(out_rows, NEAR_N)
+        for what, m in (("상가 매매가", deals), ("상가 임대료", rent)):
+            try:
+                print("%s: %d곳에 붙임" % (what, m.attach(buckets, out_rows)))
+            except Exception as ex:  # 못 붙여도 주변 가게는 그대로
+                print("::warning::%s를 붙이지 못함: %s %s" % (what, type(ex).__name__, ex))
         for i, b in enumerate(buckets):
             with open(os.path.join(os.path.dirname(OUT), "near-%02d.enc.json" % i), "w", encoding="utf-8") as f:
                 json.dump(encrypt(b, password, gz=True), f)
