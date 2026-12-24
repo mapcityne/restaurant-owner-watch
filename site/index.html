@@ -61,7 +61,7 @@ label.ck:has(input:checked){border-color:var(--acc);background:var(--soft);color
 .rpop b{display:block;margin-bottom:3px;color:#92400e}
 .nmb{margin:0 0 10px;padding:11px 16px 10px;border:1px solid #93c5fd;border-radius:10px;background:#eff6ff;font-size:13.5px}.nmb[hidden]{display:none}.nmh{display:flex;flex-wrap:wrap;align-items:center;gap:2px 10px}.nmh b{font-size:15.5px;font-weight:800;letter-spacing:-.3px;color:#1e40af}.nmh em{margin-left:auto;font-style:normal;color:#44403c}.nmh em strong{font-size:15.5px;color:#1d4ed8}
 .nmh .sp{flex:none;width:15px;height:15px;border:2.5px solid #bfdbfe;border-top-color:#1d4ed8;border-radius:50%;animation:nms 1s linear infinite}@keyframes nms{to{transform:rotate(1turn)}}.nmp{height:8px;margin:8px 0 7px;border-radius:4px;background:#dbeafe;overflow:hidden}.nmp i{display:block;height:100%;border-radius:4px;background:#2563eb}
-.nmr{display:flex;flex-wrap:wrap;gap:2px 12px;font-size:12.5px;color:#57534e}.nmr span{white-space:nowrap}.nmr .ok{color:var(--acc2)}.nmr .on{font-weight:800;color:#1d4ed8}.nmb.fin{border-color:#86efac;background:var(--soft)}.nmb.fin b{color:var(--acc2)}.nmb.off{border-color:#f59e0b;background:#fffbeb}.nmb.off b{color:#92400e}
+.nmr{display:flex;flex-wrap:wrap;gap:2px 12px;font-size:12.5px;color:#57534e}.nmr span{white-space:nowrap}.nmr .ok{color:var(--acc2)}.nmr .on{font-weight:800;color:#1d4ed8}.nmb.off{border-color:#f59e0b;background:#fffbeb}.nmb.off b{color:#92400e}
 .dot{display:inline-block;width:9px;height:9px;margin-right:6px;border-radius:50%;background:#2563eb;animation:nmd 1.4s ease-in-out infinite}.dot[hidden]{display:none}@keyframes nmd{50%{opacity:.25}}tr.nw1>td{animation:nmw 8s ease-out}@keyframes nmw{0%,50%{background:#dbeafe}}@media(prefers-reduced-motion:reduce){.nmh .sp,.dot{animation:none}}
 .updnote{margin:8px 0 4px;padding:8px 12px;border:1px solid var(--acc);border-radius:8px;background:var(--soft);font-size:13px;color:var(--ink)}
 .updnote button{margin-left:8px;padding:2px 10px;font-size:12px;border:1px solid var(--acc);border-radius:6px;background:#fff;color:var(--acc);cursor:pointer;font-weight:600}
@@ -785,24 +785,23 @@ $('kwX').onclick=()=>{$('kw').value='';draw();$('kw').focus()};
 $('fc').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.i)return FC[b.dataset.i][1]();resetConds()};
 const ARI='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" aria-hidden="true"><path d="M5 20v-7M12 20V5M19 20v-10"/></svg>';// 상권분석 열의 막대그래프 그림
 let MARK=()=>{},POPX=()=>{},PG=0;
-// 새 사장 이름 확인 진행 막대. 확인하는 동안과 끝난 뒤 30분만 보임. 몇 곳 했는지는 표 자료로 세고, 끝날 때는 자료를 만들 때 셈해 둔 값(DATA.names)
+// 새 사장 이름 확인 진행 막대. 확인하는 동안만 보이고 끝나면 사라짐. 몇 곳 했는지는 표 자료로 세고, 끝날 때는 자료를 만들 때 셈해 둔 값(DATA.names)
 let NMNEW=new Set(),NMT=0;// 방금 새 자료에서 이름이 채워진 가게: 8초 동안 줄을 밝게
 const hm=t=>new Date(t*1000).toLocaleTimeString('en-GB',{timeZone:'Asia/Seoul',hour:'2-digit',minute:'2-digit'});
 const nmWait=r=>!r.owner_now&&!r.check_tries;
 function nmEta(){const n=DATA.names,t=Date.now()/1000;return !n||!n.end?'':n.end>t+60?hm(Math.ceil(n.end/600)*600)+'쯤 끝':t-n.at<3600?'곧 끝':''}
 function nmDraw(){
-  const n=DATA.names,el=$('nmb'),t=Date.now()/1000,go=!!n&&!!n.left&&t-n.at<3*3600,fin=!!n&&!!n.done_at&&t-n.done_at<1800;
-  $('nmDot').hidden=!go||!!n.stop;el.hidden=CL||!(go||fin);if(el.hidden)return;
+  const n=DATA.names,el=$('nmb'),t=Date.now()/1000,go=!!n&&!!n.left&&t-n.at<3*3600;
+  $('nmDot').hidden=!go||!!n.stop;el.hidden=CL||!go;if(el.hidden)return;
   const rs=DATA.rows.filter(r=>nmWait(r)||(r.detected_at||'')>=n.from),k=n.from.slice(0,16),at='<span>'+upDay(k)+' '+UPS[upSlot(k)]+' '+k.slice(11)+'에 들어온 가게</span>';
-  el.className='nmb'+(fin?' fin':n.stop?' off':'');
-  if(fin){const no=rs.filter(r=>!r.owner_now).length;el.innerHTML='<div class="nmh"><b>✓ 새 사장 이름 확인 끝</b>'+at+'<em><strong>'+rs.length.toLocaleString()+'곳</strong> · '+hm(n.done_at)+'에 끝남'+(no?' · '+no.toLocaleString()+'곳은 아직 안 나와 다시 물어봐요':'')+'</em></div>';return}
+  el.className='nmb'+(n.stop?' off':'');
   const w=rs.filter(nmWait),d=rs.length-w.length,t0=today().replace(/-/g,''),g={};
   rs.forEach(r=>{const x=g[r.region]=g[r.region]||{a:0,w:0,f:0};x.a++;if(nmWait(r)){x.w++;if((r.chng_dt||'')<=t0)x.f++}});
   const names=n.order.concat(Object.keys(g).filter(x=>!n.order.includes(x))).filter(x=>g[x]),now=names.find(x=>g[x].f)||names.find(x=>g[x].w);// 예정일이 남은 가게는 맨 뒤에 물어봄
   const eta=nmEta();
   el.innerHTML='<div class="nmh">'+(n.stop?'<b>새 사장 이름 확인을 잠시 쉬는 중</b><span>식품안전나라가 조회를 막아 '+esc(+n.stop.slice(5,7)+'/'+(+n.stop.slice(8,10))+' '+n.stop.slice(11))+' 뒤에 이어서 해요</span>':'<i class="sp"></i><b>새 사장 이름 확인 중</b>'+at)+'<em><strong>'+d.toLocaleString()+'</strong> / '+rs.length.toLocaleString()+'곳'+(eta?' · <strong>'+eta+'</strong>':'')+' ('+hm(n.at)+' 기준)</em></div><div class="nmp"><i style="width:'+(d/Math.max(1,rs.length)*100)+'%"></i></div><div class="nmr">'+
     names.map(x=>'<span class="'+(!g[x].w?'ok':x===now?'on':'')+'">'+(!g[x].w?'✓ ':'')+esc(x)+' '+(x===now&&g[x].w<g[x].a?(g[x].a-g[x].w)+'/':'')+g[x].a+(x===now&&!n.stop?' 확인 중':'')+'</span>').join('')+'</div>'}
-setInterval(()=>{if(PW&&DATA&&DATA.names)nmDraw()},60000);// 새 자료가 없어도 '30분 뒤 사라짐'과 끝날 때를 맞춤
+setInterval(()=>{if(PW&&DATA&&DATA.names)nmDraw()},60000);// 새 자료가 없어도 끝날 때(예상)를 지금 시각에 맞춤
 // 갱신 시각을 골라 둔 동안의 안내. 그 상태에서 왼쪽 조건을 바꾸면 가운데 창으로 어떻게 볼지 물어봄
 // 변경일은 아예 적용되지 않아 바꿀 때마다, 다른 조건은 그 갱신 안에서 적용되니 한 갱신에 한 번만 물어봄
 let UPS0=null,UPD='',UPN='',UQ=null;// UPS0: 앞서 그릴 때의 조건, UPD: 방금 달력에서 고름(같은 날도 물어봄)·검색어를 다 침, UPN: 이미 물어본 갱신, UQ: 떠 있는 창

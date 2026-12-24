@@ -225,7 +225,7 @@ NAME_SEC = 9.0  # 새 가게 한 곳 이름을 확인하는 데 걸리는 시간
 
 
 def names_state():
-    """새 사장 이름 확인이 어디까지 됐는지(표 위 진행 막대). 진행 중이면 남은 수와 끝날 때, 방금 끝났으면 끝난 때. 둘 다 아니면 None.
+    """새 사장 이름 확인이 어디까지 됐는지(표 위 진행 막대). 남은 수와 끝날 때(예상). 확인할 가게가 없으면 None.
     몇 곳 확인했는지는 화면이 표 자료로 직접 셈."""
     try:
         con = ow.db()
@@ -246,8 +246,6 @@ def names_state():
             return {"from": b["from"], "at": int(now.timestamp()), "left": b["left"],
                     "end": None if stop else int(now.timestamp() + b["left"] * sec), "stop": stop and stop[:16],
                     "order": [n for c in ow.COLLECT_ORDER for n, v in ow.SIDO_CODE.items() if v == c]}
-        if past and now - t(past[0]["at"]) < dt.timedelta(hours=1):
-            return {"from": json.loads(past[0]["note"])["from"], "done_at": int(t(past[0]["at"]).timestamp())}
     except Exception as ex:
         print("::warning::이름 확인 진행 상황을 읽지 못함: %s %s" % (type(ex).__name__, ex))
     return None
