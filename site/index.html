@@ -71,6 +71,9 @@ td.old{color:var(--sub);text-decoration:line-through}td.old .muted{text-decorati
 td.nw{white-space:nowrap}
 td.cur{font-weight:800;color:#1d4ed8}
 table.hidepv .pv{display:none}
+/* PC: 띄어쓰기 없는 긴 이름도 줄을 바꿔 표가 오른쪽으로 넘치지 않게. '기존 대표자'를 켜면 칸 사이를 좁힘 */
+@media(min-width:901px){#tbl{min-width:0}td.nm,td.addr,td.idy{overflow-wrap:anywhere}td.nm{min-width:124px}td.addr{min-width:150px}td.idy{min-width:82px}#tbl:not(.hidepv) :is(th,td){padding-left:5px;padding-right:5px}}
+@media(min-width:901px) and (max-width:1360px){#tbl :is(th,td){padding-left:4px;padding-right:4px;font-size:13px}#tbl th{font-size:12.5px}td.nm{min-width:104px}td.addr{min-width:120px}td.idy{min-width:75px}#tbl .rck{white-space:normal}}
 .badge{background:var(--new);color:#fff;border-radius:3px;padding:1px 5px;font-size:11px;margin-left:5px;font-weight:600}
 .muted{color:var(--sub);font-size:12px;font-weight:400}.err{color:#b42318;margin-top:6px}
 #login{min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:34px 20px;gap:16px;background:#f4f5f7}
@@ -810,7 +813,7 @@ function draw(keep){
     const cur=CL?esc(oshow(e.owner_now))||'<span class="muted">-</span>':(e.owner_now?esc(oshow(e.owner_now)):e.check_tries>=5?'<span class="muted">사이트에 없음</span>':'<span class="wq"><span class="muted">확인 중</span><button type="button" class="q" aria-label="확인 중 설명" aria-expanded="false" data-w="'+(e.check_tries?2:1)+'">?</button></span>')+(fut?'<div><button type="button" class="rck yt" aria-expanded="false" data-d="'+fmt(e.chng_dt)+'">'+md(e.chng_dt)+' 새 사장 예정</button></div>':'')+(e.gone?'<div class="muted">정부 목록에서 빠짐(취소 의심)</div>':'')+(e.rck?'<div><button type="button" class="rck" aria-expanded="false">'+rckT(e)+'</button></div>':'');
     const old=e.owner_prev&&okey(e.owner_prev)!==okey(e.owner_now)?esc(oshow(e.owner_prev)):e.same?esc(oshow(e.owner_prev))+'<div class="muted">변경 대표자와 가린 이름이 같아요</div>':'<span class="muted">-</span>';
     const nm=esc(e.bssh_nm)+(e.name_before?'<div class="muted">(종전 상호 '+esc(e.name_before)+')</div>':'');
-    return `<tr><td>${n-i}</td><td>${esc(e.lcns_no)}</td><td class="arc">${CL?'':'<button type="button" class="arb" data-l="'+esc(e.lcns_no)+'" data-n="'+esc(e.bssh_nm)+'" aria-label="'+esc(e.bssh_nm)+' 상권분석 보기" title="상권분석 보기">'+ARI+'</button>'}</td><td class="nm">${nm}</td><td>${esc(e.induty)}</td>
+    return `<tr><td>${n-i}</td><td>${esc(e.lcns_no)}</td><td class="arc">${CL?'':'<button type="button" class="arb" data-l="'+esc(e.lcns_no)+'" data-n="'+esc(e.bssh_nm)+'" aria-label="'+esc(e.bssh_nm)+' 상권분석 보기" title="상권분석 보기">'+ARI+'</button>'}</td><td class="nm">${nm}</td><td class="idy">${esc(e.induty)}</td>
     <td class="pv old">${old}</td><td class="cur">${cur}</td><td class="addr">${esc(e.addr)}</td><td>${esc(e.instt)||'-'}</td><td class="cl nw">${fmt(e.prms)||'-'}</td>
     <td class="stc">${CL?'<b class="clsd nw">'+esc(e.kind||'폐업')+'</b>':''}</td><td class="nw">${fmt(e.chng_dt)}${CL&&fut?'<span class="yet">예정</span>':''}${(h=>h?'<div><button type="button" class="rck hst" aria-expanded="false" data-l="'+esc(e.lcns_no)+'">변경 '+h.length+'회</button></div>':'')(hist(e))}</td><td class="nw rgt" title="${esc(regAt(e))}">${esc(regAt(e).slice(5))||'-'}</td></tr>`}).join('')||
     '<tr><td colspan="10" class="muted nod"><span>'+(CL?'조건에 맞는 폐업한 가게가 없습니다.':!$('upd').value&&$('since').value===today()&&!DATA.rows.some(r=>r.chng_dt===today().replace(/-/g,''))?'오늘 변경된 자료는 아직 정부에서 들어오지 않았어요. 들어오면 다음 갱신 때 나와요.':'조건에 맞는 대표자 변경이 없습니다.')+'</span></td></tr>';
