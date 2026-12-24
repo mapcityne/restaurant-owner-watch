@@ -284,9 +284,12 @@ class TooFarBack(RuntimeError):
     """변경일 조건이 정부 허용 범위(7일 전)를 넘음."""
 
 
+API_PAGE = 1000  # 정부 API가 한 번에 주는 최대 건수
+
+
 def fetch_changes(api_key, since_yyyymmdd):
     """since 이후의 음식점 인허가 변경 전체(모든 변경구분)를 가져온다."""
-    rows, start, size, total = [], 1, 1000, 0
+    rows, start, size, total = [], 1, API_PAGE, 0
     while True:
         end = start + size - 1
         url = "%s/%s/%s/json/%d/%d/CHNG_DT=%s" % (
@@ -310,7 +313,6 @@ def fetch_changes(api_key, since_yyyymmdd):
         start = end + 1
         time.sleep(0.3)
     # 점검용 기록(추가 요청 없음): 정부가 알려 준 전체 건수와 실제 받은 건수, 날짜별 건수
-    # 받은 건수가 3000에서 멈추는 일이 있어 잘리는지 확인하려는 것
     by_day = {}
     for r in rows:
         by_day[r.get("CHNG_DT") or "?"] = by_day.get(r.get("CHNG_DT") or "?", 0) + 1
@@ -331,17 +333,21 @@ def norm_owner(name):
     return ",".join(sorted(parts))
 
 
-API_CAP = 3000  # 한 번 조회에 3000건까지만 주는 것으로 보임(12/18·12/21 모두 딱 3000건, 4쪽은 빈 응답)
+def maybe_cut(rows):
+    """끝이 잘렸을 수 있는 목록인가. 정부 서버는 자기가 아는 전체 건수(total_count)를 1000건 단위로 올린 데까지만 주는데,
+    새 자료가 들어온 직후에는 그 건수가 옛 값이라 뒤가 잘림(12/24: 3843이라며 실제 4228건 중 4000건, 2663이라며 3049건 중 3000건).
+    잘리면 늘 1000의 배수로 끝나고, 그 밖의 건수면 끝까지 받은 것(4229건도 한 번에 다 옴)."""
+    return bool(rows) and len(rows) % API_PAGE == 0
 
 
 def fetch_changes_all(api_key, since_yyyymmdd):
-    """3000건 한도에 걸리면 날짜를 줄여 가며 다시 받아 합침(6일 전 → 5 → 4 → 3 → 1일 전 → 오늘).
-    3000건 아래로 받힌 첫 날짜부터는 빠짐없이 받은 것이고, 그 날짜를 STATE['complete_from']에 남긴다.
+    """목록이 잘렸으면 날짜를 줄여 가며 다시 받아 합침(6일 전 → 5 → 4 → 3 → 1일 전 → 오늘).
+    잘리지 않은 첫 날짜부터는 빠짐없이 받은 것이고, 그 날짜를 STATE['complete_from']에 남긴다.
     정부 OpenAPI 호출만 늘고, 차단됐던 업체검색 사이트 요청은 늘지 않음."""
     STATE["complete_from"] = since_yyyymmdd
     STATE["cap_warn"] = ""
     rows = fetch_changes(api_key, since_yyyymmdd)
-    if len(rows) < API_CAP or api_key == "sample":
+    if not maybe_cut(rows) or api_key == "sample":
         return rows
     key = lambda r: tuple(r.get(k) or "" for k in ("LCNS_NO", "CHNG_DT", "LCNS_LEDG_CI_CDNM", "CHNG_BF_CN", "CHNG_AF_CN", "CHNG_PRVNS"))
     seen = {key(r) for r in rows}
@@ -354,16 +360,16 @@ def fetch_changes_all(api_key, since_yyyymmdd):
         extra = [r for r in part if key(r) not in seen]
         seen.update(key(r) for r in extra)
         rows.extend(extra)
-        log("3000건 한도라 %s 이후 다시 받음: %d건 중 새로 %d건 추가" % (d, len(part), len(extra)))
-        if len(part) < API_CAP:
+        log("목록 끝이 잘려 %s 이후 다시 받음: %d건 중 새로 %d건 추가" % (d, len(part), len(extra)))
+        if not maybe_cut(part):
             STATE["complete_from"] = d
             break
         time.sleep(0.3)
     cf = STATE["complete_from"]
     if cf is None or cf >= (dt.date.today() - dt.timedelta(days=2)).strftime("%Y%m%d"):
-        # 최근 사흘치도 3000건을 넘음 → 일부가 빠졌을 수 있음
-        STATE["cap_warn"] = ("정부 변경 목록이 3000건 한도에 걸려 %s 이전 건은 일부 빠졌을 수 있어요." % fmt_d(cf)
-                             if cf else "정부 변경 목록이 오늘 하루치도 3000건 한도에 걸려 일부 빠졌을 수 있어요.")
+        # 최근 사흘치도 잘림 → 일부가 빠졌을 수 있음
+        STATE["cap_warn"] = ("정부가 변경 목록을 끝까지 주지 않아 %s 전 자료는 이번에 일부 빠졌을 수 있어요. 다음 회차에 다시 받아요." % fmt_d(cf)
+                             if cf else "정부가 변경 목록을 끝까지 주지 않아 이번에 일부 빠졌을 수 있어요. 다음 회차에 다시 받아요.")
     return rows
 
 
@@ -1178,7 +1184,7 @@ def poll_once(cfg, verbose=False):
     if named:
         log("늦게 들어온 상호 변경 %d건을 종전 상호로 채움" % named)
     # 취소·정정 의심: 빠짐없이 받은 날짜 범위 안인데 정부 목록에서 사라진 대표자 변경 건
-    # (3000건 한도로 잘린 날짜는 없어진 건지 잘린 건지 모르므로 보지 않음. 여러 번 연속 안 보여야 표시)
+    # (목록이 잘린 날짜는 없어진 건지 잘린 건지 모르므로 보지 않음. 여러 번 연속 안 보여야 표시)
     cf = STATE.get("complete_from")
     if cf and not first_run:
         listed = {(r.get("LCNS_NO"), r.get("CHNG_DT")) for r in hits}
