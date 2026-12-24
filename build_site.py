@@ -15,7 +15,10 @@ import time
 os.environ.setdefault("DATA_DIR", os.path.join(os.path.dirname(os.path.abspath(__file__)), "state"))
 import area  # noqa: E402
 import collect_log  # noqa: E402
+import deals  # noqa: E402
+import land  # noqa: E402
 import near  # noqa: E402
+import rent  # noqa: E402
 import opened  # noqa: E402
 import owner_watch as ow  # noqa: E402
 import past  # noqa: E402
@@ -186,8 +189,8 @@ def area_progress(now):
         p = near.progress()
         if p:
             pct, eta = int(p["got"] / p["total"] * 100), end_at(p["total"] - p["got"], lambda t: 60000, now)  # 12/24 실측 한 회차 66,775곳
-            out.append({"t": "상권분석: 주변 가게 위치", "pct": min(99, pct), "c": c(p, "곳"), "eta": eta,
-                        "d": "%d개 지역 중 %d개 끝남%s. 끝난 지역부터 주변 가게 그림이 나와요." % (p["n"], p["done"], ", 지금 %s 받는 중" % p["now"] if p["now"] else "")})
+            out.append({"t": "상권분석: " + ("주변 가게 길 이름" if p.get("road") else "주변 가게 위치"), "pct": min(99, pct), "c": c(p, "곳"), "eta": eta,
+                        "d": "%d개 지역 중 %d개 끝남%s. 끝난 지역부터 %s 나와요." % (p["n"], p["done"], ", 지금 %s 받는 중" % p["now"] if p["now"] else "", "길별 음식점 수가" if p.get("road") else "주변 가게 그림이")})
         p = opened.progress()
         if p:
             out.append({"t": "상권분석: 새로 연 가게", "pct": min(99, int(p["got"] / p["total"] * 100)), "c": c(p, "곳"), "eta": end_at(p["total"] - p["got"], lambda t: opened.CALLS_RUN * opened.ROWS, now),
@@ -318,6 +321,9 @@ def main():
         if "실패" in m or "멈춤" in m:
             print("::warning::" + m)  # 다음 회차에 이어 받으므로 텔레그램 알림은 안 보냄
         opened.fetch()
+        deals.fetch()
+        rent.fetch()
+        land.fetch()
         if not no_gov:
             past.fetch(ow.load_config())
     # 간편판: 기존 대표자 이름 확보용 전국 명부를 뒤에서 조금씩 채움(화면 목록엔 안 나옴)
@@ -396,7 +402,16 @@ def main():
         ar = {}
     try:
         t0 = time.time()
+        try:
+            land.place()
+        except Exception as ex:  # 땅값을 못 정해도 주변 가게는 그대로
+            print("::warning::땅값의 길을 정하지 못함: %s %s" % (type(ex).__name__, ex))
         buckets, ym, wait = near.build(out_rows, NEAR_N)
+        for what, m in (("상가 매매가", deals), ("상가 임대료", rent)):
+            try:
+                print("%s: %d곳에 붙임" % (what, m.attach(buckets, out_rows)))
+            except Exception as ex:  # 못 붙여도 주변 가게는 그대로
+                print("::warning::%s를 붙이지 못함: %s %s" % (what, type(ex).__name__, ex))
         for i, b in enumerate(buckets):
             with open(os.path.join(os.path.dirname(OUT), "near-%02d.enc.json" % i), "w", encoding="utf-8") as f:
                 json.dump(encrypt(b, password, gz=True), f)
