@@ -157,6 +157,16 @@ jobs:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: python notify.py
+      # 새 가게 이름을 모두 확인했으면 걸린 시간을 바로 앞 묶음과 비교해 알림
+      - name: 이름 확인 걸린 시간 알림
+        if: ${{ !cancelled() && steps.build.outputs.note_text != '' }}
+        continue-on-error: true
+        env:
+          NOTE_TEXT: ${{ steps.build.outputs.note_text }}
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: python notify.py
       # 오류·식품안전나라 차단·명부 완료·기록 용량(1GB마다) 등 알아야 할 점
       - name: 알아야 할 점 알림
         if: ${{ !cancelled() && steps.build.outputs.alert_text != '' }}

@@ -108,6 +108,25 @@ def collected(src, got=None, new=None, ok=1, note=""):
     COLLECTED.append((dt.datetime.now().strftime("%Y-%m-%d %H:%M:%S"), src, got, new, ok, note[:200]))
 
 
+def speed_track(con, now, new_count, done, left, failed):
+    """새 가게 한 묶음의 이름을 모두 확인하는 데 걸린 시간 재기. 묶음은 여러 회차에 걸치므로 meta의 speed_open에 이어 적음.
+    다 끝나면 수집 이력에 한 줄(src=speed, 건수=가게 수, 설명=시작 시각과 응답 없던 횟수)을 남김."""
+    r = con.execute("SELECT v FROM meta WHERE k='speed_open'").fetchone()
+    b = json.loads(r["v"]) if r else None
+    if new_count and not b:
+        b = {"from": now, "done": 0, "fail": 0}
+    if not b:
+        return
+    b.update(done=b["done"] + done, left=left, fail=b["fail"] + (1 if failed else 0))
+    if left:
+        con.execute("INSERT OR REPLACE INTO meta VALUES('speed_open', ?)", (json.dumps(b),))
+    else:
+        con.execute("DELETE FROM meta WHERE k='speed_open'")
+        if b["done"]:
+            collected("speed", b["done"], note=json.dumps({"from": b["from"], "fail": b["fail"]}))
+    con.commit()
+
+
 def log(*a):
     print(time.strftime("[%H:%M:%S]"), *a, flush=True)
 
@@ -1268,7 +1287,12 @@ def poll_once(cfg, verbose=False):
             if STATE["burst"]:
                 STATE["names_left"] -= 1
                 STATE["names_done"] += 1
+                if not STATE["names_left"]:
+                    break  # 새 가게 이름을 다 확인함. 끝난 시각을 바로 적도록 쉬지 않고 나감
             time.sleep(pause)
+    left = con.execute("SELECT COUNT(*) FROM events WHERE checked_at IS NULL AND owner_now IS NULL AND check_tries=0").fetchone()[0]
+    if not first_run:
+        speed_track(con, now, new_count, STATE["names_done"], left, str(STATE.get("last_error") or "").startswith("사이트 조회 실패"))
     con.close()
     append_csv_log()
     site_bad = str(STATE.get("last_error") or "").startswith("사이트 조회 실패")

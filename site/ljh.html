@@ -93,13 +93,14 @@ td.c-ipdev{color:var(--sub);font-size:12px}
 #vCol h2{margin:0 0 4px;font-size:18px;letter-spacing:-.5px}#vCol h2+p{margin:0 0 12px;color:var(--sub);font-size:13px;line-height:1.6}
 #vCol td{vertical-align:middle}#vCol td.num,#vCol th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 #vCol .st td{padding:11px 10px}#vCol .st small{display:block;color:var(--sub);font-size:12px;font-weight:400;margin-top:1px}#vCol .st b{white-space:nowrap}
+#vCol .sp{max-height:390px;overflow-y:auto}#cSp .t{font-size:15px;font-weight:700}#cSp .fast{color:var(--acc)}#cSp .slow{color:var(--bad)}#cSp .now td{background:var(--soft)}
 .new{color:var(--acc);font-weight:700}#cTb tr.bad td{background:#fffafa}#vCol h2.h{margin-top:26px}
 .cf{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin-bottom:12px}
 .cf label{font-size:13px;color:var(--sub);display:flex;align-items:center;gap:6px}.cf .me{color:var(--ink);cursor:pointer}.cf .me input{accent-color:var(--acc);width:16px;height:16px;margin:0}
 @media(max-width:800px){header{height:auto;flex-wrap:wrap;padding:10px 12px 0;gap:4px}.brand:has(+.menu){margin-right:auto}.menu{order:3;flex-basis:100%;margin:0 -4px}.menu button{flex:1;padding:9px 4px}
 .cf{padding:10px}.cf>label:first-child{width:100%}.cf input[type=date]{flex:1;min-width:0;padding:7px 6px}.cf .quick{width:100%}
 #vCol td.num{text-align:left}#vCol .st td{padding:1px 0}#vCol .st td:first-child{font-size:15px;margin-bottom:4px}#vCol .st tr{position:relative}#vCol .st td.s{position:absolute;right:12px;top:10px}
-#cTb tr{display:flex;flex-wrap:wrap;gap:2px 12px;align-items:center}#cTb td:empty{display:none}#cTb td.w{flex-basis:100%;color:var(--sub)}#cTb td.r{margin-left:auto}#cTb tr.bad td{background:none}#cTb tr.bad{background:#fffafa}}
+#cTb tr,#cSp tr{display:flex;flex-wrap:wrap;gap:2px 12px;align-items:center}#cTb td:empty,#cSp td:empty{display:none}#cTb td.w,#cSp td.w{flex-basis:100%;color:var(--sub)}#cTb td.r{margin-left:auto}#cTb tr.bad td{background:none}#cTb tr.bad{background:#fffafa}}
 </style></head><body>
 <div id="login"><div class="box">
  <h1>모두의 <i>점빵</i> 관리자</h1><p>관리자 비밀번호로만 들어올 수 있어요.</p>
@@ -112,6 +113,8 @@ td.c-ipdev{color:var(--sub);font-size:12px}
 <main id="vCol" hidden>
 <h2>자료별 현황</h2><p id="cSum">불러오는 중…</p>
 <div class="scroll st"><table><thead><tr><th>자료</th><th>마지막으로 받은 때</th><th>새 자료가 마지막으로 들어온 때</th><th>처음 받은 때</th><th class="num">지금까지 쌓인 양</th><th>상태</th></tr></thead><tbody id="cSt"></tbody></table></div>
+<h2 class="h">새 사장 이름 확인에 걸린 시간</h2><p id="cSpN">새 가게를 받아 와서 사장 이름을 모두 확인하기까지 걸린 시간이에요. 새 가게가 들어올 때마다 저절로 재서 한 줄씩 남아요.</p>
+<div class="scroll sp"><table><thead><tr><th>언제</th><th class="num">걸린 시간</th><th class="num">새 가게</th><th class="num">한 곳당</th><th>시작 ~ 끝</th><th>바로 앞과 비교 (한 곳당)</th></tr></thead><tbody id="cSp"></tbody></table></div>
 <h2 class="h">받은 이력</h2><p>언제 받으러 갔고 몇 건이 새로 들어왔는지 한 번에 한 줄씩 남아요.</p>
 <div class="cf"><label>기간 <input type="date" id="cFrom"> ~ <input type="date" id="cTo"></label>
  <span class="quick"><button type="button" data-d="0">오늘</button> <button type="button" data-d="6">7일</button> <button type="button" data-d="29">30일</button> <button type="button" data-d="all">처음부터</button></span>
@@ -385,11 +388,11 @@ const SRC={I2861:{n:'대표자 변경',d:'정부 변경 목록 · 낮 30분, 밤
  backup:{n:'전체 백업',d:'기록 전체를 따로 저장 · 7일마다',late:24*8,sum:s=>[s.mb,'MB']}};
 const sName=k=>(SRC[k]||{n:k}).n,num=v=>v==null?'-':v.toLocaleString(),at=t=>t?t.slice(5,16).replace('-','.'):'-';
 const ago=t=>{const m=Math.max(0,Math.round((Date.now()-Date.parse(t.replace(' ','T')+'+09:00'))/6e4));return m<60?m+'분 전':m<1440?Math.floor(m/60)+'시간 전':Math.floor(m/1440)+'일 전'};
-let CR=[],CL=[],CS=null,CT='one',CP=0,CN=0;
+let CR=[],CL=[],CV=[],CS=null,CT='one',CP=0,CN=0;
 $('cSrc').innerHTML='<option value="">전체</option>'+Object.keys(SRC).map(k=>'<option value="'+k+'">'+SRC[k].n+'</option>').join('');
 async function colLoad(){const n=++CN;
- try{const j=await api('/admin/collect?from='+$('cFrom').value+'&to='+$('cTo').value);if(n!==CN)return;CR=j.rows||[];CL=j.last||[];CS=j.sum;colDraw()}
- catch(e){if(n!==CN)return;$('cSum').textContent=e.message==='없는 주소'?'서버가 아직 새 기능으로 바뀌지 않았어요. 몇 분 뒤 다시 눌러 주세요.':e.message;$('cSt').innerHTML='';CR=[];colList()}}
+ try{const j=await api('/admin/collect?from='+$('cFrom').value+'&to='+$('cTo').value);if(n!==CN)return;CR=(j.rows||[]).filter(r=>r.src!=='speed');CL=j.last||[];CS=j.sum;CV=j.speed||[];colDraw()}
+ catch(e){if(n!==CN)return;$('cSum').textContent=e.message==='없는 주소'?'서버가 아직 새 기능으로 바뀌지 않았어요. 몇 분 뒤 다시 눌러 주세요.':e.message;$('cSt').innerHTML='';CR=[];CV=[];speedDraw();colList()}}
 function colState(k,l){const f=CS&&CS.fill;
  if(l.tried>l.last||!l.last)return ['bad','실패, 다시 받는 중'];
  if(SRC[k].late&&Date.now()-Date.parse(l.last.replace(' ','T')+'+09:00')>SRC[k].late*36e5)return ['bad','늦어짐'];
@@ -401,7 +404,17 @@ function colDraw(){
  $('cSt').innerHTML=Object.keys(SRC).map(k=>{const l=m[k],x=SRC[k],v=CS?x.sum(CS):[null,''];if(!l)return '<tr><td><b>'+x.n+'</b><small>'+x.d+'</small></td><td colspan="5" class="muted">아직 받은 이력이 없어요.</td></tr>';
   const [c,t]=colState(k,l);
   return '<tr><td><b>'+x.n+'</b><small>'+x.d+'</small></td><td class="nw" data-l="마지막">'+at(l.last)+(l.last?' <span class="muted">'+ago(l.last)+'</span>':'')+'</td><td class="nw" data-l="새 자료">'+(l.fresh?at(l.fresh):'<span class="muted">-</span>')+'</td><td class="nw" data-l="처음">'+at(l.first)+'</td><td class="num" data-l="쌓인 양">'+(v[0]==null?'-':'<b>'+num(v[0])+'</b>'+v[1])+'</td><td class="nw s"><span class="ev '+c+'">'+t+'</span></td></tr>'}).join('');
- colList()}
+ speedDraw();colList()}
+// 새 가게 한 묶음의 이름을 모두 확인하는 데 걸린 시간. 가게 수가 묶음마다 달라 한 곳당 시간으로 비교하고, 20곳이 안 되는 묶음은 비교에서 뺌
+const SPMIN=20,kt=t=>Date.parse(t.replace(' ','T')+'+09:00'),span=s=>{const m=Math.round(s/60);return s<60?Math.round(s)+'초':m<60?m+'분':Math.floor(m/60)+'시간 '+m%60+'분'};
+const when=t=>{const h=+t.slice(11,13);return +t.slice(5,7)+'/'+ +t.slice(8,10)+' '+(h<6?'새벽':h<11?'오전':h<17?'낮':h<21?'저녁':'밤')};
+function speedDraw(){
+ const L=CV.map(r=>{const o=JSON.parse(r.note),s=(kt(r.at)-kt(o.from))/1e3;return {end:r.at,from:o.from,fail:o.fail,n:r.got,s,per:Math.round(s/r.got*10)/10}});
+ const now=CS&&CS.speed,hm=t=>t.slice(11,16);
+ $('cSp').innerHTML=(now?'<tr class="now"><td class="nw"><b>'+when(now.from)+'</b></td><td class="num" data-l="걸린 시간"><span class="ev in">확인 중</span></td><td class="num" data-l="새 가게">'+num(now.done+now.left)+'곳</td><td class="num"></td><td class="nw">'+hm(now.from)+' ~</td><td class="w">'+hm(CS.at)+'까지 '+num(now.done)+'곳 확인, '+num(now.left)+'곳 남음</td></tr>':'')
+ +L.map((r,i)=>{const p=L.slice(i+1).find(x=>x.n>=SPMIN),g=p?Math.round((r.per-p.per)*10)/10:0;
+  const c=r.n<SPMIN?'<span class="muted">가게가 적어 비교하지 않음</span>':!p?'<span class="muted">처음 잰 기록</span>':g?'<b class="'+(g>0?'slow':'fast')+'">'+Math.abs(g).toFixed(1)+'초 '+(g>0?'느려짐':'빨라짐')+'</b> <span class="muted">'+when(p.from)+' '+p.per.toFixed(1)+'초</span>':'<b>같음</b> <span class="muted">'+when(p.from)+'</span>';
+  return '<tr><td class="nw"><b>'+when(r.from)+'</b></td><td class="num t" data-l="걸린 시간">'+span(r.s)+'</td><td class="num" data-l="새 가게">'+num(r.n)+'곳</td><td class="num" data-l="한 곳당">'+r.per.toFixed(1)+'초</td><td class="nw">'+hm(r.from)+' ~ '+hm(r.end)+'</td><td class="w">'+c+(r.fail?' <span class="muted">· 업체검색이 답하지 않아 '+r.fail+'번 멈춤</span>':'')+'</td></tr>'}).join('')||'<tr><td colspan="6" class="muted">아직 잰 기록이 없어요.</td></tr>'}
 const colRows=()=>CR.filter(r=>(!$('cSrc').value||r.src===$('cSrc').value)&&(!$('cNew').checked||r.new>0));
 // 날짜별 합계: 자료마다 받으러 간 횟수, 새로 들어온 건수
 function colDays(rows){const m={};rows.forEach(r=>{const k=r.at.slice(0,10)+r.src,g=m[k]||(m[k]={day:r.at.slice(0,10),src:r.src,n:0,bad:0,new:null,first:r.at,last:r.at});

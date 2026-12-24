@@ -444,6 +444,17 @@ def main():
         with open(gh_out, "a", encoding="utf-8") as f:
             f.write("alert_text<<ALERT_EOF\n%s\nALERT_EOF\n" % "\n".join(alerts))
     print("알릴 점:", alerts or "없음")
+    # 새 가게 이름을 다 확인했으면 걸린 시간을 바로 앞 묶음과 비교해 알림
+    try:
+        speed = collect_log.speed_text(ow.COLLECTED)
+    except Exception as ex:
+        speed = ""
+        print("::warning::걸린 시간 비교 글을 만들지 못함: %s" % ex)
+    if speed:
+        print(speed)
+        if gh_out:
+            with open(gh_out, "a", encoding="utf-8") as f:
+                f.write("note_text<<NOTE_EOF\n%s\nNOTE_EOF\n" % speed)
     print("이번 갱신 새로 들어온 건: %d건 (%s %d건)" % (len(fresh), ",".join(cfg["regions"]), len(mine)))
     print("\n".join(str(x) for x in log))
     print("저장:", OUT, len(rows), "건")
