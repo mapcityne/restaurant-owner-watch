@@ -56,6 +56,7 @@ label.ck:has(input:checked){border-color:var(--acc);background:var(--soft);color
 .rck.hst{border-color:var(--acc);background:#fff;color:var(--acc2)}.rck.hst:hover,.rck.hst[aria-expanded=true]{border-color:var(--acc2);background:#f0fdf4}.rpop.h{border-color:var(--acc)}.rpop.h b{color:var(--acc2)}.rpop .hl{display:flex;gap:12px}.rpop small{display:block;margin-top:6px;color:#78716c;font-size:12px}
 .rpop{position:absolute;z-index:30;width:300px;max-width:calc(100vw - 24px);padding:12px 14px;border:1px solid #f59e0b;border-radius:8px;background:#fff;box-shadow:0 6px 20px rgba(0,0,0,.14);font-size:13.5px;line-height:1.65;color:#44403c;text-align:left}.rpop[hidden]{display:none}
 .rpop{padding-right:40px}.rpop .px{position:absolute;right:4px;top:4px;width:32px;height:32px;padding:0;border:0;border-radius:6px;background:none;color:var(--sub);font:inherit;font-size:20px;line-height:1;cursor:pointer}.rpop .px:hover{background:var(--soft);color:var(--ink)}
+.wq{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}.wq .q{margin:-3px 0}.wn{margin-top:6px}.rpop .wn b{display:inline}
 .rpop.in{position:relative;width:auto;max-width:none;margin:6px 0 8px;box-shadow:none;background:var(--soft)}/* '?' 도움말: 칸 사이에 끼워 아래 칸을 가리지 않고 밀어냄 */
 .rpop b{display:block;margin-bottom:3px;color:#92400e}
 .updnote{margin:8px 0 4px;padding:8px 12px;border:1px solid var(--acc);border-radius:8px;background:var(--soft);font-size:13px;color:var(--ink)}.updnote button{margin-left:8px;padding:2px 10px;font-size:12px;border:1px solid var(--acc);border-radius:6px;background:#fff;color:var(--acc);cursor:pointer;font-weight:600}
@@ -333,7 +334,7 @@ button.br{width:100%;padding:0;border:0;border-radius:4px;background:none;color:
 <section class="fsrc" id="faq"><div class="fqb" id="fqb"><details><summary>아래 목록은 무엇인가요?</summary><p><b>인허가번호는 그대로인데 대표자(사장님)가 바뀐 음식점</b>만 모은 목록이에요. 가게를 넘겨받는 영업자 지위승계가 여기에 해당해요. 새로 문을 연 가게는 들어가지 않아요. 정부 자료는 최근 7일 것까지 받을 수 있고, 받은 건 계속 쌓여요.</p></details>
 <details><summary>어떻게 찾나요?</summary><p>1) 정부 공개 자료(식품안전나라 인허가 변경 목록)에서 <b>대표자가 바뀐 가게</b>를 전국에서 골라요.<br>2) 정부 자료에는 이름이 없어서 식품안전나라 사이트에 <b>지금 대표자 이름</b>을 물어봐요. 새 이름이 늦게 반영될 때가 있어 <b>다음 날 한 번 더</b> 확인해 고쳐요.</p></details>
 <details><summary>얼마나 자주 새로 바뀌나요?</summary><p>낮에는 <b>30분마다</b>, 저녁 8시부터 새벽 6시까지는 <b>2시간마다</b> 자동으로 새 자료를 받아요. 화면 위 <b>마지막 갱신</b>에 적힌 시각이 마지막으로 확인한 때예요. 그 시각을 누르면 <b>새로 들어온 가게가 있었던 시각만</b> 날짜별로 새벽·낮·저녁으로 나눠 보여 주고, 새 가게가 없던 확인은 목록에 나오지 않아요. 정부 자료는 몇 시간씩 모였다가 한꺼번에 들어오기도 해요. <b>모두의 점빵</b> 제목을 누르면 최신 자료와 화면으로 바뀌어요.</p></details>
-<details><summary>"확인 중"은 왜 뜨나요?</summary><p>아직 이름을 물어보지 않은 가게예요. 사이트가 잦은 조회를 막아서 <b>한 번 갱신할 때 60곳씩</b>, 대구부터 확인해요. 자료가 한꺼번에 많이 들어온 날엔 다른 지역은 몇 시간 걸릴 수 있어요.</p></details>
+<details><summary>"확인 중"은 왜 뜨나요?</summary><p>아직 이름을 물어보지 않은 가게예요. 사이트가 잦은 조회를 막아서 <b>한 번 갱신할 때 60곳씩</b>, 대구부터 확인해요. 인허가기관도 그때 함께 채워져요. 자료가 한꺼번에 많이 들어온 날엔 다른 지역은 몇 시간 걸릴 수 있어요.</p></details>
 <details><summary>"예정" 표시는 무엇인가요?</summary><p>변경일이 아직 오지 않은 대표자 변경이에요(예: 구청이 "1월 5일부터 새 대표자"로 등록). 그날 전엔 이름이 <b>아직 옛 사장님일 수 있어</b> 그날이 지나면 다시 확인해요. 기본으로 숨겨 두었고, 왼쪽 <b>예정 건도 보기</b>를 켜면 보여요.</p></details>
 <details><summary>기존 대표자는 왜 비어 있나요?</summary><p>바뀌기 전 사장님 이름은 어디에도 공개되지 않아서, 이 프로그램이 <b>전에 확인해 둔 가게만</b> 나와요. 대구는 12월 18일에 받아 둔 이름이 있고, 다른 지역은 전국 가게 이름을 조금씩 받아 두는 중이라 점점 채워져요. 다만 <b>자료를 받아 둔 때 기준</b>이라, 그 뒤에 주인이 또 바뀌었으면 실제와 다를 수 있어요.</p></details>
 <p class="warn">※ 기존 대표자는 자료를 받아 둔 때 기준이라 틀릴 때가 꽤 있어요. 웬만하면 조건의 '대표자'에서 <u>기존 대표자 함께 보기</u>, <u>기존 대표자 확인된 가게만</u> 체크를 끄고 보세요.</p></div>
@@ -621,6 +622,12 @@ function hist(e){
   const t=today().replace(/-/g,''),h=(HM[e.lcns_no]||[]).filter(r=>$('fut').checked||(r.chng_dt||'')<=t).sort((a,b)=>a.chng_dt<b.chng_dt?1:-1);
   return h.length>1?h:null;
 }
+// '확인 중' 옆 '?' 설명(w 1: 아직 안 물어봄, 2: 물어봤는데 답에 없어 다시 물어볼 가게). 끝나는 시간은 잰 값(한 곳 7.6~9.8초)으로 넉넉히 10초씩, 10분 단위로 올려 적음
+function waitT(w){
+  const end='<small>이름을 확인하면 인허가기관도 함께 채워져요.</small>';
+  if(w==='2')return '<b>물어봤는데 아직 이름을 찾지 못했어요.</b>식품안전나라에 이 가게가 아직 안 나와서, 다음 갱신 때 다시 물어봐요. 5번 물어봐도 없으면 \'사이트에 없음\'으로 바뀌어요.'+end;
+  const n=Math.max(1,oneRow(DATA.rows).filter(r=>!r.owner_now&&!r.check_tries).length),m=Math.ceil(n/60)*10;
+  return '<b>새 사장 이름을 확인하고 있어요.</b>정부 변경 자료에는 이름이 없어서, 식품안전나라에 가게마다 하나씩 물어봐요. 대구부터 하고, 그다음은 변경이 많은 지역 순서예요.<div class="wn">전국에 <b>'+n.toLocaleString()+'곳</b> 남았고, 다 확인하는 데 보통 <b>'+(m<60?m+'분':Math.floor(m/60)+'시간'+(m%60?' '+m%60+'분':''))+'</b> 안쪽이에요. 식품안전나라가 느리면 더 걸려요.</div>'+end}
 const hname=r=>oshow(r.owner_now)||(r.check_tries>=5?'사이트에 없음':'확인 중');
 // 다른 앱에 있다가 돌아왔을 때: 새 화면이면 새로 고침, 아니면 새 자료만 받아 바꿈(그대로면 아무것도 안 함)
 async function comeBack(){
@@ -788,7 +795,7 @@ function draw(keep){
   const size=+$('pgSize').value,pages=size?Math.max(1,Math.ceil(n/size)):1;if(PG>=pages)PG=pages-1;const off=size?PG*size:0;
   $('tb').innerHTML=(size?rows.slice(off,off+size):rows).map((e,j)=>{const i=off+j;
     const fut=(e.chng_dt||'')>today().replace(/-/g,'');
-    const cur=CL?esc(oshow(e.owner_now))||'<span class="muted">-</span>':(e.owner_now?esc(oshow(e.owner_now)):'<span class="muted">'+(e.check_tries>=5?'사이트에 없음':'확인 중')+'</span>')+(fut?'<div><button type="button" class="rck yt" aria-expanded="false" data-d="'+fmt(e.chng_dt)+'">'+md(e.chng_dt)+' 새 사장 예정</button></div>':'')+(e.gone?'<div class="muted">정부 목록에서 빠짐(취소 의심)</div>':'')+(e.rck?'<div><button type="button" class="rck" aria-expanded="false">'+rckT(e)+'</button></div>':'');
+    const cur=CL?esc(oshow(e.owner_now))||'<span class="muted">-</span>':(e.owner_now?esc(oshow(e.owner_now)):e.check_tries>=5?'<span class="muted">사이트에 없음</span>':'<span class="wq"><span class="muted">확인 중</span><button type="button" class="q" aria-label="확인 중 설명" aria-expanded="false" data-w="'+(e.check_tries?2:1)+'">?</button></span>')+(fut?'<div><button type="button" class="rck yt" aria-expanded="false" data-d="'+fmt(e.chng_dt)+'">'+md(e.chng_dt)+' 새 사장 예정</button></div>':'')+(e.gone?'<div class="muted">정부 목록에서 빠짐(취소 의심)</div>':'')+(e.rck?'<div><button type="button" class="rck" aria-expanded="false">'+rckT(e)+'</button></div>':'');
     const old=e.owner_prev&&okey(e.owner_prev)!==okey(e.owner_now)?esc(oshow(e.owner_prev)):e.same?esc(oshow(e.owner_prev))+'<div class="muted">변경 대표자와 가린 이름이 같아요</div>':'<span class="muted">-</span>';
     const nm=esc(e.bssh_nm)+(e.name_before?'<div class="muted">(종전 상호 '+esc(e.name_before)+')</div>':'');
     return `<tr><td>${n-i}</td><td>${esc(e.lcns_no)}</td><td class="arc">${CL?'':'<button type="button" class="arb" data-l="'+esc(e.lcns_no)+'" data-n="'+esc(e.bssh_nm)+'" aria-label="'+esc(e.bssh_nm)+' 상권분석 보기" title="상권분석 보기">'+ARI+'</button>'}</td><td class="nm">${nm}</td><td>${esc(e.induty)}</td>
@@ -884,8 +891,8 @@ $('brand').onclick=async e=>{e.preventDefault();LOG('refresh','제목 눌러 처
  const isIn=()=>pop.classList.contains('in');
  document.addEventListener('click',e=>{const b=e.target.closest('.rck,.q');if(!b){if(e.target.closest('.px')){const c=cur;close();if(c)c.focus()}else if(!isIn())close();return}
   const again=b===cur&&!pop.hidden;close();if(again)return;cur=b;b.setAttribute('aria-expanded','true');
-  const qh=b.dataset.h,hs=b.dataset.l&&hist({lcns_no:b.dataset.l});const yd=b.dataset.d;pop.classList.toggle('h',!!hs||!!qh);pop.classList.toggle('y',!!yd);
-  pop.innerHTML=qh?esc(qh):hs?'<b>대표자 변경 이력</b>'+hs.map(r=>'<div class="hl"><span>'+fmt(r.chng_dt)+((r.chng_dt||'')>today().replace(/-/g,'')?' 예정':'')+'</span><span>'+esc(hname(r))+'</span></div>').join('')+'<small>이름은 변경을 확인했을 때 본 이름이에요. 짧은 사이에 두 번 바뀌면 둘 다 최근 이름으로 나올 수 있어요.</small>':yd?'<b>'+(+yd.slice(5,7))+'월 '+(+yd.slice(8))+'일부터 대표자가 바뀔 예정이에요.</b>그날 전엔 이름이 아직 옛 사장님일 수 있어요. 그날이 지나면 다시 확인해요.':RCK;
+  const qh=b.dataset.h,hs=b.dataset.l&&hist({lcns_no:b.dataset.l});const yd=b.dataset.d,wt=b.dataset.w;pop.classList.toggle('h',!!hs||!!qh||!!wt);pop.classList.toggle('y',!!yd);
+  pop.innerHTML=qh?esc(qh):wt?waitT(wt):hs?'<b>대표자 변경 이력</b>'+hs.map(r=>'<div class="hl"><span>'+fmt(r.chng_dt)+((r.chng_dt||'')>today().replace(/-/g,'')?' 예정':'')+'</span><span>'+esc(hname(r))+'</span></div>').join('')+'<small>이름은 변경을 확인했을 때 본 이름이에요. 짧은 사이에 두 번 바뀌면 둘 다 최근 이름으로 나올 수 있어요.</small>':yd?'<b>'+(+yd.slice(5,7))+'월 '+(+yd.slice(8))+'일부터 대표자가 바뀔 예정이에요.</b>그날 전엔 이름이 아직 옛 사장님일 수 있어요. 그날이 지나면 다시 확인해요.':RCK;
   pop.insertAdjacentHTML('beforeend','<button type="button" class="px" title="닫기" aria-label="닫기">×</button>');pop.hidden=false;pop.classList.toggle('in',!!qh);
   if(qh){pop.style.left=pop.style.top='';b.closest('.qh').after(pop);return}document.body.append(pop);
   const q=b.getBoundingClientRect(),w=document.documentElement.clientWidth,h=pop.offsetHeight,ct=(b.closest('td')||b).getBoundingClientRect().top+4,up=q.bottom+6+h>innerHeight&&ct-h>0; // 위로 뜰 때는 이름을 가리지 않게 칸 위에
