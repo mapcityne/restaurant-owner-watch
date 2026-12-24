@@ -219,6 +219,7 @@ header{padding:10px 14px 0;row-gap:4px}header .brand{flex:1 1 0;min-width:0;flex
 .nb summary{grid-template-columns:40px minmax(0,1fr) 84px}.nb .ti{display:flex;align-items:center;gap:8px}.nb details[open] .ti{color:var(--ink);font-weight:600}
 @media(max-width:640px){.nb summary{grid-template-columns:minmax(0,1fr) auto}.nb .ti{grid-column:1;grid-row:1}.nb .dt{grid-column:2;grid-row:1}.nav button{padding-left:2px;padding-right:2px}}
 .pop{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);z-index:70;width:400px;max-height:calc(100vh - 24px);overflow:auto;max-width:calc(100vw - 24px);background:#fff;border:1px solid var(--acc);border-top:4px solid var(--acc);border-radius:10px;box-shadow:0 14px 40px rgba(0,0,0,.18);padding:14px 16px}.pop[hidden]{display:none}.pop h3{margin:0 0 4px;font-size:16.5px;color:var(--acc2)}.pop ul{margin:8px 0 0;padding:0;list-style:none}.pop li{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-top:1px solid var(--line);font-size:13.5px}.pop li b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pop li small{color:var(--sub);font-size:12px;font-weight:400;margin-left:6px}.pop li span{flex:none;color:#1d4ed8;font-weight:700}.pop li span.w{color:var(--sub);font-weight:400}.pop .pm{margin:4px 0 0;font-size:12.5px;color:var(--sub)}.pop .pf{display:flex;gap:8px;margin-top:12px}.pop .pf button{flex:1}
+#boot{position:fixed;inset:0;z-index:80;display:grid;place-items:center;padding:24px;background:var(--bg);color:var(--sub);font-size:15px;text-align:center}#boot[hidden]{display:none}#boot:not([hidden])~#login{visibility:hidden}
 .nwp{position:fixed;inset:0;z-index:60;display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr);place-items:center;padding:24px;background:rgba(31,29,26,.5);animation:nwf .16s ease-out}.nwp[hidden]{display:none}body.nwo{overflow:hidden}
 .nwc{display:flex;flex-direction:column;width:700px;max-width:100%;max-height:min(760px,100%);background:#f3f4f1;border-radius:16px;box-shadow:0 24px 64px rgba(0,0,0,.28);overflow:hidden;animation:nwu .2s ease-out}.nwc:focus{outline:0}
 .nwh{flex:none;display:flex;align-items:center;gap:14px;padding:24px 22px 12px 28px}.nwh>div{flex:1;min-width:0}.nwh h2{margin:0;font-size:23px;font-weight:800;letter-spacing:-.6px}.nwh p{margin:4px 0 0;font-size:13px;color:#57534e}
@@ -277,6 +278,8 @@ button.br{width:100%;padding:0;border:0;border-radius:4px;background:none;color:
 <label class="ck"><input type="checkbox" id="apv"> 비공개로 보내기</label>
 <p class="an"><span id="apt"></span><br><b>담당자가 직접 검토한 뒤 진행해요. 시간이 꽤 걸릴 수 있고, 모든 요청이 반영되지는 않아요.</b></p><div class="err" id="aerr" role="alert"></div><button class="pri" id="abtn">보내기</button></form>
 <div class="ok" id="aok" hidden><b>의견을 보냈어요</b><p>담당자가 직접 검토한 뒤 진행 여부를 의견 게시판에 답변해요. 시간이 꽤 걸릴 수 있고, 모든 요청이 반영되지는 않아요.</p><button type="button" class="pri" id="aGo">의견 게시판 보기</button><button type="button" id="aMore">하나 더 보내기</button></div></div>
+<div id="boot" hidden role="status"><span id="bootT">불러오는 중…</span></div>
+<script>try{if(localStorage.getItem('ow_pw')||sessionStorage.getItem('ow_ps'))document.getElementById('boot').hidden=false}catch(e){}</script>
 <div id="login">
 <div class="poster">
 <div class="bubble l">우리 동네 가게<br>주인이 바뀌었나<br>늘 궁금했는데</div><div class="bubble r">인허가번호로<br>바로 찾아 주니<br>정말 편하네요!</div>
@@ -453,19 +456,50 @@ async function newPage(){
     PLM=Math.max(PLM,lm);
     const s=pageSig(new DOMParser().parseFromString(t,'text/html'));if(s===MY_SIG)return false;
     let k=0;for(let i=0;i<s.length;i++)k=(k*31+s.charCodeAt(i))|0;
-    let saved=null;try{saved=localStorage.getItem('ow_pw');if(sessionStorage.getItem('ow_rl')===String(k))return false}catch(e){return false}
-    // 비밀번호를 기억해 둔 기기만 저절로 새로 고침. 아니면 다시 로그인해야 하니 안내만
+    let saved=null;try{saved=pwGet();if(sessionStorage.getItem('ow_rl')===String(k))return false}catch(e){return false}
+    // 비밀번호를 기억해 둔 창만 저절로 새로 고침. 아니면 다시 로그인해야 하니 안내만
     if(PW?!saved:$('pw').value){$('newPg').hidden=false;return false}
     try{sessionStorage.setItem('ow_rl',String(k));if(PW)keepView()}catch(e){return false}
     location.reload();return true}catch(e){return false}}
-// 저절로 새로 고칠 때: 보던 메뉴·날짜·쪽·자리를 적어 두었다가 새 화면에서 한 번만 되돌림(지역 같은 조건은 늘 기억함)
-function keepView(){sessionStorage.setItem('ow_keep',JSON.stringify({at:Date.now(),v:(document.querySelector('.nav button.on')||{}).id,s:CL?CSAVE:$('since').value,u:$('upd').value,n:$('pgSize').value,p:PG,y:scrollY}))}
+// 새로 고치거나 다른 곳에 갔다 와도 보던 화면 그대로: 메뉴·조건·쪽·자리·열린 창을 이 창(탭)에 적어 두었다가 되돌림. 창을 닫으면 지워짐
+// 조건을 새로 만들면 여기(keepView·backView)에도 넣을 것
+let KEEP=false;// 되돌리기가 끝난 뒤부터 적음(되돌리는 중에 또 새로 고쳐도 앞의 기록이 남게)
+const CKS=['fut','showPrev','onlyPrev','multi'];
+const viewNow=()=>({btnClosed:'closed',btnBoard:'board'})[(document.querySelector('.nav button.on')||{}).id]||'list';
+const opens=l=>[...$(l).querySelectorAll('details')].map(d=>d.open);
+function keepView(){
+  if(!KEEP||!PW)return;const s=CL?CSAVE:$('since').value;
+  sessionStorage.setItem('ow_keep',JSON.stringify({day:today(),v:viewNow(),s,df:s===lastDay(DATA.rows),cs:CL?$('since').value:'',u:$('upd').value,n:$('pgSize').value,p:PG,y:scrollY,
+    r:[...on],kw:$('kw').value,ind:$('ind').value,ck:CKS.map(i=>$(i).checked),
+    bx:BX,bo:BX&&opens(BOX[BX].l),by:$('nwS').scrollTop,sh:SHL,sr:SHR,sy:$('shS').scrollTop,ask:!$('ask').hidden,rk:RK,rf:RQF,ro:[...$('bl').querySelectorAll('details[open]')].map(d=>d.dataset.id)}))}
+const keepTry=()=>{try{keepView()}catch(e){}};
+addEventListener('pagehide',keepTry);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')keepTry()});// 휴대폰은 뒤에 둔 창을 말없이 닫았다가 새로 열기도 함
 async function backView(){
-  let k=null;try{k=JSON.parse(sessionStorage.getItem('ow_keep'));sessionStorage.removeItem('ow_keep')}catch(e){}
-  if(!k||Date.now()-k.at>60000)return;
-  $('pgSize').value=k.n;$('upd').value=k.u;if($('upd').selectedIndex<0)$('upd').value='';setSince(k.s);
-  if(k.v==='btnClosed'){showView('closed');await setClosed(true)}else if(k.v==='btnBoard')showBoard(true);
-  PG=k.p;draw(true);scrollTo(0,k.y)}
+  let k=null;try{k=JSON.parse(sessionStorage.getItem('ow_keep'))}catch(e){}
+  if(!k||!k.day)return;const at=ACTAT;
+  on=new Set(k.r);MARK();$('kw').value=k.kw;CKS.forEach((id,i)=>{$(id).checked=k.ck[i]});
+  $('pgSize').value=k.n;if($('pgSize').selectedIndex<0)$('pgSize').value='50';
+  $('upd').value=k.u;if($('upd').selectedIndex<0)$('upd').value='';
+  setSince(k.df&&k.day!==today()?lastDay(DATA.rows):k.s);// '가장 최근 변경일' 그대로 두고 날이 바뀌었으면 새 최근 날로
+  if(k.v==='closed'){await showView('closed');if(!CL)return;setSince(k.cs)}
+  $('ind').value=k.ind;if($('ind').selectedIndex<0)$('ind').value='';
+  PG=k.p;draw(true);
+  if(k.v==='board'){RQF=k.rf;await showBoard(true);$('bl').querySelectorAll('details').forEach(d=>{d.open=k.ro.includes(d.dataset.id)})}
+  if(ACTAT===at)scrollTo(0,k.y);
+  if(k.ask&&window.LOG_URL){showAsk(true);askKind(k.rk)}
+  if(k.bx&&!(k.bx==='prog'&&$('prog').hidden)){boxShow(k.bx);$(BOX[k.bx].l).querySelectorAll('details').forEach((d,i)=>{d.open=!!k.bo[i]});$('nwS').scrollTop=k.by}
+  else if(k.sh)areaShow(k.sh).then(()=>{if(SHL!==k.sh||!SHE)return;if(k.sr!==SHR&&$('shN')){SHR=k.sr;$('shN').innerHTML=nearHtml()}$('shS').scrollTop=k.sy})}
+// 뒤로 가기: 창이 열려 있으면 창만 닫고, 메뉴를 옮겼으면 앞 메뉴의 보던 자리로. 맨 처음 화면에서만 사이트를 나감
+let HOLD=true;const VAT={};// HOLD: 되돌리는 중이라 방문 기록을 쌓지 않음, VAT: 메뉴마다 보던 쪽과 자리
+const histView=k=>{if(!HOLD&&(history.state||{}).v!==k)history.pushState({v:k},'')};
+const histPop=open=>{if(HOLD)return;const p=(history.state||{}).p;if(open&&!p)history.pushState({v:viewNow(),p:1},'');else if(!open&&p)history.back()};
+addEventListener('popstate',async e=>{
+  if(!PW||!KEEP)return;const s=e.state||{},v=s.v||'list';
+  if(!s.p){HOLD=true;if(BX)boxShow(null);if(SHL)areaShow(null);HOLD=false}
+  if(v===viewNow())return;const o=VAT[v];
+  HOLD=true;const w=v==='board'?showBoard(true):showView(v);HOLD=false;await w;
+  if(viewNow()!==v||!o)return;if(v!=='board'){PG=o.p;draw(true)}scrollTo(0,o.y)});
 // 글을 쓰거나 고치는 중, 소식 창을 보는 중, 알림 창을 아직 안 닫았을 때, 방금 무언가 누르거나 친 때(10초)는 새 화면으로 바꾸지 않고 다음 차례로 미룸
 let ACTAT=0;['pointerdown','keydown','wheel','touchmove'].forEach(t=>addEventListener(t,()=>{ACTAT=Date.now()},{passive:true,capture:true}));
 const inWork=()=>!$('ask').hidden||!!$('atx').value||rqBusy||!!EDT||!!ASKPW||!$('pop').hidden||!$('nwP').hidden||!$('shP').hidden||!$('setP').hidden;
@@ -498,6 +532,8 @@ async function decrypt(enc,pw,gz){
   if(gz)pt=await new Response(new Blob([pt]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
   return JSON.parse(new TextDecoder().decode(pt));
 }
+// 들어온 비밀번호: '이 기기에서 기억하기'를 껐어도 이 창을 닫을 때까지는 기억해, 새로 고쳐도 로그인 화면으로 나가지 않게 함
+const pwGet=()=>{try{return localStorage.getItem('ow_pw')||sessionStorage.getItem('ow_ps')}catch(e){return null}};
 const upAt=r=>Date.parse(r.headers.get('last-modified'))||0;
 async function open_(pw){
   let lm=0;
@@ -511,7 +547,7 @@ async function loadClosed(){
   const enc=await fetch('closed.enc.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw new Error();return r.json()});
   if(enc.iv===CIV)return;
   CROWS=(await decrypt(enc,PW,true)).map(a=>({lcns_no:a[0],chng_dt:a[1],closed_dt:a[1],kind:a[2],bssh_nm:a[3],induty:a[4],addr:a[5],instt:a[6],owner_now:a[7],region:a[8],prms:a[9]}));CIV=enc.iv}
-const lastDay=()=>{const t=today().replace(/-/g,'');let m='';src().forEach(r=>{const d=r.chng_dt||'';if(d<=t&&d>m)m=d});return m?fmt(m):today()};
+const lastDay=(a=src())=>{const t=today().replace(/-/g,'');let m='';a.forEach(r=>{const d=r.chng_dt||'';if(d<=t&&d>m)m=d});return m?fmt(m):today()};
 // 처음 날짜 조건: 대표자 변경은 가장 최근 변경일, 폐업 가게는 전체 기간(하루치만 보이면 자료가 없는 줄 앎)
 const firstDay=()=>CL?'':lastDay();
 let WANT=false;
@@ -649,7 +685,10 @@ async function refresh(){
   if(!PW)return location.reload();
   const h=document.querySelector('header');h.classList.add('busy');
   if(await newPage())return;
-  try{await open_(PW);if(CL)await loadClosed().catch(()=>{});fillMenus();draw();tellNew()}catch(e){location.reload()}
+  $('clErr').hidden=true;
+  try{await open_(PW);if(CL)await loadClosed().catch(()=>{});fillMenus();draw();tellNew()}
+  catch(e){if(e.name==='OperationError')return location.reload();// 비밀번호가 바뀜
+    $('clErr').hidden=false;$('clErr').textContent='새 자료를 받지 못했어요. 지금 화면은 그대로 두었으니 잠시 뒤 다시 눌러 주세요.'}
   setTimeout(()=>h.classList.remove('busy'),300);
 }
 // 대표자 변경 목록에는 영업 중인 가게만. 폐업한 가게는 '폐업 가게' 메뉴에서 봄(12/23 사용자 결정으로 체크 칸을 없앰)
@@ -782,13 +821,17 @@ function start(){
   $('auto').onchange=autoSet;
   addEventListener('pageshow',e=>{if(e.persisted)draw(true)});
   setMode(MODE);$('mSimple').onclick=()=>setMode('simple',draw);$('mFull').onclick=()=>setMode('full',draw);
-  draw();autoSet();backView();tellNew(true);
+  draw();autoSet();tellNew(true);
+  try{history.scrollRestoration='manual'}catch(e){}
+  backView().catch(()=>{}).finally(()=>{
+    // 되돌린 화면과 방문 기록을 맞춤
+    history.replaceState({v:viewNow(),...(BX||SHL?{p:1}:{})},'');HOLD=false;KEEP=true;$('boot').hidden=true});
 }
 $('lf').addEventListener('submit',async ev=>{
   ev.preventDefault();$('lerr').textContent='';$('lbtn').disabled=true;
   const pw=$('pw').value;
   try{await open_(pw);
-    try{if($('remember').checked)localStorage.setItem('ow_pw',pw);else localStorage.removeItem('ow_pw')}catch(e){}
+    try{if($('remember').checked)localStorage.setItem('ow_pw',pw);else localStorage.removeItem('ow_pw');sessionStorage.setItem('ow_ps',pw)}catch(e){}
     LOG('login_ok',$('remember').checked?'이 기기에서 기억하기 켬':'');start();
   }catch(e){LOG('login_fail',e.message&&e.message.includes('데이터')?'데이터 없음':'비밀번호 틀림');$('lerr').textContent=e.message&&e.message.includes('데이터')?e.message:(!window.crypto||!crypto.subtle?'보안 주소(https://)로 접속해야 열려요. 주소 앞을 https:// 로 바꿔 주세요.':'비밀번호가 맞지 않습니다.')}
   $('lbtn').disabled=false;
@@ -839,7 +882,7 @@ let newsSeen;
  if(window.LOG_URL)fetch(window.LOG_URL+'/news').then(r=>r.json()).then(j=>{if(!j.ok||!Array.isArray(j.hidden)||j.hidden.join()===hid.join())return;
   hid=j.hidden;try{localStorage.setItem('ow_news_hid',JSON.stringify(hid))}catch(e){}build()}).catch(()=>{})}
 $('pgSize').addEventListener('change',()=>draw());$('pgSizeT').addEventListener('change',()=>{$('pgSize').value=$('pgSizeT').value;draw()});$('pager').addEventListener('click',e=>{const b=e.target.closest('button[data-p]');if(!b||b.disabled)return;PG=+b.dataset.p;draw(true);document.querySelector('.bar').scrollIntoView({behavior:'smooth'})});
-$('btnOut').onclick=()=>{LOG('logout','나가기');LOG.flush&&LOG.flush();try{localStorage.removeItem('ow_pw')}catch(e){};location.reload()};
+$('btnOut').onclick=()=>{LOG('logout','나가기');LOG.flush&&LOG.flush();KEEP=false;try{localStorage.removeItem('ow_pw');['ow_ps','ow_keep'].forEach(k=>sessionStorage.removeItem(k))}catch(e){};location.reload()};
 $('btnCsv').onclick=()=>{
   // 화면 표와 똑같은 칸·글자로 내보냄. 두 번 이상 바뀐 가게의 이력만 맨 끝 칸에 따로(변경일로 정렬되게)
   const pv=!CL&&MODE!=='simple'&&$('showPrev').checked,t0=today().replace(/-/g,'');
@@ -854,10 +897,17 @@ $('btnCsv').onclick=()=>{
   const csv='\ufeff'+[head].concat(body).map(r=>r.map(q).join(',')).join('\r\n');
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='대표자변경_'+today().replace(/-/g,'')+'.csv';a.click();
 };
-(async()=>{let pw=null;try{pw=localStorage.getItem('ow_pw')}catch(e){}
+(async()=>{const pw=pwGet();
   if(window.LOG_URL)$('lnote').hidden=false;
   LOG('visit',(document.referrer?'들어온 곳 '+document.referrer.slice(0,80)+' · ':'')+'화면 '+screen.width+'×'+screen.height);
-  if(pw){try{await open_(pw);LOG('auto_login','기억된 비밀번호로 자동 들어가기');start()}catch(e){}}})();
+  // 인터넷이 잠깐 끊긴 것이면 로그인 화면으로 내보내지 않고 다시 해 봄. 비밀번호가 바뀌었을 때만 로그인 화면
+  let ok=false;
+  if(pw&&window.crypto&&crypto.subtle)for(let n=1;!ok;n++){
+    try{await open_(pw);ok=true}catch(e){if(e.name==='OperationError')break;
+      if(n>1)$('bootT').textContent='연결이 안 돼요. 저절로 다시 해 볼게요…';await new Promise(r=>setTimeout(r,Math.min(5,n)*1000))}
+    if(PW&&!ok)return}
+  if(!ok){$('boot').hidden=true;$('pw').focus();return}
+  LOG('auto_login','기억된 비밀번호로 자동 들어가기');try{start()}catch(e){$('boot').hidden=true;throw e}})();
 // 의견 보내기·의견 게시판: 기록 서버(LOG_URL)에 저장. 비밀번호는 보내지 않고 거기서 만든 확인값만 보냄(log-server.yml의 REQ_TOKEN과 같은 계산)
 let RQ=[],RQF='전체',RK='',rqTok=null,rqTokPw=null,rqBusy=false;
 const RST={a:'답변 대기',w:'검토 중',d:'답변 완료'};
@@ -894,10 +944,10 @@ function reqDraw(){
     (u?(EDT&&EDT.id===x.id?'<form class="edf"><textarea maxlength="1000" aria-label="의견 고치기">\n'+esc(EDT.text)+'</textarea><div class="own"><button class="pri">고친 내용 저장</button><button type="button" data-o="no">취소</button><div class="err" role="alert"></div></div></form>':'<p>'+esc(u.body)+'</p>')+(x.files?'<span class="fcnt">첨부 파일 '+(+x.files)+'개 (담당자만 볼 수 있어요)</span>':'')+(r.reply?'<div class="rep"><b>답변 · '+esc((r.reply_ts||'').slice(5,16).replace('-','.'))+'</b><p>'+esc(r.reply)+'</p></div>':'<span class="muted">아직 답변이 없어요. 담당자가 직접 검토한 뒤 답변해서 시간이 꽤 걸릴 수 있어요.</span>')+ownBox(x,r)
       :'<form class="pvf"><label>보낼 때 정한 비밀번호 <input type="password" maxlength="30" autocomplete="off"></label><button class="pri">열기</button><div class="err" role="alert"></div></form>')+'</div></details>'}).join('')||
     '<div class="emp">아직 의견이 없어요.<br>오른쪽 아래 의견 버튼으로 보내 주세요.</div>'}
-function showView(k){POPX();$('board').hidden=k!=='board';document.querySelector('.layout').hidden=k!=='list'&&k!=='closed';if(k==='closed'||k==='list')setClosed(k==='closed');
-  [['btnList','list'],['btnClosed','closed'],['btnBoard','board']].forEach(([b,x])=>$(b).classList.toggle('on',x===k));scrollTo(0,0)}
+function showView(k){POPX();VAT[viewNow()]={p:PG,y:scrollY};let w;$('board').hidden=k!=='board';document.querySelector('.layout').hidden=k!=='list'&&k!=='closed';if(k==='closed'||k==='list')w=setClosed(k==='closed');
+  [['btnList','list'],['btnClosed','closed'],['btnBoard','board']].forEach(([b,x])=>$(b).classList.toggle('on',x===k));scrollTo(0,0);histView(k);return w}
 function showBoard(v){showView(v?'board':'list');
-  if(v){if(!RQ.length)$('bl').innerHTML='<div class="emp">불러오는 중…</div>';rqMark(true);reqLoad()}}
+  if(v){if(!RQ.length)$('bl').innerHTML='<div class="emp">불러오는 중…</div>';rqMark(true);return reqLoad()}}
 function showAsk(v){$('ask').hidden=!v;$('btnAsk').hidden=v;if(v){$('af').hidden=false;$('aok').hidden=true;$('aerr').textContent=''}}
 function reqStart(){if(!window.LOG_URL)return;$('btnBoard').hidden=$('btnAsk').hidden=false;try{$('atx').value=sessionStorage.getItem('ow_ask')||''}catch(e){}reqLoad()}
 $('btnBoard').onclick=()=>showBoard(true);$('btnList').onclick=()=>showView('list');$('btnClosed').onclick=()=>showView('closed');
@@ -908,7 +958,7 @@ const BOX={faq:{b:'faqB',l:'fqb',home:'faq',t:'자료 안내',m:()=>'궁금한 �
   prog:{b:'prog',l:'progList',home:'progH',t:'지금 진행 중',m:()=>'끝난 일은 여기서 저절로 사라져요.'}};
 function boxShow(k){if(k===BX)return;const o=BOX[k||BX],l=$(o.l),w=innerWidth-document.documentElement.clientWidth;BX=k;
   l.querySelectorAll('details[open]').forEach(d=>d.open=false);$(k?'nwS':o.home).append(l);
-  $('nwP').hidden=!k;$('app').inert=!!k;document.body.classList.toggle('nwo',!!k);document.body.style.paddingRight=k&&w?w+'px':'';
+  $('nwP').hidden=!k;$('app').inert=!!k;document.body.classList.toggle('nwo',!!k);document.body.style.paddingRight=k&&w?w+'px':'';histPop(!!k);
   if(!k){if(o.end)o.end();$(o.b).focus({preventScroll:true});return}
   const d=l.querySelectorAll('details');if(d[0]){d[0].dataset.auto=1;d[0].open=true}
   $('nwT').textContent=o.t;$('nwM').textContent=o.m(d.length);$('nwS').scrollTop=0;$('nwC').focus()}
@@ -957,7 +1007,7 @@ function areaHtml(e){const AT=AR.at||{};
   return h+'<p class="sr">'+(NR&&NR!=='x'?'주변 가게: 소상공인시장진흥공단 상가정보'+(AR.near.fresh?'(석 달마다)에 행정안전부 인허가 자료로 새로 연 가게를 더하고, 문 닫은 가게는 뺐어요. 보통 며칠 안에 반영돼요. ':'예요. '+ +AR.near.ym.slice(4)+'월 뒤 문 닫은 가게는 뺐고, 새로 연 가게는 정부의 새 가게 자료(API)가 열리면 바로 더해요. ')+'나머지: ':'')+'식품안전나라 자료를 모은 기록이에요. 매출과 유동인구는 들어 있지 않아요.</p>'}
 async function areaShow(l){
   const e=l&&oneRow(DATA.rows).find(r=>r.lcns_no===l),w=innerWidth-document.documentElement.clientWidth,was=SHL;SHL=e?l:null;
-  $('shP').hidden=!e;$('app').inert=!!e;document.body.classList.toggle('nwo',!!e);document.body.style.paddingRight=e&&w?w+'px':'';
+  $('shP').hidden=!e;$('app').inert=!!e;document.body.classList.toggle('nwo',!!e);document.body.style.paddingRight=e&&w?w+'px':'';histPop(!!e);
   if(!e){const b=was&&[...document.querySelectorAll('.arb')].find(x=>x.dataset.l===was);if(b)b.focus({preventScroll:true});return}
   $('shT').innerHTML=esc(e.bssh_nm)+' <small>상권분석</small>';$('shM').textContent=[e.induty,e.addr].filter(Boolean).join(' · ');$('shS').innerHTML='<p class="sr">불러오는 중…</p>';$('shS').scrollTop=0;$('shC').focus();
   let h;try{await loadArea();const n=await loadNear(l).catch(()=>'x');if(SHL!==l)return;SHE=e;NR=n;SHR=500;ETC=false;h=areaHtml(e)}catch(x){h='<section class="pn"><h3>불러오지 못했어요</h3><p class="nt0">잠시 뒤 다시 눌러 주세요.</p></section>'}
