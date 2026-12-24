@@ -2,6 +2,7 @@
 """
 상권분석 창의 '주변 가게'(300m·500m·1km 동그라미). 소상공인시장진흥공단 상가(상권)정보 API(data.go.kr 15012005)를 씀.
  1) fetch(): 전국 음식점 상호·업종·좌표를 시·도별로 받아 state/near.db에 둠. 분기마다 새 자료가 나오면 다시 받음
+ 1-2) 도로 이름(rd)은 12/24부터 함께 받음. 그 전에 받은 지역은 다 받은 뒤 한 번 더 받아 채움(대구만 먼저). st["road"]: 도로 이름까지 받은 지역
  2) build(): 표에 있는 가게의 위치를 도로명 주소로 찾아 주변 가게를 세어 둠(한 번 센 가게는 다시 안 셈)
 기록 백업(archive.py)에는 안 들어감: 언제든 다시 받을 수 있는 자료라서.
 환경변수: DATA_GO_KR_KEY(공공데이터포털 인증키). 없으면 이 칸만 빠짐
@@ -31,6 +32,8 @@ WORKERS = 3
 CHECK_DAYS = 7     # 새 분기 자료가 나왔는지 보는 간격
 RADII = (300, 500, 1000)
 NEAREST = 6
+ROAD_TOP = 7       # '길별'에 이름을 적는 길 수
+NO_ROAD = 255      # 길 이름을 모르는 가게(한 바이트에 담는 길 번호는 0~254)
 CATS = ["한식", "고기구이", "족발·보쌈", "횟집·해산물", "국수·냉면", "중식", "일식", "양식", "아시아 음식", "분식",
         "치킨", "피자", "버거·샌드위치", "빵·디저트", "카페", "주점", "기타"]
 DLAT, DLON = 0.01, 0.0125  # 찾기용 칸 크기(둘 다 1km보다 큼 → 둘레 9칸만 보면 1km 안은 모두 들어 있음)
@@ -77,6 +80,12 @@ def addr_key(addr):
     return int.from_bytes(hashlib.sha256(t.encode()).digest()[:8], "big", signed=True)
 
 
+def road_of(addr):
+    """도로명 주소의 길 이름('상인로', '월배로71길'). 지번 주소면 None."""
+    m = _ROAD.match(" ".join((addr or "").split()))
+    return m.group(1).split()[-1] if m else None
+
+
 def norm(name):
     return re.sub(r"\([^)]*\)|[^0-9a-z가-힣]", "", (name or "").lower())
 
@@ -95,16 +104,19 @@ def db():
     con = sqlite3.connect(os.path.join(ow.DATA_DIR, "near.db"))
     con.executescript("""
       CREATE TABLE IF NOT EXISTS shop(g INTEGER, id INTEGER, gen INTEGER, sido TEXT, name TEXT, cat INTEGER, rk INTEGER, lk INTEGER,
-        lat REAL, lon REAL, PRIMARY KEY(g, id, gen)) WITHOUT ROWID;
+        lat REAL, lon REAL, rd TEXT, PRIMARY KEY(g, id, gen)) WITHOUT ROWID;
       CREATE INDEX IF NOT EXISTS shop_rk ON shop(rk);
       CREATE TABLE IF NOT EXISTS fresh(id INTEGER PRIMARY KEY, name TEXT, cat INTEGER, prms TEXT, rk INTEGER, lk INTEGER, lat REAL, lon REAL,
-        g INTEGER);
+        g INTEGER, rd TEXT);
       CREATE INDEX IF NOT EXISTS fresh_g ON fresh(g);
       CREATE INDEX IF NOT EXISTS fresh_rk ON fresh(rk);
       CREATE TABLE IF NOT EXISTS near(lcns TEXT PRIMARY KEY, sig TEXT, v TEXT) WITHOUT ROWID;
       CREATE TABLE IF NOT EXISTS off(lcns TEXT, ver TEXT, id INTEGER, PRIMARY KEY(lcns, ver)) WITHOUT ROWID;
       CREATE TABLE IF NOT EXISTS meta(k TEXT PRIMARY KEY, v TEXT);
     """)
+    for t in ("shop", "fresh"):  # 도로 이름 칸이 없던 때 만든 기록
+        if "rd" not in [r[1] for r in con.execute("PRAGMA table_info(%s)" % t)]:
+            con.execute("ALTER TABLE %s ADD COLUMN rd TEXT" % t)
     return con
 
 
@@ -116,6 +128,12 @@ def _state(con):
 def _fin(st):
     """이번 분기 자료를 다 받은 지역(지역 목록을 따로 적기 전의 기록에서)."""
     return [c for c, ym in st.get("ready", {}).items() if ym == st["ym"]]
+
+
+def _left(st):
+    """아직 받을 지역(받는 순서대로). 대구 → 한 번도 안 받은 지역 → 도로 이름만 없는 지역."""
+    fin, road = st.get("fin", _fin(st)), st["road"]
+    return sorted((c for c in SIDO if c not in fin or c not in road), key=lambda c: (c != SIDO[0], c in fin))
 
 
 def _save(con, st):
@@ -158,7 +176,7 @@ def _rows(items, sido, gen):
         if b and not name.endswith(b):
             name += " " + b
         out.append((cell(lat, lon), i, gen, sido, name, CATS.index(cat_of(x.get("indsMclsNm"), x.get("indsSclsNm"))),
-                    addr_key(x.get("rdnmAdr")), addr_key(x.get("lnoAdr")), round(lat, 6), round(lon, 6)))
+                    addr_key(x.get("rdnmAdr")), addr_key(x.get("lnoAdr")), round(lat, 6), round(lon, 6), road_of(x.get("rdnmAdr"))))
     return out
 
 
@@ -171,10 +189,12 @@ def fetch(budget=BUDGET_S, only=None):
     try:
         st = _state(con)
         today = dt.date.today().isoformat()
+        if st and "road" not in st:  # 도로 이름을 안 받던 때의 기록: 받던 지역은 마저 받고 나중에 다시 받음
+            st.update(road=[], rgot=0, done=None, rd=False)
         if not st or (st.get("done") and st.get("checked", "") <= (dt.date.today() - dt.timedelta(days=CHECK_DAYS)).isoformat()):
             ym = call(key, SIDO[0], 1, 1)[2]
             if not st or ym != st.get("ym"):
-                st = {"ym": ym, "gen": st.get("gen", 0) + 1, "i": 0, "page": 1, "fin": [], "ready": st.get("ready", {}), "got": 0,
+                st = {"ym": ym, "gen": st.get("gen", 0) + 1, "i": 0, "page": 1, "fin": [], "ready": st.get("ready", {}), "got": 0, "road": [], "rgot": 0,
                       "t0": dt.datetime.now().strftime("%Y-%m-%d %H:%M:%S")}
             st["checked"] = today
             _save(con, st)
@@ -188,28 +208,35 @@ def fetch(budget=BUDGET_S, only=None):
                 _save(con, st)
             if "now" not in st and st["i"] < len(SIDO) and st["page"] > 1:
                 st["now"] = SIDO_WAS[st["i"]] if st["i"] < len(SIDO_WAS) else None
-            while st["i"] < len(SIDO) and time.time() - t0 < budget:
-                left = [c for c in SIDO if c not in st.get("fin", _fin(st))]
+            while _left(st) and time.time() - t0 < budget:
+                left = _left(st)
                 sido = st["now"] if st.get("now") in left else left[0]  # 받던 지역은 순서가 바뀌어도 마저 받음
                 if st.get("now") != sido:
-                    st.update(now=sido, page=1, pages=None)
+                    st.update(now=sido, page=1, pages=None, rd=True)
                 if only and sido not in only:
                     break
                 if not st.get("pages"):
                     st["pages"] = max(1, math.ceil(call(key, sido, 1, 1)[1] / 1000))
                 pages = list(range(st["page"], min(st["page"] + WORKERS * 2, st["pages"] + 1)))
                 for items, _, _ in pool.map(lambda p: call(key, sido, p), pages):
-                    con.executemany("INSERT OR REPLACE INTO shop VALUES(?,?,?,?,?,?,?,?,?,?)", _rows(items, sido, st["gen"]))
+                    con.executemany("INSERT OR REPLACE INTO shop VALUES(?,?,?,?,?,?,?,?,?,?,?)", _rows(items, sido, st["gen"]))
                     got += len(items)
-                    st["got"] = st.get("got", 0) + len(items)
+                    if sido not in st.get("fin", _fin(st)):
+                        st["got"] = st.get("got", 0) + len(items)
+                    if st.get("rd"):
+                        st["rgot"] += len(items)
                 st["page"] += len(pages)
                 if st["page"] > st["pages"]:
                     con.execute("DELETE FROM shop WHERE sido=? AND gen<>?", (sido, st["gen"]))
-                    st["fin"] = st.get("fin", _fin(st)) + [sido]
+                    st["fin"] = st.get("fin", _fin(st))
+                    if sido not in st["fin"]:
+                        st["fin"] = st["fin"] + [sido]
+                    if st.get("rd"):
+                        st["road"] = st["road"] + [sido]
                     st["ready"][sido] = st["ym"]
                     st.update(i=len(st["fin"]), page=1, pages=None, now=None)
                 _save(con, st)
-        if st["i"] >= len(SIDO):
+        if not _left(st):
             st["done"] = today
             _save(con, st)
     except Exception as ex:
@@ -219,13 +246,13 @@ def fetch(budget=BUDGET_S, only=None):
         return msg
     finally:
         con.close()
-    msg = "상가정보: 이번 %s곳 받음(%d/%d 지역%s)" % (format(got, ","), min(st["i"] + 1, len(SIDO)), len(SIDO), ", 완료" if st.get("done") else "")
+    msg = "상가정보: 이번 %s곳 받음(%d/%d 지역%s)" % (format(got, ","), min(st["i"] + 1, len(SIDO)), len(SIDO), (", 길 이름 %d/%d" % (len(st["road"]), len(SIDO))) + (", 완료" if st.get("done") else ""))
     ow.log(msg)
     return msg
 
 
 def progress():
-    """받는 중이면 {got, total, t0, now(지금 받는 지역), left(남은 지역 수)}, 다 받았거나 아직 시작 전이면 None."""
+    """받는 중이면 {got, total, t0, now(지금 받는 지역), done(끝난 지역 수), road(도로 이름만 더 받는 중인지)}, 다 받았거나 아직 시작 전이면 None."""
     if not os.path.exists(os.path.join(ow.DATA_DIR, "near.db")):
         return None
     con = db()
@@ -235,6 +262,10 @@ def progress():
         con.close()
     if not st or st.get("done") or not st.get("total"):
         return None
+    if "road" in st and len(st.get("fin", _fin(st))) >= len(SIDO):
+        left = _left(st)
+        return {"got": min(st["rgot"], st["total"]), "total": st["total"], "t0": st.get("t0"), "road": True,
+                "now": SIDO_NAME[st["now"] if st.get("now") in left else left[0]] if left else "", "done": len(st["road"]), "n": len(SIDO)}
     return {"got": min(st.get("got", 0), st["total"]), "total": st["total"], "t0": st.get("t0"),
             "now": next((SIDO_NAME[c] for c in ([st["now"]] if st.get("now") else []) + SIDO if c not in st.get("fin", _fin(st))), ""), "done": st["i"], "n": len(SIDO)}
 
@@ -292,33 +323,61 @@ def off_until():
         con.close()
 
 
-def _one(con, r, off):
-    """가게 하나의 주변. 위치를 못 찾으면 None."""
+def _roads(around, home):
+    """길마다 센 것. around: (길 이름, 거리) 목록. r: 길 이름(많은 순, 화면에 안 적는 길은 빈칸), k: 1km 안 수, q: 거리별 {길 번호: 수}, h: 이 가게 길 번호."""
+    tot = {}
+    for name, _ in around:
+        if name:
+            tot[name] = tot.get(name, 0) + 1
+    if home:
+        tot.setdefault(home, 0)
+    names = sorted(tot, key=lambda x: (-tot[x], x))
+    if home and names.index(home) >= NO_ROAD:
+        names.remove(home)
+        names.insert(NO_ROAD - 1, home)
+    names = names[:NO_ROAD]
+    no = {x: i for i, x in enumerate(names)}
+    q = []
+    for R in RADII:
+        c = {}
+        for name, d in around:
+            if d <= R and name in no:
+                c[no[name]] = c.get(no[name], 0) + 1
+        q.append(c)
+    show = {no[home]} if home else set()
+    for c in q:
+        show.update(sorted(c, key=lambda i: (-c[i], i))[:ROAD_TOP])
+    return no, {"r": [x if i in show else "" for i, x in enumerate(names)], "k": [tot[x] for x in names], "q": q, "h": no[home] if home else None}
+
+
+def _one(con, r, off, roads=False):
+    """가게 하나의 주변. 위치를 못 찾으면 None. roads: 이 지역의 도로 이름을 다 받았는지."""
     k = addr_key(r.get("addr"))
     if k is None:
         return None
-    inb = con.execute("SELECT id, gen, name, cat, lat, lon FROM shop WHERE rk=?", (k,)).fetchall()
+    inb = con.execute("SELECT id, gen, name, cat, lat, lon, rd FROM shop WHERE rk=?", (k,)).fetchall()
     if not inb and _LOT.match(" ".join((r.get("addr") or "").split())):
-        inb = con.execute("SELECT id, gen, name, cat, lat, lon FROM shop WHERE lk=? LIMIT 50", (k,)).fetchall()
+        inb = con.execute("SELECT id, gen, name, cat, lat, lon, rd FROM shop WHERE lk=? LIMIT 50", (k,)).fetchall()
     gen = max((x[1] for x in inb), default=0)
-    inb = [x for x in inb if x[1] == gen] + con.execute("SELECT id, 0, name, cat, lat, lon FROM fresh WHERE rk=? AND g IS NOT NULL", (k,)).fetchall()
+    inb = [x for x in inb if x[1] == gen] + con.execute("SELECT id, 0, name, cat, lat, lon, rd FROM fresh WHERE rk=? AND g IS NOT NULL", (k,)).fetchall()
     if not inb:
         return None
     me = next((x for n in (r.get("bssh_nm"), r.get("name_before")) if n for x in inb if same_name(n, x[2])), None)
-    lat, lon = (me or inb[0])[4:]
+    lat, lon, home = (me or inb[0])[4:]
+    home = home or next((x[6] for x in inb if x[6]), None)  # 옛 기록과 섞인 건물은 이름이 있는 줄에서
     kx, ky = 111320 * math.cos(math.radians(lat)), 110950
     gy, gx = int(lat / DLAT), int(lon / DLON)
     seen, around = set(), []
     for y in (gy - 1, gy, gy + 1):
-        for i, g, name, cat, la, lo in con.execute(
-                "SELECT id, gen, name, cat, lat, lon FROM shop WHERE g BETWEEN ?1 AND ?2 UNION ALL "
-                "SELECT id, 0, name, cat, lat, lon FROM fresh WHERE g BETWEEN ?1 AND ?2 ORDER BY 2 DESC",
+        for i, g, name, cat, la, lo, rd in con.execute(
+                "SELECT id, gen, name, cat, lat, lon, rd FROM shop WHERE g BETWEEN ?1 AND ?2 UNION ALL "
+                "SELECT id, 0, name, cat, lat, lon, rd FROM fresh WHERE g BETWEEN ?1 AND ?2 ORDER BY 2 DESC",
                 (y * 100000 + gx - 1, y * 100000 + gx + 1)):
             dx, dy = (lo - lon) * kx, (la - lat) * ky
             d = math.hypot(dx, dy)
             if d <= RADII[-1] and i not in seen and i not in off and not (me and i == me[0]):
                 seen.add(i)
-                around.append((d, int(math.atan2(-dy, dx) / math.tau * 256) % 256, i, name, cat))
+                around.append((d, int(math.atan2(-dy, dx) / math.tau * 256) % 256, i, name, cat, rd))
     around.sort()
     n = []
     for R in RADII:
@@ -330,8 +389,13 @@ def _one(con, r, off):
         n.append(c)
     cat = me[3] if me else None
     same = [x for x in around if x[4] == cat]
-    return {"me": me[0] if me else None, "c": cat, "n": n, "s": [[x[3], round(x[0]), x[2]] for x in same[:NEAREST]],
+    out = {"me": me[0] if me else None, "c": cat, "n": n, "s": [[x[3], round(x[0]), x[2]] for x in same[:NEAREST]],
             "a": _b64((x[0], x[1]) for x in same), "b": _b64((x[0], x[1]) for x in around if x[4] != cat)}
+    if roads and home:
+        no, w = _roads([(x[5], x[0]) for x in around], home)
+        idx = lambda xs: base64.b64encode(bytes(no.get(x[5], NO_ROAD) for x in xs)).decode()
+        out["w"] = dict(w, a=idx(same), b=idx(x for x in around if x[4] != cat))  # a·b: 위 점들과 같은 차례의 길 번호
+    return out
 
 
 def build(rows, bucket_n=64):
@@ -343,6 +407,7 @@ def build(rows, bucket_n=64):
         st = _state(con)
         if not st.get("ready"):
             return [], "", []
+        road = [w for c in st.get("road", []) for w in SIDO_NAME[c].split("·")]
         wait = [w for c, n in SIDO_NAME.items() if c not in st["ready"] for w in n.split("·")]
         shops = {}
         for r in rows:  # 같은 가게는 가장 최근 변경 건으로
@@ -350,7 +415,7 @@ def build(rows, bucket_n=64):
             if r.get("lcns_no") and (not o or (r.get("chng_dt") or "") > (o.get("chng_dt") or "")):
                 shops[r["lcns_no"]] = r
         # 받은 시·도가 늘거나 새 자료로 바뀌면 다시 셈(시·도 경계 근처까지 맞게)
-        ver = hashlib.sha256(json.dumps(st["ready"], sort_keys=True).encode()).hexdigest()[:8]
+        ver = hashlib.sha256(json.dumps([st["ready"], st.get("road", [])], sort_keys=True).encode()).hexdigest()[:8]
         off_at = (con.execute("SELECT v FROM meta WHERE k='off_at'").fetchone() or [""])[0]
         today, off = dt.date.today().strftime("%Y%m%d"), None
         if off_at != today or con.execute("SELECT 1 FROM off WHERE ver=? LIMIT 1", (ver,)).fetchone() is None:
@@ -366,7 +431,7 @@ def build(rows, bucket_n=64):
             if lc in have and have[lc][0] == sig:
                 out[lc] = json.loads(have[lc][1])
                 continue
-            v = _one(con, r, off) if r.get("region") not in wait else None  # 덜 받은 지역은 세지 않음(적게 나오므로)
+            v = _one(con, r, off, r.get("region") in road) if r.get("region") not in wait else None  # 덜 받은 지역은 세지 않음(적게 나오므로)
             out[lc] = json.loads(json.dumps(v))
             con.execute("INSERT OR REPLACE INTO near VALUES(?,?,?)", (lc, sig, json.dumps(v, ensure_ascii=False)))
         con.commit()

@@ -118,7 +118,7 @@ def row_of(x):
         lat = lon = None
     if lat is None or not (33 < lat < 39.5 and 124 < lon < 132):
         lat = lon = None  # 좌표가 빈 곳은 near.py가 같은 건물 위치로 채움
-    return (name, near.CATS.index(cat_of(kind, name)), d, near.addr_key(x.get("ROAD_NM_ADDR")), near.addr_key(x.get("LOTNO_ADDR")), lat, lon)
+    return (name, near.CATS.index(cat_of(kind, name)), d, near.addr_key(x.get("ROAD_NM_ADDR")), near.addr_key(x.get("LOTNO_ADDR")), lat, lon, near.road_of(x.get("ROAD_NM_ADDR")))
 
 
 def save(con, svc, items):
@@ -126,7 +126,7 @@ def save(con, svc, items):
         i = -int.from_bytes(hashlib.sha256((svc + str(x.get("MNG_NO"))).encode()).digest()[:6], "big") - 1  # 상가정보 번호와 안 겹치게 음수
         v = row_of(x) if str(x.get("SALS_STTS_CD")).lstrip("0") == "1" else None
         if v:
-            con.execute("INSERT OR REPLACE INTO fresh(id,name,cat,prms,rk,lk,lat,lon) VALUES(?,?,?,?,?,?,?,?)", (i,) + v)
+            con.execute("INSERT OR REPLACE INTO fresh(id,name,cat,prms,rk,lk,lat,lon,rd) VALUES(?,?,?,?,?,?,?,?,?)", (i,) + v)
         else:
             con.execute("DELETE FROM fresh WHERE id=?", (i,))
 

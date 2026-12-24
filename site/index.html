@@ -259,6 +259,13 @@ button.br{width:100%;padding:0;border:0;border-radius:4px;background:none;color:
 .tl{list-style:none;margin:10px 0 0;padding:0}.tl li{position:relative;padding:0 0 10px 20px;font-size:13.5px;line-height:1.55;word-break:keep-all}.tl li:before{content:"";position:absolute;left:1px;top:6px;width:9px;height:9px;border-radius:50%;background:#c9c5bc}.tl li:not(:last-child):after{content:"";position:absolute;left:5px;top:17px;bottom:-4px;width:1px;background:#ddd8cd}.tl li.now:before{background:#1d4ed8}.tl li:last-child{padding-bottom:0}.tl span{color:#57534e}.tl em{font-style:normal;font-weight:700;color:#1d4ed8}
 .hy{margin:8px 0 0;font-size:13.5px;line-height:1.55}.hy>div{display:grid;grid-template-columns:64px minmax(0,1fr);gap:10px;padding:6px 0}.hy>div+div{border-top:1px solid #eeebe4}.hy dt{font-weight:600;color:#57534e}.hy dd{margin:0;overflow-wrap:anywhere;word-break:keep-all}.hy .ok{color:var(--acc2)}.hy .bad{color:#b42318}.hy p{margin:4px 0 0}
 #shN{margin-top:10px}
+/* 주변 가게의 길별 보기: 메인·이면·배후 */
+.zg{--z0:#14532d;--z1:#4fa36f;--z2:#bcc3b6}.zi{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}.ph .vw{margin-left:auto}.vw+.sg{margin-left:-4px}
+.br.rb{grid-template-columns:92px minmax(0,1fr) 44px}.rb span:first-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.br.rb.me{color:var(--ink)}
+table.zt{min-width:0;width:100%;border-collapse:collapse;font-size:13.5px;font-variant-numeric:tabular-nums}.zt th,.zt td{position:static;border:0;background:none;text-align:right;white-space:nowrap;vertical-align:top}.zt th{padding:0 0 6px;font-size:12.5px;font-weight:600;color:#57534e;border-bottom:1px solid var(--line)}.zt td{padding:10px 0;border-bottom:1px solid #eeebe4}.zt tr:last-child td{border-bottom:0}.zt th:first-child,.zt td:first-child{text-align:left}.zt td b{font-size:16px;font-weight:800;letter-spacing:-.3px}.zt td:first-child b{font-size:14px}.zt small{display:block;font-size:12px;color:#6b655b}.zt .hm small{color:#1d4ed8;font-weight:700}
+.zt th+th,.zt td+td{padding-left:8px}@media(min-width:1120px) and (max-width:1299px){.zt :is(th,td):last-child{display:none}}
+.lk{color:var(--acc2);font-weight:700;text-underline-offset:3px}
+@media(max-width:640px){.ph .vw{margin-left:0}.vw+.sg{margin-left:0}.ph:has(.vw)>small{flex:1 0 60%}}
 /* PC 넓은 화면: 창을 옆으로 넓혀 내리지 않고 한눈에 봄(위 동네 움직임, 왼쪽 주변 가게, 오른쪽 이력·위생) */
 @media(min-width:1120px){.shc:has(.mv){width:min(1340px,calc(100vw - 40px))}.shs:has(.mv){display:grid;grid-template-columns:minmax(0,1fr) minmax(330px,392px);gap:10px}.shs>.mv{grid-column:1/-1;display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:0 34px;padding:12px 20px}.mv .ph{display:block}.mv .ph small{display:block;margin-top:2px}.mv .t4,.mv .nt0{margin:0}.shs>#shN,.shs>.g2{margin:0}#shN>.pn{height:100%;box-sizing:border-box}
 .shs>.g2{display:flex;flex-direction:column}.g2 .pn:last-child{flex:1}.shs:has(.mv)>.sr{grid-column:1/-1;margin:0 4px}}
@@ -471,7 +478,7 @@ function keepView(){
   if(!KEEP||!PW)return;const s=CL?CSAVE:$('since').value;
   sessionStorage.setItem('ow_keep',JSON.stringify({day:today(),v:viewNow(),s,df:s===lastDay(DATA.rows),cs:CL?$('since').value:'',u:$('upd').value,n:$('pgSize').value,p:PG,y:scrollY,
     r:[...on],kw:$('kw').value,ind:$('ind').value,ck:CKS.map(i=>$(i).checked),
-    bx:BX,bo:BX&&opens(BOX[BX].l),by:$('nwS').scrollTop,sh:SHL,sr:SHR,sy:$('shS').scrollTop,ask:!$('ask').hidden,rk:RK,rf:RQF,ro:[...$('bl').querySelectorAll('details[open]')].map(d=>d.dataset.id)}))}
+    bx:BX,bo:BX&&opens(BOX[BX].l),by:$('nwS').scrollTop,sh:SHL,sr:SHR,sv:SHV,sy:$('shS').scrollTop,ask:!$('ask').hidden,rk:RK,rf:RQF,ro:[...$('bl').querySelectorAll('details[open]')].map(d=>d.dataset.id)}))}
 const keepTry=()=>{try{keepView()}catch(e){}};
 addEventListener('pagehide',keepTry);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')keepTry()});// 휴대폰은 뒤에 둔 창을 말없이 닫았다가 새로 열기도 함
@@ -489,7 +496,8 @@ async function backView(){
   if(ACTAT===at)scrollTo(0,k.y);
   if(k.ask&&window.LOG_URL){showAsk(true);askKind(k.rk)}
   if(k.bx&&!(k.bx==='prog'&&$('prog').hidden)){boxShow(k.bx);$(BOX[k.bx].l).querySelectorAll('details').forEach((d,i)=>{d.open=!!k.bo[i]});$('nwS').scrollTop=k.by}
-  else if(k.sh)areaShow(k.sh).then(()=>{if(SHL!==k.sh||!SHE)return;if(k.sr!==SHR&&$('shN')){SHR=k.sr;$('shN').innerHTML=nearHtml()}$('shS').scrollTop=k.sy})}
+  if(k.sv)SHV=k.sv;
+  if(k.sh&&!BX)areaShow(k.sh).then(()=>{if(SHL!==k.sh||!SHE)return;if(k.sr!==SHR&&$('shN')){SHR=k.sr;$('shN').innerHTML=nearHtml()}$('shS').scrollTop=k.sy})}
 // 뒤로 가기: 창이 열려 있으면 창만 닫고, 메뉴를 옮겼으면 앞 메뉴의 보던 자리로. 맨 처음 화면에서만 사이트를 나감
 let HOLD=true;const VAT={};// HOLD: 되돌리는 중이라 방문 기록을 쌓지 않음, VAT: 메뉴마다 보던 쪽과 자리
 const histView=k=>{if(!HOLD&&(history.state||{}).v!==k)history.pushState({v:k},'')};
@@ -967,7 +975,7 @@ $('faqB').onclick=()=>boxShow('faq');$('btnNews').onclick=()=>boxShow('news');$(
 {let dn=false;$('nwP').onpointerdown=e=>{dn=e.target===$('nwP')};$('nwP').onclick=e=>{if(dn&&e.target===$('nwP'))boxShow(null)}}
 document.addEventListener('keydown',e=>{if(e.key==='Escape')boxShow(null)});
 // 상권분석 창: 그림을 누르면 area.enc.json(상권 자료)을 그때 받아 보여 줌. 그리는 사이 표가 새로 그려져도 닫으면 같은 가게로 초점이 돌아감
-let AR=null,AIV='',SHL=null,SHE=null,NR=null,NRC={},SHR=500;
+let AR=null,AIV='',SHL=null,SHE=null,NR=null,NRC={},SHR=500,SHV='road';// SHV: 주변 가게를 길별(road)로 볼지 업종별(cat)로 볼지
 async function loadArea(){
   const enc=await fetch('area.enc.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw new Error();return r.json()});
   if(enc.iv!==AIV){AR=await decrypt(enc,PW,true);AIV=enc.iv;NRC={}}}
@@ -976,16 +984,36 @@ async function loadNear(l){
   if(!AR.near)return null;const k=/^\d{6}$/.test(l.slice(-6))?+l.slice(-6)%AR.near.n:0;
   if(!NRC[k])NRC[k]=await decrypt(await fetch('near-'+String(k).padStart(2,'0')+'.enc.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw new Error();return r.json()}),PW,true);
   return NRC[k][l]}
+const shW=x=>x===1000?'1km':x+'m';
+const rSeg=()=>'<div class="sg" role="group" aria-label="거리 고르기">'+[300,500,1000].map(x=>'<button type="button" data-r="'+x+'" aria-pressed="'+(x===SHR)+'">'+shW(x)+'</button>').join('')+'</div>';
+const vSeg=()=>'<div class="sg vw" role="group" aria-label="보는 방법">'+[['road','길별'],['cat','업종별']].map(x=>'<button type="button" data-v="'+x[0]+'" aria-pressed="'+(x[0]===SHV)+'">'+x[1]+'</button>').join('')+'</div>';
+const nearAsOf=A=>'<small>'+A.ym.slice(0,4)+'년 '+ +A.ym.slice(4)+'월 기준'+(A.fresh?' + 새로 연 가게와 폐업 반영('+md(A.fresh<A.off?A.fresh:A.off)+')':A.off?', 그 뒤 확인된 폐업은 뺌('+md(A.off)+'까지)':'')+'</small>';
+// 길별 보기. 1km 안에서 그 길에 있는 음식점 수로 나눔: 30곳 이상 메인, 10곳 이상 이면, 나머지 배후. 거리를 바꿔도 구분은 안 바뀜
+const ZN=['메인 상권','이면 상권','배후 상권'],ZS=['길에 30곳 이상','길에 10~29곳','길에 10곳 미만'],zone=n=>n>=30?0:n>=10?1:2;
+function roadHtml(){
+  const v=NR,w=v.w,i=[300,500,1000].indexOf(SHR),c=w.q[i],W=shW(SHR),tot=Object.values(v.n[i]).reduce((a,b)=>a+b,0),me=c[w.h]||0,Z=w.k.map(zone),zc=z=>'var(--z'+z+')';
+  const L=Object.entries(c).map(x=>[+x[0],x[1]]).sort((a,b)=>b[1]-a[1]||a[0]-b[0]),T=L.slice(0,7);if(me&&!T.some(x=>x[0]===w.h))T[6]=L.find(x=>x[0]===w.h);
+  const rest=L.length-T.length,sum=l=>l.reduce((a,b)=>a+b[1],0),known=sum(L),m=T.length?T[0][1]:1,top=L.length&&me===L[0][1];
+  const D=[];[[v.a,w.a],[v.b,w.b]].forEach(([p,q])=>{const b=atob(p),g=atob(q);for(let j=0;j<g.length;j++){const d=b.charCodeAt(j*2+1)*4;if(d<=SHR){const k=g.charCodeAt(j);D.push([b.charCodeAt(j*2)/256*2*Math.PI,d,k===255?2:Z[k]])}}});
+  const z=tot>600?1.7:SHR===1000?2.1:SHR===500?2.7:3.4,dot=x=>'<circle cx="'+(115+Math.cos(x[0])*x[1]/SHR*106).toFixed(1)+'" cy="'+(115+Math.sin(x[0])*x[1]/SHR*106).toFixed(1)+'" r="'+z+'" fill="'+zc(x[2])+'"/>';
+  return'<section class="pn zg"><div class="ph"><h3>주변 가게</h3>'+nearAsOf(AR.near)+vSeg()+rSeg()+'</div>'
+  +'<p class="sm1">이 가게는 <b>'+ZN[Z[w.h]]+'</b>('+esc(w.r[w.h])+')에 있어요. '+W+' 안에 다른 음식점이 '+(tot?tot.toLocaleString()+'곳 있고, '+(me?'그중 '+(top?'가장 많은 ':'')+me.toLocaleString()+'곳이 이 길에 있어요.':'이 길에는 없어요.'):'없어요.')+'</p>'
+  +'<div class="g3"><div><svg class="rd" viewBox="0 0 230 230" role="img" aria-label="이 가게를 가운데 두고 주변 음식점을 메인·이면·배후 상권 색으로 찍은 그림. 위쪽이 북쪽"><circle cx="115" cy="115" r="110" fill="#fafaf8" stroke="#ddd8cd"/><circle cx="115" cy="115" r="53" fill="none" stroke="#ddd8cd" stroke-dasharray="3 3"/>'+D.sort((a,b)=>b[2]-a[2]).map(dot).join('')
+  +'<g font-size="10.5" font-weight="700" fill="#57534e" text-anchor="middle" stroke="#fafaf8" stroke-width="4" paint-order="stroke"><text x="115" y="66">'+SHR/2+'m</text><text x="115" y="17">'+W+'</text></g><circle cx="115" cy="115" r="7.5" fill="#1d4ed8" stroke="#fff" stroke-width="2.5"/></svg><div class="lg"><span><i style="background:#1d4ed8"></i>이 가게</span>'+ZN.map((x,j)=>'<span><i style="background:'+zc(j)+'"></i>'+x.slice(0,2)+'</span>').join('')+'</div></div>'
+  +'<div><h4>길별 음식점 수</h4>'+T.map(x=>'<div class="br rb'+(x[0]===w.h?' me':'')+'"><span title="'+esc(w.r[x[0]])+'">'+esc(w.r[x[0]])+'</span><i style="width:'+x[1]/m*100+'%;background:'+zc(Z[x[0]])+'"></i><span>'+x[1].toLocaleString()+'곳</span></div>').join('')+(rest?'<p class="nt0">그 밖의 길 '+rest.toLocaleString()+'개에 '+(known-sum(T)).toLocaleString()+'곳이 더 있어요.</p>':'')+(tot>known?'<p class="nt0">길 이름을 모르는 '+(tot-known).toLocaleString()+'곳은 길별 수에서 뺐어요.</p>':'')+'</div>'
+  +'<div><h4>상권별 비교</h4><table class="zt"><thead><tr><th>구분</th><th>길</th><th>음식점</th><th>비율</th></tr></thead><tbody>'+ZN.map((x,j)=>{const l=L.filter(y=>Z[y[0]]===j),n=sum(l);return'<tr'+(j===Z[w.h]?' class="hm"':'')+'><td><i class="zi" style="background:'+zc(j)+'"></i><b>'+x+'</b><small>'+(j===Z[w.h]?'이 가게가 있는 곳':ZS[j])+'</small></td><td>'+l.length+'개</td><td><b>'+n.toLocaleString()+'곳</b></td><td>'+(known?Math.round(n/known*100):0)+'%</td></tr>'}).join('')+'</tbody></table></div></div>'
+  +'<p class="nt0">메인·이면·배후는 1km 안에서 그 길에 있는 음식점 수로 이 사이트가 나눈 거예요(30곳 이상, 10~29곳, 10곳 미만).</p></section>'}
 let ETC=false; // 업종별 가게 수의 '그 밖'을 펼쳤는지
 function nearHtml(){
   const e=SHE,H=(m,t)=>'<section class="pn"><h3>주변 가게</h3><p class="nt0"><b>'+m+'</b><br>'+t+'</p></section>',A=AR.near,v=NR;
   if(v==='x')return H('주변 가게를 불러오지 못했어요.','창을 닫고 잠시 뒤 다시 눌러 주세요.');
   if(!v)return!A||A.wait.includes(e.region)?H('이 지역 자료를 받는 중이에요.','전국 음식점 위치를 차례로 받고 있어요. 다 받으면 여기에 동그라미 그림이 나와요.'):H('아직 이 가게의 위치를 찾지 못했어요.','최근에 문을 연 가게는 주변 가게 자료에 아직 없을 수 있어요.');
+  if(v.w&&SHV==='road')return roadHtml();
   const C=A.cats,k=v.c==null?'':C[v.c],W=x=>x===1000?'1km':x+'m',c=v.n[[300,500,1000].indexOf(SHR)],tot=Object.values(c).reduce((a,b)=>a+b,0),me=c[v.c]||0;
   const L=Object.entries(c).map(x=>[C[x[0]],x[1]]).filter(x=>x[0]!=='기타').sort((a,b)=>b[1]-a[1]),T=L.slice(0,6);if(me&&k!=='기타'&&!T.some(x=>x[0]===k))T[5]=[k,me];
   const etc=tot-T.reduce((a,b)=>a+b[1],0);E=Object.entries(c).map(x=>[C[x[0]],x[1]]).filter(x=>!T.some(t=>t[0]===x[0])).sort((a,b)=>(a[0]==='기타')-(b[0]==='기타')||b[1]-a[1]);if(E.length===1)T.push(E[0]);else if(etc)T.push(['그 밖',etc]);const m=Math.max(...T.map(x=>x[1])),rk=L.filter(x=>x[1]>me).length+1;
   const P=t=>{const b=atob(t),o=[];for(let i=0;i<b.length;i+=2){const d=b.charCodeAt(i+1)*4;if(d<=SHR)o.push([b.charCodeAt(i)/256*2*Math.PI,d])}return o},z=tot>600?1.4:SHR===1000?2.1:SHR===500?2.7:3.4,dot=g=>x=>'<circle cx="'+(115+Math.cos(x[0])*x[1]/SHR*106).toFixed(1)+'" cy="'+(115+Math.sin(x[0])*x[1]/SHR*106).toFixed(1)+'" r="'+(g?z+1.4:z)+'" fill="'+(g?'#15803d" stroke="#fff" stroke-width=".8':'#c9c5bc')+'"/>';
-  return'<section class="pn"><div class="ph"><h3>주변 가게</h3><small>'+A.ym.slice(0,4)+'년 '+ +A.ym.slice(4)+'월 기준'+(A.fresh?' + 새로 연 가게와 폐업 반영('+md(A.fresh<A.off?A.fresh:A.off)+')':A.off?', 그 뒤 확인된 폐업은 뺌('+md(A.off)+'까지)':'')+'</small><div class="sg" role="group" aria-label="거리 고르기">'+[300,500,1000].map(x=>'<button type="button" data-r="'+x+'" aria-pressed="'+(x===SHR)+'">'+W(x)+'</button>').join('')+'</div></div>'
+  return'<section class="pn"><div class="ph"><h3>주변 가게</h3>'+nearAsOf(A)+(v.w?vSeg():'')+rSeg()+'</div>'
   +'<p class="sm1">'+W(SHR)+' 안에 다른 음식점이 '+(tot?'<b>'+tot.toLocaleString()+'곳</b>'+(k&&k!=='기타'?' 있고, 그중 같은 업종('+esc(k)+')은 '+(me?'<b>'+me.toLocaleString()+'곳</b>이에요. 업종 가운데 '+(rk===1?'가장':rk+'번째로')+' 많아요.':'없어요.'):' 있어요.'):'없어요.')+'</p>'
   +'<div class="g3"><div><svg class="rd" viewBox="0 0 230 230" role="img" aria-label="이 가게를 가운데 두고 주변 음식점을 거리와 방향대로 찍은 그림. 위쪽이 북쪽"><circle cx="115" cy="115" r="110" fill="#fafaf8" stroke="#ddd8cd"/><circle cx="115" cy="115" r="53" fill="none" stroke="#ddd8cd" stroke-dasharray="3 3"/>'+P(v.b).map(dot(0)).join('')+P(v.a).map(dot(k)).join('')
   +'<g font-size="10.5" font-weight="700" fill="#57534e" text-anchor="middle" stroke="#fafaf8" stroke-width="4" paint-order="stroke"><text x="115" y="66">'+SHR/2+'m</text><text x="115" y="17">'+W(SHR)+'</text></g><circle cx="115" cy="115" r="7.5" fill="#1d4ed8" stroke="#fff" stroke-width="2.5"/></svg><div class="lg"><span><i style="background:#1d4ed8"></i>이 가게</span>'+(k?'<span><i style="background:#15803d"></i>'+esc(k)+'</span>':'')+'<span><i style="background:#c9c5bc"></i>'+(k?'다른 업종':'음식점')+'</span></div></div>'
@@ -1004,7 +1032,7 @@ function areaHtml(e){const AT=AR.at||{};
   +(o.h||[]).map(x=>'<li><b>'+esc(x[0])+'</b><br><span>'+(x[1]?ym(x[1])+' ~ '+ym(x[2])+', '+lived(x[1],x[2]):ym(x[2])+' 폐업')+'</span></li>').join('')+'</ol><p class="nt0">'+(o.h?'':'이 주소에서 전에 문 닫은 가게는 모은 기록에 없어요. ')+'사장이 바뀐 기록은 2026-12-14부터 모아서 <b>그 전에 바뀐 적이 있는지는 알 수 없어요.</b> 폐업 기록은 '+fmt(AR.past||'20261216')+'부터 있어요.</p></section>';
   const R=AR.ready||{},ps=o.p||[],lc=past[past.length-1],old=lc?ps.filter(x=>x[0]&&x[0]<lc).length:0;
   h+='<section class="pn">'+PH('위생과 처분 기록',AT.g&&AT.p?(AT.g<AT.p?AT.g:AT.p):'')+'<dl class="hy"><div><dt>위생등급</dt><dd>'+(o.g?'<b class="ok">'+esc(o.g[0])+'</b>'+(o.g[1]?' '+fmt(o.g[1])+' 지정':''):R.g?'지금 받은 등급이 없어요':'자료를 모으는 중이에요')+'</dd></div><div><dt>행정처분</dt><dd>'+(ps.length?'<b class="bad">'+ps.length+'건</b>'+ps.map(x=>'<p>'+fmt(x[0])+' <b>'+esc(x[1])+'</b>'+(x[2]?'<br>'+esc(x[2]):'')+'</p>').join(''):R.p?'지금 공개된 처분이 없어요':'자료를 모으는 중이에요')+'</dd></div></dl>'+(old?'<p class="nt0">'+(old===ps.length?'지금 사장으로 바뀌기 전에 받은 처분이에요.':old+'건은 지금 사장으로 바뀌기 전에 받은 처분이에요.')+'</p>':'')+'</section></div>';
-  return h+'<p class="sr">'+(NR&&NR!=='x'?'주변 가게: 소상공인시장진흥공단 상가정보'+(AR.near.fresh?'(석 달마다)에 행정안전부 인허가 자료로 새로 연 가게를 더하고, 문 닫은 가게는 뺐어요. 보통 며칠 안에 반영돼요. ':'예요. '+ +AR.near.ym.slice(4)+'월 뒤 문 닫은 가게는 뺐고, 새로 연 가게는 정부의 새 가게 자료(API)가 열리면 바로 더해요. ')+'나머지: ':'')+'식품안전나라 자료를 모은 기록이에요. 매출과 유동인구는 들어 있지 않아요.</p>'}
+  return h+'<p class="sr">'+(NR&&NR!=='x'?'주변 가게: 소상공인시장진흥공단 상가정보'+(AR.near.fresh?'(석 달마다)에 행정안전부 인허가 자료로 새로 연 가게를 더하고, 문 닫은 가게는 뺐어요. 보통 며칠 안에 반영돼요. ':'예요. '+ +AR.near.ym.slice(4)+'월 뒤 문 닫은 가게는 뺐고, 새로 연 가게는 정부의 새 가게 자료(API)가 열리면 바로 더해요. ')+'나머지: ':'')+'식품안전나라 자료를 모은 기록이에요.<br>매출과 유동인구는 넣을 수 있는 숫자 자료가 없어 뺐어요. 세부 내용은 소상공인365에서 확인할 수 있어요. <a class="lk" href="https://bigdata.sbiz.or.kr/" target="_blank" rel="noopener">소상공인365 열기</a></p>'}
 async function areaShow(l){
   const e=l&&oneRow(DATA.rows).find(r=>r.lcns_no===l),w=innerWidth-document.documentElement.clientWidth,was=SHL;SHL=e?l:null;
   $('shP').hidden=!e;$('app').inert=!!e;document.body.classList.toggle('nwo',!!e);document.body.style.paddingRight=e&&w?w+'px':'';histPop(!!e);
@@ -1015,6 +1043,7 @@ async function areaShow(l){
 $('tb').addEventListener('click',e=>{const b=e.target.closest('.arb');if(b)areaShow(b.dataset.l)});
 $('shX').onclick=()=>areaShow(null);
 $('shS').addEventListener('click',e=>{const t=e.target.closest('[data-etc]');if(t){ETC=!ETC;$('shN').innerHTML=nearHtml();$('shN').querySelector('[data-etc]').focus({preventScroll:true});const x=$('shN').querySelector('.bx');if(x)x.scrollIntoView({block:'nearest'});return}
+  const g=e.target.closest('[data-v]');if(g){SHV=g.dataset.v;$('shN').innerHTML=nearHtml();$('shN').querySelector('[data-v="'+SHV+'"]').focus({preventScroll:true});return}
   const b=e.target.closest('[data-r]');if(!b)return;SHR=+b.dataset.r;$('shN').innerHTML=nearHtml();$('shN').querySelector('[data-r="'+SHR+'"]').focus({preventScroll:true})});
 {let dn=false;$('shP').onpointerdown=e=>{dn=e.target===$('shP')};$('shP').onclick=e=>{if(dn&&e.target===$('shP'))areaShow(null)}}
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&SHL)areaShow(null)});
