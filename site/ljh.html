@@ -56,6 +56,8 @@ td.ip .bt{display:inline-block;margin-left:5px;padding:0 5px;border-radius:3px;b
 .note{margin-top:14px;font-size:12px;color:var(--sub);line-height:1.6}
 .reqs{background:#fff;border:1px solid var(--line);border-top:3px solid var(--acc);border-radius:8px;margin-bottom:16px}
 .reqs h2{display:flex;align-items:center;gap:8px;margin:0;padding:12px 16px;font-size:16px}.reqs h2 span{font-size:13px;font-weight:600;color:var(--sub)}.reqs h2 span.on{color:#b45309}.reqs h2{white-space:nowrap}.reqs h2 button{flex:none;margin-left:auto;padding:6px 10px;font-size:13px;font-weight:400}
+.reqs h2{padding:0 16px 0 0}.reqs h2 .fold{display:flex;align-items:center;gap:8px;flex:1;min-width:0;margin:0;padding:14px 0 14px 16px;border:0;border-radius:8px;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.reqs .fold::before{content:"";flex:none;width:7px;height:7px;margin:0 4px 0 1px;border:solid var(--sub);border-width:0 2px 2px 0;transform:rotate(-45deg)}.reqs .fold[aria-expanded=true]::before{transform:translateY(-2px) rotate(45deg)}
 .reqs details{border-top:1px solid var(--line)}.reqs summary{display:flex;align-items:center;gap:10px;padding:12px 16px;cursor:pointer;list-style:none}.reqs summary::-webkit-details-marker{display:none}
 .reqs .ti{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}.rst{white-space:nowrap;border-radius:4px;padding:2px 8px;font-size:12px;font-weight:700;background:#f5f5f4;color:#57534e}.rst.w{background:#fffbeb;color:#b45309}.rst.d{background:var(--soft);color:var(--acc2)}
 .reqs .rb{padding:0 16px 16px}.reqs .rb p{margin:6px 0 12px;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.7;font-size:15px}.reqs textarea{display:block;width:100%;height:110px;border:1px solid var(--line);border-radius:4px;padding:10px 12px;font:inherit;font-size:16px;line-height:1.6;resize:vertical}
@@ -121,8 +123,8 @@ td.c-ipdev{color:var(--sub);font-size:12px}
 <div class="note">· 시각은 한국 시간이에요. 자료는 낮에 30분, 밤(저녁 8시~새벽 6시)에 2시간마다 받으러 가요.<br>· <b>실패</b>는 정부 서버가 답하지 않거나 거절한 때예요. 다음 회차에 저절로 다시 받으니 보통은 빠지는 자료가 없어요.<br>· 정부 변경 목록은 최근 7일치를 통째로 줘서 받은 건수는 늘 많고, <b>새로 들어온 건수</b>가 진짜 새 자료예요.<br>· 12월 23일 전 이력은 자동 갱신 실행 기록에서 옮겨 왔어요. 그래서 그때 남기지 않은 건수는 '-'로 나와요.</div>
 </main>
 <main id="vLog">
-<section class="reqs"><h2>의견 게시판 <span id="rqN"></span><button type="button" id="rqRe">새로 고침</button></h2><div id="rqL"></div></section>
-<section class="reqs"><h2>업데이트 소식 <span id="nwN"></span><button type="button" id="nwRe">새로 고침</button></h2><div id="nwL"></div></section>
+<section class="reqs"><h2><button type="button" class="fold" aria-expanded="false" aria-controls="rqL">의견 게시판 <span id="rqN"></span></button><button type="button" id="rqRe">새로 고침</button></h2><div id="rqL" hidden></div></section>
+<section class="reqs"><h2><button type="button" class="fold" aria-expanded="false" aria-controls="nwL">업데이트 소식 <span id="nwN"></span></button><button type="button" id="nwRe">새로 고침</button></h2><div id="nwL" hidden></div></section>
 <div class="filters">
  <label>기간 <input type="date" id="from"> ~ <input type="date" id="to"></label>
  <span class="quick"><button type="button" data-d="0">오늘</button> <button type="button" data-d="6">7일</button> <button type="button" data-d="29">30일</button> <button type="button" data-d="179">6개월</button></span>
@@ -319,6 +321,9 @@ $('btnCsv').onclick=async()=>{
  const csv='\ufeff'+[head].concat(body).map(r=>r.map(q).join(',')).join('\r\n');
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='접속기록_'+name+'_'+day(0).replace(/-/g,'')+'.csv';a.click()};
 
+// 의견 게시판·업데이트 소식 칸: 처음엔 제목 줄만 보이고 누르면 펼쳐짐
+document.querySelectorAll('.fold').forEach(b=>b.onclick=()=>{const l=$(b.getAttribute('aria-controls'));l.hidden=!l.hidden;b.setAttribute('aria-expanded',String(!l.hidden))});
+
 // 의견 게시판: 답변을 올리면 사이트의 의견 게시판에 바로 보임
 const RST={a:'답변 대기',w:'검토 중',d:'답변 완료'};let RQ=[],RALL=false;const PIC={png:'image/png',jpg:'image/jpeg',jpeg:'image/jpeg'};
 // 첨부 파일: 사진은 화면에 그림으로만, 문서는 저장만 함(이 사이트에서 열어 실행되는 일이 없게)
@@ -330,7 +335,7 @@ async function fileOpen(b){const f=RQ.flatMap(r=>r.files||[]).find(x=>x.id===b.d
  catch(e){box.textContent=e.message}b.disabled=false}
 async function reqLoad(){$('rqRe').disabled=true;
  try{RQ=(await api('/admin/reqs')).rows||[];reqDraw()}
- catch(e){$('rqL').innerHTML='<div class="rmsg">'+esc(e.message==='없는 주소'?'서버가 아직 새 기능으로 바뀌지 않았어요. 몇 분 뒤 새로 고침을 눌러 주세요.':e.message)+'</div>'}
+ catch(e){$('rqN').textContent='불러오지 못했어요';$('rqL').innerHTML='<div class="rmsg">'+esc(e.message==='없는 주소'?'서버가 아직 새 기능으로 바뀌지 않았어요. 몇 분 뒤 새로 고침을 눌러 주세요.':e.message)+'</div>'}
  $('rqRe').disabled=false}
 function reqDraw(){
  // 다시 그려도 열어 둔 글과 쓰던 답변은 그대로
@@ -357,7 +362,7 @@ let NW=[],NHID=[],NALL=false;
 async function newsLoad(){$('nwRe').disabled=true;
  try{const [h,t]=await Promise.all([api('/news'),fetch('index.html',{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error('소식 글을 불러오지 못했어요.');return r.text()})]);
   NHID=h.hidden||[];NW=[...new DOMParser().parseFromString(t,'text/html').querySelectorAll('#news details[data-id]')].map(d=>({id:d.dataset.id,t:d.querySelector('.nt').textContent}));newsDraw()}
- catch(e){$('nwL').innerHTML='<div class="rmsg">'+esc(e.message==='없는 주소'?'서버가 아직 새 기능으로 바뀌지 않았어요. 몇 분 뒤 새로 고침을 눌러 주세요.':e.message)+'</div>'}
+ catch(e){$('nwN').textContent='불러오지 못했어요';$('nwL').innerHTML='<div class="rmsg">'+esc(e.message==='없는 주소'?'서버가 아직 새 기능으로 바뀌지 않았어요. 몇 분 뒤 새로 고침을 눌러 주세요.':e.message)+'</div>'}
  $('nwRe').disabled=false}
 function newsDraw(){const off=NW.filter(x=>NHID.includes(x.id)).length,n=NALL?NW.length:5;$('nwN').textContent=(NW.length-off)+'건'+(off?' · 삭제 '+off+'건':'');
  $('nwL').innerHTML=NW.slice(0,n).map(x=>{const o=NHID.includes(x.id);return '<div class="nw'+(o?' off':'')+'" data-id="'+esc(x.id)+'"><span class="muted">'+esc(x.id.slice(4,6)+'.'+x.id.slice(6,8))+'</span><span class="ti">'+esc(x.t)+'</span><button type="button"'+(o?'>되살리기':' class="del">삭제')+'</button></div>'}).join('')+(NW.length>n?'<div class="rmsg"><button type="button" id="nwAll">지난 소식 '+(NW.length-n)+'건 더 보기</button></div>':'')||'<div class="rmsg">아직 소식이 없어요.</div>'}
