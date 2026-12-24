@@ -2,7 +2,7 @@
 """
 상권분석 창의 '주변 가게'(300m·500m·1km 동그라미). 소상공인시장진흥공단 상가(상권)정보 API(data.go.kr 15012005)를 씀.
  1) fetch(): 전국 음식점 상호·업종·좌표를 시·도별로 받아 state/near.db에 둠. 분기마다 새 자료가 나오면 다시 받음
- 1-2) 도로 이름(rd)은 12/24부터 함께 받음. 그 전에 받은 지역은 다 받은 뒤 한 번 더 받아 채움(대구만 먼저). st["road"]: 도로 이름까지 받은 지역
+ 1-2) 도로 이름(rd)과 필지 번호(pnu)는 12/24부터 함께 받음. 그 전에 받은 지역은 다 받은 뒤 한 번 더 받아 채움(대구만 먼저). st["road"]: 도로 이름까지 받은 지역
  2) build(): 표에 있는 가게의 위치를 도로명 주소로 찾아 주변 가게를 세어 둠(한 번 센 가게는 다시 안 셈)
 기록 백업(archive.py)에는 안 들어감: 언제든 다시 받을 수 있는 자료라서.
 환경변수: DATA_GO_KR_KEY(공공데이터포털 인증키). 없으면 이 칸만 빠짐
@@ -104,7 +104,7 @@ def db():
     con = sqlite3.connect(os.path.join(ow.DATA_DIR, "near.db"))
     con.executescript("""
       CREATE TABLE IF NOT EXISTS shop(g INTEGER, id INTEGER, gen INTEGER, sido TEXT, name TEXT, cat INTEGER, rk INTEGER, lk INTEGER,
-        lat REAL, lon REAL, rd TEXT, PRIMARY KEY(g, id, gen)) WITHOUT ROWID;
+        lat REAL, lon REAL, rd TEXT, pnu INTEGER, PRIMARY KEY(g, id, gen)) WITHOUT ROWID;
       CREATE INDEX IF NOT EXISTS shop_rk ON shop(rk);
       CREATE TABLE IF NOT EXISTS fresh(id INTEGER PRIMARY KEY, name TEXT, cat INTEGER, prms TEXT, rk INTEGER, lk INTEGER, lat REAL, lon REAL,
         g INTEGER, rd TEXT);
@@ -117,6 +117,8 @@ def db():
     for t in ("shop", "fresh"):  # 도로 이름 칸이 없던 때 만든 기록
         if "rd" not in [r[1] for r in con.execute("PRAGMA table_info(%s)" % t)]:
             con.execute("ALTER TABLE %s ADD COLUMN rd TEXT" % t)
+    if "pnu" not in [r[1] for r in con.execute("PRAGMA table_info(shop)")]:
+        con.execute("ALTER TABLE shop ADD COLUMN pnu INTEGER")
     return con
 
 
@@ -176,7 +178,8 @@ def _rows(items, sido, gen):
         if b and not name.endswith(b):
             name += " " + b
         out.append((cell(lat, lon), i, gen, sido, name, CATS.index(cat_of(x.get("indsMclsNm"), x.get("indsSclsNm"))),
-                    addr_key(x.get("rdnmAdr")), addr_key(x.get("lnoAdr")), round(lat, 6), round(lon, 6), road_of(x.get("rdnmAdr"))))
+                    addr_key(x.get("rdnmAdr")), addr_key(x.get("lnoAdr")), round(lat, 6), round(lon, 6), road_of(x.get("rdnmAdr")),
+                    int(x["lnoCd"]) if re.fullmatch(r"\d{19}", str(x.get("lnoCd") or "")) else None))
     return out
 
 
@@ -219,7 +222,7 @@ def fetch(budget=BUDGET_S, only=None):
                     st["pages"] = max(1, math.ceil(call(key, sido, 1, 1)[1] / 1000))
                 pages = list(range(st["page"], min(st["page"] + WORKERS * 2, st["pages"] + 1)))
                 for items, _, _ in pool.map(lambda p: call(key, sido, p), pages):
-                    con.executemany("INSERT OR REPLACE INTO shop VALUES(?,?,?,?,?,?,?,?,?,?,?)", _rows(items, sido, st["gen"]))
+                    con.executemany("INSERT OR REPLACE INTO shop VALUES(?,?,?,?,?,?,?,?,?,?,?,?)", _rows(items, sido, st["gen"]))
                     got += len(items)
                     if sido not in st.get("fin", _fin(st)):
                         st["got"] = st.get("got", 0) + len(items)
@@ -391,6 +394,9 @@ def _one(con, r, off, roads=False):
     same = [x for x in around if x[4] == cat]
     out = {"me": me[0] if me else None, "c": cat, "n": n, "s": [[x[3], round(x[0]), x[2]] for x in same[:NEAREST]],
             "a": _b64((x[0], x[1]) for x in same), "b": _b64((x[0], x[1]) for x in around if x[4] != cat)}
+    pnu = con.execute("SELECT pnu FROM shop WHERE rk=? AND pnu IS NOT NULL LIMIT 1", (k,)).fetchone()
+    if pnu:
+        out["sg"] = pnu[0] // 10 ** 14  # 시·군·구 코드(deals.py가 씀)
     if roads and home:
         no, w = _roads([(x[5], x[0]) for x in around], home)
         idx = lambda xs: base64.b64encode(bytes(no.get(x[5], NO_ROAD) for x in xs)).decode()

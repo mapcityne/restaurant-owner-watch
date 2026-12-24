@@ -14,13 +14,10 @@ def get(name, url, n=1500, head=None):
     except Exception as ex:
         b = ex.read().decode("utf-8", "replace")[:300] if hasattr(ex, "read") else ""
         print("==", name, "실패", type(ex).__name__, getattr(ex, "code", ""), hide(str(getattr(ex, "reason", ""))), hide(b)); return ""
-D = K["DATA_GO_KR_KEY"]; D = D if "%" in D else urllib.parse.quote(D, safe="")
-t = get("상가정보", "https://apis.data.go.kr/B553077/api/open/sdsc2/storeListInDong?serviceKey=%s&type=json&divId=signguCd&key=27290&indsLclsCd=I2&numOfRows=1&pageNo=1" % D, 2500)
-get("매매가", "https://apis.data.go.kr/1613000/RTMSDataSvcNrgTrade/getRTMSDataSvcNrgTrade?serviceKey=%s&LAWD_CD=27290&DEAL_YMD=202610&numOfRows=4&pageNo=1" % D, 3500)
-m = re.search(r'"lnoCd"\s*:\s*"?(\d{19})', t); pnu = m.group(1) if m else "2729011200100010001"
-if K["VWORLD_KEY"]:
-    for dom in ("res.k-apts.co.kr", "https://res.k-apts.co.kr"):
-        get("땅값 " + dom, "https://api.vworld.kr/ned/data/getIndvdLandPriceAttr?key=%s&domain=%s&pnu=%s&stdrYear=2026&format=json&numOfRows=5&pageNo=1" % (K["VWORLD_KEY"], urllib.parse.quote(dom, safe=""), pnu), 1200, {"Referer": "https://res.k-apts.co.kr/"})
+V = "https://api.vworld.kr/ned/data/getIndvdLandPriceAttr?key=%s&domain=res.k-apts.co.kr&pnu=%s&stdrYear=%s&format=json&numOfRows=%d&pageNo=1"
+import time
+for pnu, y, n in (("2729010200112020021", "2026", 5), ("2729010200", "2026", 1000), ("2729010200", "2025", 3)):
+    t0 = time.time(); get("땅값 %s %s" % (pnu, y), V % (K["VWORLD_KEY"], pnu, y, n), 1100, {"Referer": "https://res.k-apts.co.kr/"}); print("%.1f초" % (time.time() - t0))
 if K["REB_KEY"]:
     B = "https://www.reb.or.kr/r-one/openapi/%s?KEY=" + K["REB_KEY"] + "&Type=json"
     names = []
