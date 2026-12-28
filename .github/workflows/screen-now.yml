@@ -36,6 +36,7 @@ jobs:
           jq -e '.ct | length > 10' site/closed.enc.json >/dev/null
           grep -q 'LOG_URL="https://' site/log-config.js
           ls -l site
+          python3 csp.py
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

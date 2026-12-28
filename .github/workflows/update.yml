@@ -73,13 +73,39 @@ jobs:
         if: steps.net.outputs.retry != '1'
         uses: actions/cache/restore@v4
         with:
+          path: state.enc
+          key: sealed-${{ github.run_id }}
+          restore-keys: sealed-
+      # 저장소가 공개라 기록은 암호화해서 넣어 둠(seal_state.py)
+      - name: 기록 풀기
+        if: steps.net.outputs.retry != '1' && steps.restore.outputs.cache-matched-key != ''
+        env:
+          FSK_API_KEY: ${{ secrets.FSK_API_KEY }}
+          DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
+          REB_KEY: ${{ secrets.REB_KEY }}
+          FRESH: ${{ inputs.fresh && '1' || '' }}
+        run: |
+          if ! python seal_state.py open; then
+            [ "$FRESH" = "1" ] || exit 1
+            echo "::warning::지난 기록을 못 풀어 처음부터 다시 시작합니다."
+            rm -rf state
+          fi
+          rm -f state.enc
+      # 암호화하기 전(12/29까지)에 넣어 둔 기록. 암호화한 기록이 한 번 저장된 뒤에는 쓰이지 않음
+      - name: 지난 기록 불러오기 (옛 방식)
+        id: old
+        if: steps.net.outputs.retry != '1' && steps.restore.outputs.cache-matched-key == ''
+        uses: actions/cache/restore@v4
+        with:
           path: state
           key: state-${{ github.run_id }}
           restore-keys: state-
       # 지난 기록을 못 불러오면 처음부터 다시 시작하지 않고 멈춤(명부 다시 받기·같은 알림 중복 방지)
       - name: 지난 기록 확인
-        if: ${{ steps.net.outputs.retry != '1' && steps.restore.outputs.cache-matched-key == '' && !inputs.fresh }}
+        id: have
+        if: ${{ steps.net.outputs.retry != '1' && steps.restore.outputs.cache-matched-key == '' && steps.old.outputs.cache-matched-key == '' && !inputs.fresh }}
         run: |
+          echo "lost=1" >> "$GITHUB_OUTPUT"
           echo "::error::지난 기록(state)을 불러오지 못해 이번 실행을 멈춥니다. 처음부터 시작하려면 '처음부터 다시 시작'을 켜고 실행하세요."
           exit 1
       - name: 조회하고 암호화
@@ -121,13 +147,24 @@ jobs:
         env:
           ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
         run: python collect_log.py
-      - name: 기록 저장
+      - name: 기록 암호화
+        id: seal
         # 조회 단계가 돈 경우에만 저장(기록을 못 불러와 멈춘 회차의 빈 기록으로 덮어쓰지 않게)
         if: ${{ always() && steps.build.outcome != 'skipped' }}
+        env:
+          FSK_API_KEY: ${{ secrets.FSK_API_KEY }}
+          DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
+          REB_KEY: ${{ secrets.REB_KEY }}
+        run: python seal_state.py pack
+      - name: 기록 저장
+        if: ${{ always() && steps.seal.outcome == 'success' }}
         uses: actions/cache/save@v4
         with:
-          path: state
-          key: state-${{ github.run_id }}
+          path: state.enc
+          key: sealed-${{ github.run_id }}
+      - name: 외부 코드 차단 설정 넣기
+        if: steps.net.outputs.retry != '1'
+        run: python csp.py
       - uses: actions/configure-pages@v5
         if: steps.net.outputs.retry != '1'
       - uses: actions/upload-pages-artifact@v3
@@ -188,7 +225,7 @@ jobs:
         run: python notify.py
       # 실행 자체가 실패하면(조회·배포 실패 등) 알림
       - name: 기록 못 불러옴 알림
-        if: ${{ failure() && steps.restore.outcome == 'success' && steps.restore.outputs.cache-matched-key == '' && !inputs.fresh }}
+        if: ${{ failure() && steps.have.outputs.lost == '1' }}
         continue-on-error: true
         env:
           ALERT_TEXT: "지난 기록을 못 불러와서 이번 갱신을 멈췄어요(사이트는 전 자료 그대로). 처음부터 다시 시작하려면 Actions에서 '처음부터 다시 시작'을 켜고 한 번 실행해 주세요. https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}"
@@ -197,7 +234,7 @@ jobs:
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: python notify.py
       - name: 실행 실패 알림
-        if: ${{ failure() && !(steps.restore.outcome == 'success' && steps.restore.outputs.cache-matched-key == '' && !inputs.fresh) }}
+        if: ${{ failure() && steps.have.outputs.lost != '1' }}
         continue-on-error: true
         env:
           ALERT_TEXT: "갱신 실행이 실패했어요. 사이트 자료가 이번엔 안 바뀌었어요. https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}"

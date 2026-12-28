@@ -5,6 +5,8 @@ watch.db
 *.csv
 __pycache__/
 state/
+state.enc
+state.enc.tmp
 site/data.enc.json
 site/closed.enc.json
 site/area.enc.json

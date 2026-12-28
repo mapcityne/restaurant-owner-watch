@@ -120,6 +120,22 @@ async function openPriv(env, req, ip, id, b) {
   return r;
 }
 
+// 횟수 제한. tries 표에 k마다 시작 시각(ts)과 횟수(n)를 두고, 정한 시간이 지나면 1부터 다시 셈.
+// 한 문장으로 더하고 돌려받으므로 여러 개를 동시에 보내도 빠져나가지 못함
+const LOG_IP_HOUR = 1000, LOG_DAY = 10000;        // 접속 기록: IP마다 1시간, 전체 하루 (12/28까지 가장 많았던 때 291건, 1,117건)
+const ADM_IP = 8, ADM_ALL_HOUR = 30;              // 관리자 비밀번호 틀림: IP마다 15분, 처음 보는 IP를 모두 합쳐 1시간
+const MIN15 = 15 * 60e3, HOUR = 3600e3, DAY = 86400e3;
+const bump = (db, k, win, add = 1) => db.prepare(`INSERT INTO tries (k, n, ts) VALUES (?1, ?2, ?3) ON CONFLICT(k) DO UPDATE SET
+  n=CASE WHEN ts<?4 THEN ?2 ELSE n+?2 END, ts=CASE WHEN ts<?4 THEN ?3 ELSE ts END RETURNING n`).bind(k, add, kst(), kst(Date.now() - win)).first("n");
+const tried = async (db, k, win) => (await db.prepare("SELECT n FROM tries WHERE k=? AND ts>=?").bind(k, kst(Date.now() - win)).first("n")) || 0;
+// IPv6는 한 집·한 회선이 주소를 수없이 바꿔 쓸 수 있어 앞 네 마디(/64)로 묶음
+function ipKey(ip) {
+  if (!ip.includes(":") || ip.includes(".")) return ip;
+  const [a, b] = ip.split("::"), l = a ? a.split(":") : [], r = b ? b.split(":") : [];
+  const all = b === undefined ? l : [...l, ...Array(Math.max(0, 8 - l.length - r.length)).fill("0"), ...r];
+  return all.slice(0, 4).map(x => x.replace(/^0+(?=.)/, "").toLowerCase()).join(":") + "::/64";
+}
+
 let ready = false;
 async function init(db) {
   if (ready) return;
@@ -145,6 +161,8 @@ async function init(db) {
     // 수집 이력. 보관 기간과 상관없이 계속 남김. collect_sum은 지금까지 쌓인 양(한 줄)
     db.prepare("CREATE TABLE IF NOT EXISTS collect (at TEXT NOT NULL, src TEXT NOT NULL, got INTEGER, new INTEGER, ok INTEGER NOT NULL, note TEXT, PRIMARY KEY (src, at))"),
     db.prepare("CREATE INDEX IF NOT EXISTS collect_at ON collect(at)"),
+    // 횟수 제한에 쓰는 셈(bump). 하루 지난 것은 새벽에 지움
+    db.prepare("CREATE TABLE IF NOT EXISTS tries (k TEXT PRIMARY KEY, n INTEGER NOT NULL, ts TEXT NOT NULL)"),
     db.prepare("CREATE TABLE IF NOT EXISTS collect_sum (id INTEGER PRIMARY KEY CHECK (id=1), data TEXT NOT NULL)"),
   ]);
   // 12/22에 늘어난 칸: 통신사와 대략 지역 (둘 다 Cloudflare가 IP로 어림잡아 알려 주는 값)
@@ -247,11 +265,13 @@ export default {
       const text = await req.text();
       if (text.length > 12000) return json({ ok: false }, 413, h);
       let body; try { body = JSON.parse(text); } catch { return json({ ok: false }, 400, h); }
-      const items = (Array.isArray(body.items) ? body.items : [body]).slice(0, 20);
-      for (const it of items) {
-        if (!EVENTS.has(it.ev) || it.ev.startsWith("admin")) continue;
-        await insert(env, req, it.ev, it.detail, body);
-      }
+      const items = (Array.isArray(body?.items) ? body.items : [body]).slice(0, 20)
+        .filter(it => it && EVENTS.has(it.ev) && !it.ev.startsWith("admin"));
+      // 도배 막기: 한도를 넘으면 아무것도 저장하지 않음
+      const k = "log:" + ipKey(req.headers.get("CF-Connecting-IP") || ""), add = Math.max(1, items.length);
+      if (await tried(env.DB, k, HOUR) >= LOG_IP_HOUR || await tried(env.DB, "log:all", DAY) >= LOG_DAY
+        || await bump(env.DB, k, HOUR, add) > LOG_IP_HOUR || await bump(env.DB, "log:all", DAY, add) > LOG_DAY) return json({ ok: false }, 429, h);
+      for (const it of items) await insert(env, req, it.ev, it.detail, body);
       await saveDevice(env.DB, body.did, body.dev);
       return json({ ok: true }, 200, h);
     }
@@ -265,7 +285,8 @@ export default {
       if (fails >= 20) return json({ ok: false, error: "잠시 막혔어요. 15분 뒤에 다시 해 주세요." }, 429, h);
       const tok = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
       if (!tok || !(await same(tok, env.REQ_TOKEN))) {
-        await insert(env, req, "req_fail", "의견 게시판 확인 실패", { page: "main" });
+        if (await tried(env.DB, "log:all", DAY) < LOG_DAY && await bump(env.DB, "log:all", DAY) <= LOG_DAY)
+          await insert(env, req, "req_fail", "의견 게시판 확인 실패", { page: "main" });
         return json({ ok: false, error: "비밀번호 확인이 안 됐어요. 나갔다가 다시 들어와 주세요." }, 401, h);
       }
       if (req.method === "GET") {
@@ -339,16 +360,21 @@ export default {
 
     if (url.pathname.startsWith("/admin/")) {
       const ip = req.headers.get("CF-Connecting-IP") || "";
-      const since = kst(Date.now() - 15 * 60e3);
-      const fails = await env.DB.prepare("SELECT COUNT(*) n FROM logs WHERE ev='admin_login_fail' AND ip=? AND ts>=?")
-        .bind(ip, since).first("n");
-      if (fails >= 5) return json({ ok: false, error: "비밀번호를 여러 번 틀려서 15분 동안 막혔어요." }, 429, h);
+      // 비밀번호를 보기 전에 횟수부터 세고, 맞으면 되돌림(동시에 여러 개를 보내는 것도 막음).
+      // 전체 한도는 관리자 화면을 연 적이 있는 IP에는 적용하지 않음 → 남이 일부러 틀려도 평소 쓰던 곳에서는 들어갈 수 있음
+      const k = "adm:" + ipKey(ip), known = await env.DB.prepare("SELECT 1 y FROM logs WHERE ip=? AND ev='admin_view' LIMIT 1").bind(ip).first("y");
+      if (await tried(env.DB, k, MIN15) >= ADM_IP || await bump(env.DB, k, MIN15) > ADM_IP)
+        return json({ ok: false, error: "비밀번호를 여러 번 틀려서 15분 동안 막혔어요." }, 429, h);
+      if (!known && (await tried(env.DB, "adm:all", HOUR) >= ADM_ALL_HOUR || await bump(env.DB, "adm:all", HOUR) > ADM_ALL_HOUR))
+        return json({ ok: false, error: "여러 곳에서 비밀번호를 많이 틀려서, 처음 보는 곳에서는 잠시 못 들어와요. 평소 쓰던 인터넷으로 들어오거나 1시간 뒤에 다시 해 주세요." }, 429, h);
       const pw = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
       let pass = ""; try { pass = decodeURIComponent(pw); } catch {}
       if (!env.ADMIN_PASSWORD || !pass || !(await same(pass, env.ADMIN_PASSWORD))) {
         await insert(env, req, "admin_login_fail", "관리자 비밀번호 틀림", { page: "admin" });
         return json({ ok: false, error: "관리자 비밀번호가 맞지 않아요." }, 401, h);
       }
+      await env.DB.prepare("DELETE FROM tries WHERE k=?").bind(k).run();
+      if (!known) await env.DB.prepare("UPDATE tries SET n=n-1 WHERE k='adm:all' AND n>0").run();
       if (url.pathname === "/admin/logs") {
         const p = url.searchParams;
         const from = cut(p.get("from") || kst(Date.now() - 7 * 86400e3).slice(0, 10), 10);
@@ -466,6 +492,7 @@ export default {
     const days = +(env.RETENTION_DAYS || 180);
     const old = kst(Date.now() - days * 86400e3);
     await env.DB.prepare("DELETE FROM logs WHERE ts < ?").bind(old).run();
+    await env.DB.prepare("DELETE FROM tries WHERE ts < ?").bind(kst(Date.now() - DAY)).run();
     // 이름을 단 기기는 이름만 남기고, 나머지는 통째로 지움
     await env.DB.prepare("DELETE FROM devices WHERE name IS NULL AND (seen IS NULL OR seen < ?)").bind(old).run();
     await env.DB.prepare("UPDATE devices SET info=NULL, seen=NULL WHERE seen < ?").bind(old).run();

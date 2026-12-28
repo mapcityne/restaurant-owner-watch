@@ -537,6 +537,8 @@ function setMode(m,redraw){MODE=m;document.body.classList.toggle('simple',m==='s
  document.getElementById('mSimple').classList.toggle('on',m==='simple');document.getElementById('mFull').classList.toggle('on',m==='full');
  try{localStorage.setItem('ow_mode',m)}catch(e){};if(redraw)redraw()}
 
+// 엑셀 파일: = + - @ 로 시작하는 글은 엑셀이 수식으로 실행할 수 있어 앞에 '를 붙임(숫자, '-' 한 글자, 인허가번호 ="123"은 그대로)
+const safe=v=>{v=String(v??'');return /^\s*[=+\-@]/.test(v)&&!/^(-|[-+]?\d[\d.,]*|="\d+")$/.test(v)?"'"+v:v};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const md=d=>+d.slice(4,6)+'/'+(+d.slice(6));// 20261230 → 12/30
 // 다시 확인이 끝날 날(예상). 순서가 밀려 그날이 지났으면 오늘로 보여 줌
@@ -995,7 +997,7 @@ $('btnCsv').onclick=()=>{
     const old=e.owner_prev&&okey(e.owner_prev)!==okey(e.owner_now)?oshow(e.owner_prev):e.same?oshow(e.owner_prev)+' (변경 대표자와 가린 이름이 같아요)':'-';
     const nm=(e.bssh_nm||'')+(e.name_before?' (종전 상호 '+e.name_before+')':'');
     return [n-i,e.lcns_no?'="'+e.lcns_no+'"':'',nm,e.induty].concat(pv?[old]:[],[cur,e.addr,e.instt||'-'].concat(CL?[fmt(e.prms)||'-']:[],(CL?[e.kind||'폐업']:[]).concat(fmt(e.chng_dt)+(fut?' 예정':'')),CL?[]:[regAt(e)||'-',(h=>h?'변경 '+h.length+'회: '+h.map(r=>fmt(r.chng_dt)+' '+hname(r)).join(', '):'')(hist(e))]))});
-  const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+  const q=v=>'"'+safe(v).replace(/"/g,'""')+'"';
   const csv='\ufeff'+[head].concat(body).map(r=>r.map(q).join(',')).join('\r\n');
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='대표자변경_'+today().replace(/-/g,'')+'.csv';a.click();
 };
