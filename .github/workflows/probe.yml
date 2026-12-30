@@ -1,0 +1,11 @@
+name: 임시 확인
+on: {push: {branches: [claude/project-thread-dcjxc6], paths: [probe.py]}}
+permissions: {contents: read}
+jobs:
+  p:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 probe.py
+        env: {DATA_GO_KR_KEY: "${{ secrets.DATA_GO_KR_KEY }}"}
