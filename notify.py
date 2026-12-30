@@ -15,6 +15,8 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
+import run_log
+
 SITE_URL = os.environ.get("SITE_URL") or "https://res.k-apts.co.kr/"
 
 
@@ -58,6 +60,15 @@ def telegram_send(text):
         raise RuntimeError("텔레그램 실패: %s" % r)
 
 
+def compose():
+    """보낼 글."""
+    if env("TEST") == "1":
+        return "시험 알림이에요. 앞으로 새로 들어온 가게가 있을 때 이렇게 알려 드릴게요."
+    if env("ALERT_TEXT"):
+        return "⚠ 확인 필요\n" + env("ALERT_TEXT")
+    return env("NOTE_TEXT") or message()
+
+
 def main():
     test = env("TEST") == "1"
     alert = env("ALERT_TEXT")
@@ -73,21 +84,16 @@ def main():
     if not channels:
         print("알림 시크릿이 없어 건너뜀 (NTFY_TOPIC 또는 TELEGRAM_BOT_TOKEN·TELEGRAM_CHAT_ID).")
         return 0
-    if test:
-        text = "시험 알림이에요. 앞으로 새로 들어온 가게가 있을 때 이렇게 알려 드릴게요."
-    elif alert:
-        text = "⚠ 확인 필요\n" + alert
-    elif note:
-        text = note
-    else:
-        text = message()
+    text = compose()
     sent = []
     for name, fn in channels:
         try:
             fn(text)
             sent.append(name)
+            run_log.alert(name, text, True)
         except Exception as e:
             print("::warning::알림 실패 %s: %s" % (name, e))
+            run_log.alert(name, text, False, str(e))
     print("보냄: %s" % (", ".join(sent) or "없음"))
     return 0 if sent else 1
 

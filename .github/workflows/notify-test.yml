@@ -23,6 +23,7 @@ jobs:
         env:
           TEST: ${{ inputs.text == '' && '1' || '0' }}
           NOTE_TEXT: ${{ inputs.text }}
+          ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}   # 보낸 알림을 관리자 '호출 이력'에 남김
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}

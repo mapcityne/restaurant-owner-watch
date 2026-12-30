@@ -13,6 +13,7 @@ import time
 
 import net_check
 import owner_watch as ow
+import run_log
 
 REST = 1080          # 평소 쉬는 시간(초)
 SLOW_REST = 540      # 천천히: 20곳 확인(약 4분)까지 더해 13분 남짓
@@ -86,7 +87,18 @@ def wait(mode, seen, key, clock=dt.datetime.now, sleep=time.sleep, count=count_r
 def main():
     mode, seen = os.environ.get("MODE", ""), os.environ.get("TODAY_SEEN", "")
     print("다음 회차 방식: %s, 어제·오늘 대표자 변경 %s건" % (mode or "평소", seen or "?"), flush=True)
-    print(wait(mode, int(seen) if seen.isdigit() else None, os.environ.get("FSK_API_KEY", "").strip()), flush=True)
+    fmt = lambda t: t.strftime("%Y-%m-%d %H:%M:%S")
+    until = dt.datetime.now() + dt.timedelta(seconds=rest_seconds(dt.datetime.now(), mode))
+
+    def rest(sec):
+        """쉬기 전에 다음에 부를 시각과 그동안 확인한 것을 관리자 '호출 이력'에 알림."""
+        t = dt.datetime.now() + dt.timedelta(seconds=sec)
+        run_log.waiting(fmt(t), fmt(max(t, until)), mode=mode)
+        time.sleep(max(0, (t - dt.datetime.now()).total_seconds()))
+    why = wait(mode, int(seen) if seen.isdigit() else None, os.environ.get("FSK_API_KEY", "").strip(), sleep=rest)
+    print(why, flush=True)
+    now = fmt(dt.datetime.now())
+    run_log.waiting(now, now, why, mode)
 
 
 if __name__ == "__main__":

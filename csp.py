@@ -10,6 +10,8 @@ import hashlib
 import os
 import re
 
+import run_log  # noqa: F401  (작업 이력에 남김)
+
 SITE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "site")
 PAGES = ("index.html", "ljh.html")
 MARK = '<meta charset="utf-8">'
