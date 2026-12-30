@@ -1,0 +1,28 @@
+name: 접속 시험 (임시)
+on:
+  push:
+    branches: [claude/project-thread-h1yzod]
+    paths: [.github/workflows/probe-tmp.yml]
+permissions: {}
+jobs:
+  p:
+    strategy:
+      fail-fast: false
+      max-parallel: 14
+      matrix:
+        os: [ubuntu-24.04-arm, ubuntu-latest]
+        n: [1, 2, 3, 4, 5, 6, 7]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 3
+    steps:
+      - run: |
+          python3 - <<'P'
+          import socket
+          r="NO"
+          for i in range(2):
+              try:
+                  socket.create_connection(("openapi.foodsafetykorea.go.kr",80),timeout=10).close(); r="OK"; break
+              except OSError as e: pass
+          v=open("/sys/class/dmi/id/sys_vendor").read().strip()
+          print("PROBE ${{ matrix.os }}",v,r)
+          P
