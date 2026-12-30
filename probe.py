@@ -14,24 +14,10 @@ def one(url,q):
     return round(time.time()-a,1),w
 def P(c,n=100): return living.PPL,{'stdgCd':c,'srchFrYm':'202611','srchToYm':'202611','lv':3,'regSeCd':1,'type':'JSON','numOfRows':n,'pageNo':1}
 cs=['2711000000','2714000000','2717000000','2720000000','2723000000','2726000000','2729000000','2771000000','1111000000','1114000000','1117000000','1120000000']
-for w in (1,2,4):
-    a=time.time()
-    with cf.ThreadPoolExecutor(w) as p: r=list(p.map(lambda c:one(*P(c)),cs[:4*w] if w<3 else cs))
-    t(('인구',w,round(time.time()-a,1),r))
-t(one(living.APT_LIST,{'sidoCode':'27','numOfRows':1000,'pageNo':1,'_type':'json'})); t(one(living.APT_LIST,{'sidoCode':'12','numOfRows':1000,'pageNo':1,'_type':'json'}))
-ks=['A10022743','A10023084','A70493201','A10027875','A10020566','A10022426','A10022674','A70042101']
-for w in (1,4):
-    a=time.time()
-    with cf.ThreadPoolExecutor(w) as p: r=list(p.map(lambda c:one(living.APT,{'kaptCode':c,'_type':'json'}),ks))
-    t(('아파트',w,round(time.time()-a,1),r))
-past.have=lambda:2; past.fill_dong(); c=past.db()
-F,N=[],[]
-for a,b,d in c.execute("select prms,dt,dong from gone where prms<>''"):
-    if a<=b<='20261230': (N if d=='?' else F).append(past.months(a,b))
-f=lambda L:(len(L),S.median(L),round(S.mean(L)),round(sum(x<12 for x in L)/len(L)*100,1))
-t(('찾음',f(F),'못 찾음',f(N),'전체',f(F+N)))
-rows=ow.query_events({}); ar=area.build(rows); b,ym,wait,spots,nf=near.build(rows,64); t(living.fetch_school(living.db(),__import__('datetime').date.today())); t(living.build(ar,spots))
-o=sorted(v['o'][0] for x in b for v in x.values() if v); t(('근처 새 사장님 수 중앙/최대/0곳/전체',o[len(o)//2],o[-1],sum(x==0 for x in o),len(o)))
-s=sorted(v['sc'][0] for v in ar['shop'].values() if 'sc' in v); t(('학교 수',s[len(s)//2],s[-1],ar['sc_at']))
-for d in ('대구광역시 달서구 상인동','대구광역시 달서구 죽전동','대구광역시 달성군 화원읍','서울특별시 강남구 역삼동','경기도 수원시 장안구 조원동'): print('동',d,ar['ppl'].get(d),ar['life'].get(d))
-L=list(ar['life'].values()); t(('life',len(L),sum(v[1] is not None for v in L)))
+rows=ow.query_events({}); addrs=[r.get('addr') for r in rows]; want=living.dongs(addrs)
+t(living.fetch(addrs)); t(living.fetch(addrs)); t(living.progress())
+c=living.db(); G={x for x,in c.execute('select sgg from ppl_got')}; t(('받은 구',len(G))); H={x for x,in c.execute('select k from ppl')}
+pre={' '.join(k.split()[:-1]) for k in H}; m=[k for k in want if ' '.join(k.split()[:-1]) in pre and k not in H]; t(('같은 구인데 못 찾은 동',len(m),'찾은 동',sum(k in H for k in want))); print('동',m[:80])
+t(c.execute('select sido,count(*),sum(n is not null),sum(n) from apt group by 1').fetchall())
+ar=area.build(rows); t(living.build(ar,{}))
+for d in [d for d in ar['ppl'] if '대구' in d][:8]: print('동',d,ar['ppl'][d])

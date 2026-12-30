@@ -24,9 +24,9 @@ APT_LIST = "https://apis.data.go.kr/1613000/AptListService4/getSidoAptList4"
 APT = "https://apis.data.go.kr/1613000/AptBasisInfoServiceV6/getAphusBassInfoV6"
 FILE = "https://www.data.go.kr/download/"
 SCHOOL_PK = "15021148"
-BUDGET_S = 60        # 한 회차에 인구와 아파트를 받는 시간
-WORKERS = 4
-PER_RUN = {"동네 인구": 80, "아파트 세대수": 500}  # 한 회차에 받는 양(끝나는 예상 시각에 씀)
+BUDGET_S = 50        # 한 회차에 인구와 아파트를 받는 시간(각각)
+WORKERS = 8          # 인구 서버는 한 번 답하는 데 10초쯤 걸려(12/30 실측) 여러 개를 함께 물음
+PER_RUN = {"동네 인구": 30, "아파트 세대수": 350}  # 한 회차에 받는 양(끝나는 예상 시각에 씀)
 APT_ROWS = 1000
 APT_DAYS = 30        # 단지 목록을 다시 받는 간격
 SCHOOL_DAYS = 60
@@ -81,6 +81,16 @@ def _get(url, q, key=""):
     raise RuntimeError(why)
 
 
+def _try(f, *a):
+    """하나가 안 돼도 나머지는 담을 수 있게, 실패하면 None(다음 회차에 다시). 활용신청이 안 열린 것은 그대로 알림."""
+    try:
+        return f(*a)
+    except PermissionError:
+        raise
+    except Exception:
+        return None
+
+
 def _list(x):
     return x if isinstance(x, list) else [x] if x else []
 
@@ -113,7 +123,7 @@ def ages(r):
 
 def fetch_ppl(con, key, until, today):
     """→ 이번에 받은 시·군·구 수."""
-    st, n = _meta(con, "ppl"), 0
+    st, n, miss = _meta(con, "ppl"), 0, 0
     if st.get("checked") != today.isoformat():  # 하루 한 번, 새 달 자료가 나왔는지
         first = today.replace(day=1)
         m1 = first - dt.timedelta(days=1)
@@ -123,8 +133,10 @@ def fetch_ppl(con, key, until, today):
                 break
             if ppl_page(key, "2700000000", 2, ym, 1)[1]:
                 L = []
-                for c in near.SIDO:
-                    got = [(r["stdgCd"], (r.get("sggNm") or "").strip()) for r in ppl_all(key, c + "00000000", 2, ym)]
+                with cf.ThreadPoolExecutor(WORKERS) as pool:
+                    all_ = list(pool.map(lambda c: ppl_all(key, c + "00000000", 2, ym), near.SIDO))
+                for rows in all_:
+                    got = [(r["stdgCd"], (r.get("sggNm") or "").strip()) for r in rows]
                     names = [x for _, x in got]
                     # '수원시'처럼 아래에 구가 있는 시는 구로만 받음(겹치지 않게)
                     L += [x for x, s in got if not any(o.startswith(s + " ") for o in names if s)]
@@ -139,15 +151,18 @@ def fetch_ppl(con, key, until, today):
     left = [s for s in st["sgg"] if have.get(s) != st["ym"]]
     with cf.ThreadPoolExecutor(WORKERS) as pool:
         while left and time.time() < until:
-            part, left = left[:WORKERS * 2], left[WORKERS * 2:]
-            for s, rows in zip(part, pool.map(lambda c: ppl_all(key, c, 3, st["ym"]), part)):
+            part, left = left[:WORKERS], left[WORKERS:]
+            for s, rows in zip(part, pool.map(lambda c: _try(ppl_all, key, c, 3, st["ym"]), part)):
+                if not rows:
+                    miss += 1
+                    continue
                 con.execute("DELETE FROM ppl WHERE sgg=?", (s,))
                 con.executemany("INSERT OR REPLACE INTO ppl VALUES(?,?,?,?,?)", [
                     (r["stdgCd"], s, st["ym"], dkey(" ".join(w for w in (r.get("ctpvNm"), r.get("sggNm"), r.get("stdgNm")) if w)), json.dumps(ages(r)))
                     for r in rows])
                 con.execute("INSERT OR REPLACE INTO ppl_got VALUES(?,?)", (s, st["ym"]))
                 n += 1
-            _put(con, "ppl_p", {"got": len(st["sgg"]) - len(left), "total": len(st["sgg"])})
+            _put(con, "ppl_p", {"got": len(st["sgg"]) - len(left) - miss, "total": len(st["sgg"])})
             con.commit()
     return n
 
@@ -197,7 +212,7 @@ def _apts(con):
 
 
 def fetch_apt(con, key, until, today, want):
-    st, n = _meta(con, "apt"), 0
+    st, n, miss = _meta(con, "apt"), 0, 0
     old = (today - dt.timedelta(days=APT_DAYS)).isoformat()
     for s in near.SIDO:
         if time.time() > until:
@@ -220,10 +235,11 @@ def fetch_apt(con, key, until, today, want):
     with cf.ThreadPoolExecutor(WORKERS) as pool:
         while order and time.time() < until:
             part, order = order[:WORKERS * 5], order[WORKERS * 5:]
-            con.executemany("UPDATE apt SET n=? WHERE code=?", zip(pool.map(lambda c: apt_homes(key, c), part), part))
-            _put(con, "apt_p", {"got": total - len(order), "total": total})
+            got = [(x, c) for x, c in zip(pool.map(lambda c: _try(apt_homes, key, c), part), part) if x is not None]
+            con.executemany("UPDATE apt SET n=? WHERE code=?", got)
+            n, miss = n + len(got), miss + len(part) - len(got)
+            _put(con, "apt_p", {"got": total - len(order) - miss, "total": total})
             con.commit()
-            n += len(part)
     return n
 
 
@@ -268,11 +284,10 @@ def fetch(addrs, budget=BUDGET_S):
     con, today, out = db(), dt.date.today(), []
     key = (os.environ.get("DATA_GO_KR_KEY") or "").strip()
     key = key if "%" in key else urllib.parse.quote(key, safe="")
-    until = time.time() + budget
     jobs = [("학교", "%s곳 받음", lambda: fetch_school(con, today))]
     if key:
-        jobs += [("동네 인구", "시·군·구 %s곳 받음", lambda: fetch_ppl(con, key, until, today)),
-                 ("아파트 세대수", "단지 %s곳 받음", lambda: fetch_apt(con, key, until, today, dongs(addrs)))]
+        jobs += [("동네 인구", "시·군·구 %s곳 받음", lambda: fetch_ppl(con, key, time.time() + budget, today)),
+                 ("아파트 세대수", "단지 %s곳 받음", lambda: fetch_apt(con, key, time.time() + budget, today, dongs(addrs)))]
     try:
         for what, text, job in jobs:
             try:
