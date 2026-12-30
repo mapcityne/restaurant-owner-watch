@@ -349,12 +349,12 @@ def main():
         log.append(ow.run_poll_safe())
         run_log.step("폐업 목록 받기")
         log.append(ow.closures_once(ow.load_config()))
-        later = "화면만 반영하는 회차라 건너뜀" if quick else "새 가게 이름이 먼저라 다음 회차로 미룸" if ow.busy_now() else ""
+        later = "화면만 반영하는 회차라 건너뜀" if quick else ("새 가게 이름이 먼저라 다음 회차로 미룸" if ow.STATE.get("burst") else "새 자료가 들어오는 시간이라 다음 회차로 미룸") if ow.busy_now() else ""
         run_log.step("행정처분·위생등급 받기", later)
         if not later:
             log.extend(m for m in ow.extra_once(ow.load_config()) if "실패" in m)  # 평소 진행은 실행 기록에만 남음
     if quick or ow.busy_now():
-        run_log.step("상권분석 자료 받기", "화면만 반영하는 회차라 건너뜀" if quick else "새 가게 이름이 먼저라 다음 회차로 미룸")
+        run_log.step("상권분석 자료 받기", "화면만 반영하는 회차라 건너뜀" if quick else ("새 가게 이름이 먼저라 다음 회차로 미룸" if ow.STATE.get("burst") else "새 자료가 들어오는 시간이라 다음 회차로 미룸"))
     else:
         run_log.step("주변 가게 자료 받기")
         m = near.fetch()  # 식품안전나라와 다른 서버라 접속이 안 되는 회차에도 받음

@@ -442,7 +442,7 @@ export default {
         const p = url.searchParams, db = env.DB;
         // 자동 갱신이 빠진 실행을 채울 때 씀: 이미 끝까지 받은 번호, 가장 오래된 시각
         if (p.has("known")) {
-          const { results } = await db.prepare("SELECT id FROM runs WHERE id IN (SELECT value FROM json_each(?)) AND st<>'run'").bind(JSON.stringify(p.get("known").split(",").slice(0, 200))).all();
+          const { results } = await db.prepare("SELECT id FROM runs WHERE id IN (SELECT value FROM json_each(?)) AND st<>'run' AND NOT (old=1 AND data IS NULL AND steps IS NOT NULL AND at>?)").bind(JSON.stringify(p.get("known").split(",").slice(0, 200)), kst(Date.now() - RUN_DAYS * DAY)).all();
           return json({ ok: true, known: results.map(r => r.id) }, 200, h);
         }
         if (p.has("oldest")) return json({ ok: true, oldest: await db.prepare("SELECT MIN(at) t FROM runs WHERE st<>'run'").first("t") }, 200, h);

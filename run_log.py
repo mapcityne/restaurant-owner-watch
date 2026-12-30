@@ -413,11 +413,32 @@ def waiting(next_at, until, why_="", mode="", seen=None):
 
 
 # ---------------------------------------------------------------- GitHub 실행 기록에서 읽기
-def gh(path, raw=False):
+class _Stay(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *a):
+        return None
+
+
+def job_log(job_id):
+    """작업의 실행 기록 글. GitHub은 다른 서버의 주소로 넘겨주는데, 거기에 GitHub 열쇠를 함께 보내면 거절당할 수 있어 주소만 받아 따로 받음."""
+    req = urllib.request.Request("%s/repos/%s/actions/jobs/%s/logs" % (
+        os.environ.get("GITHUB_API_URL") or "https://api.github.com", os.environ["GITHUB_REPOSITORY"], job_id), headers={
+            "Authorization": "Bearer " + os.environ.get("GH_TOKEN", ""), "Accept": "application/vnd.github+json", "User-Agent": "jeombbang-update"})
+    try:
+        with urllib.request.build_opener(_Stay).open(req, timeout=30) as r:
+            return r.read().decode("utf-8", "replace")
+    except urllib.error.HTTPError as ex:
+        if ex.code not in (301, 302, 303, 307, 308):
+            raise
+        url = ex.headers["Location"]
+    with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "jeombbang-update"}), timeout=60) as r:
+        return r.read().decode("utf-8", "replace")
+
+
+def gh(path):
     r = subprocess.run(["gh", "api", "repos/%s/actions/%s" % (os.environ["GITHUB_REPOSITORY"], path)], capture_output=True, timeout=60)
     if r.returncode:
         raise RuntimeError("GitHub 실행 기록을 읽지 못함")
-    return r.stdout.decode("utf-8", "replace") if raw else json.loads(r.stdout)
+    return json.loads(r.stdout)
 
 
 def steps_of(job):
@@ -463,9 +484,9 @@ def steps():
     j = next(x for x in gh("runs/%s/jobs" % run_id())["jobs"] if x["name"] == "update")
     region, errs = "", []
     try:
-        region, errs = read_log(gh("jobs/%s/logs" % j["id"], raw=True))[:2]
-    except Exception:
-        pass
+        region, errs = read_log(job_log(j["id"]))[:2]
+    except Exception as ex:
+        print("실행 기록 글을 읽지 못함: " + raw_of(ex)[:120], flush=True)
     run = {"id": run_id(), "at": kst(iso(j["started_at"])), "fin": kst(iso(j["completed_at"])), "region": region, "steps": {"s": steps_of(j), "err": errs}}
     if j["conclusion"] == "failure":  # 도중에 죽어 스스로 못 알린 경우까지
         run["st"] = "fail"
@@ -509,8 +530,10 @@ def old_run(r):
     elif all(x["name"] != "next" or x["conclusion"] == "skipped" for x in jobs) and c == "success":
         run["kind"] = "quick"
     try:
-        text = gh("jobs/%s/logs" % j["id"], raw=True)
-    except Exception:  # 실행 기록 글은 90일 뒤 사라짐
+        text = job_log(j["id"])
+    except urllib.error.HTTPError as ex:
+        if ex.code not in (404, 410):  # 실행 기록 글은 90일 뒤 사라짐. 그 밖의 까닭이면 다음 회차에 다시
+            raise
         return run
     region, errs, lines, sent = read_log(text)
     run["region"], run["steps"]["err"], ev = region, errs, []
@@ -567,7 +590,7 @@ def fill():
         try:
             x = old_run(r)
         except Exception as ex:
-            print("지난 실행 하나를 읽지 못함: %s" % type(ex).__name__)
+            print("지난 실행 하나를 읽지 못함: " + raw_of(ex)[:120], flush=True)
             continue
         if x and send(**x):
             n += 1
