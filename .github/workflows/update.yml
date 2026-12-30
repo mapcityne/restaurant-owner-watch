@@ -36,7 +36,9 @@ jobs:
     concurrency:
       group: deploy
       cancel-in-progress: false
-    runs-on: ubuntu-latest
+    # ubuntu-latest는 2026년 10월 말부터 아마존(AWS) 컴퓨터도 섞여 나오는데, 아마존은 정부 서버에 거의 접속이 안 됨(20번 중 17번 실패).
+    # arm 컴퓨터는 12/30 시험에서 37대 모두 마이크로소프트(Azure)였고 접속도 모두 됨
+    runs-on: ubuntu-24.04-arm
     timeout-minutes: 45
     outputs:
       retry: ${{ steps.net.outputs.retry }}
@@ -64,7 +66,7 @@ jobs:
           TRY: ${{ inputs.try || '0' }}
         run: python3 run_log.py start
       # GitHub가 회차마다 빌려주는 컴퓨터 중 일부(12/20~22 92회 중 13회)는 정부 서버에 아예 접속이 안 됨.
-      # 같은 컴퓨터로 기다려 봐야 소용없어서, 먼저 접속만 확인하고 안 되면 바로 다른 컴퓨터로 다시 부름(최대 3번)
+      # 같은 컴퓨터로 기다려 봐야 소용없어서, 먼저 접속만 확인하고 안 되면 바로 다른 컴퓨터로 다시 부름(최대 6번)
       - name: 정부 서버 접속 확인
         id: net
         env:
@@ -268,7 +270,7 @@ jobs:
     needs: update
     # '화면만 반영'으로 손으로 돌린 실행은 다음 실행을 부르지 않음 (부르면 자동 실행이 두 줄로 늘어남)
     if: ${{ !cancelled() && !inputs.quick }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04-arm   # 위 update와 같은 까닭
     timeout-minutes: 150
     steps:
       - uses: actions/checkout@v4

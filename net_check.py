@@ -12,7 +12,7 @@ import time
 import run_log
 
 HOST = ("openapi.foodsafetykorea.go.kr", 80)
-MAX_TRY = 3  # 이만큼 다시 불러도 안 되면 알림을 보내고 평소 간격으로 돌아감
+MAX_TRY = 6  # 이만큼 다시 불러도 안 되면 알림을 보내고 평소 간격으로 돌아감(12/29~30 접속 실패가 67번 중 16번이라 3 → 6)
 
 
 def reachable(tries=3, timeout=10):
