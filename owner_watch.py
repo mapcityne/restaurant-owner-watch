@@ -38,6 +38,11 @@ import urllib.request
 import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
+try:
+    import run_log
+except ImportError:  # 이 파일만 쓰는 곳(Docker)
+    run_log = None
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 DATA_DIR = os.environ.get("DATA_DIR") or HERE  # 서버 배포 시 영구 저장 폴더
 os.makedirs(DATA_DIR, exist_ok=True)
@@ -104,7 +109,15 @@ STATE = {"last_poll": None, "last_error": None, "running": False, "last_new": 0,
 COLLECTED = []  # 이번 회차에 받은 것. build_site.py가 collect_log.py로 넘겨 관리자 '수집 이력'에 보임
 
 
+def step(name, skip=""):
+    """관리자 '호출 이력'에 보일 작업 단계."""
+    if run_log:
+        run_log.step(name, skip)
+
+
 def collected(src, got=None, new=None, ok=1, note=""):
+    if run_log and src != "speed":
+        run_log.result(src, got, new, ok, note)
     COLLECTED.append((dt.datetime.now().strftime("%Y-%m-%d %H:%M:%S"), src, got, new, ok, note[:200]))
 
 
@@ -1118,6 +1131,7 @@ def poll_once(cfg, verbose=False):
     back = days - 1 if (r and r["v"] == today_s) else days
     since = (dt.date.today() - dt.timedelta(days=back)).strftime("%Y%m%d")
     STATE.update(burst=False, names_left=0, names_done=0, today_seen=None)
+    step("정부 변경 목록 받기")
     try:
         rows = [] if nothing_new_today(key) else fetch_changes_all(key, since)
     except TooFarBack:
@@ -1127,6 +1141,7 @@ def poll_once(cfg, verbose=False):
         con.close()
         since = (dt.date.today() - dt.timedelta(days=days - 1)).strftime("%Y%m%d")
         rows = fetch_changes_all(key, since)
+    step("새 대표자 변경 골라내 저장하기")
     hits = [r for r in rows if is_owner_change(r)]
     full = STATE["today_seen"] is None
     if full:
@@ -1199,6 +1214,7 @@ def poll_once(cfg, verbose=False):
                             (e["lcns_no"], e["chng_dt"]))
     con.commit()
 
+    step("사장 이름 확인하기")
     # 사이트에서 현재 대표자·영업상태 채우기 (아직 못 채운 건, 최대 5번 시도)
     checked = 0
     if cfg.get("site_lookup", True) and not blocked_until():

@@ -12,6 +12,7 @@
 // - POST /admin/news  : 업데이트 소식 글 삭제·되살리기 (글 자체는 site/index.html에 있음)
 // - POST /admin/didname : 기기 번호에 이름 메모 달기 (IP가 바뀌어도 같은 기기를 알아보는 용도)
 // - /admin/collect    : 수집 이력(자료별로 언제 몇 건 받았는지). POST는 자동 갱신(collect_log.py)이 보냄, GET은 관리자 페이지
+// - /admin/runs       : 호출 이력(회차마다 어디를 부르고 무슨 일을 했는지)과 보낸 알림. POST는 자동 갱신(run_log.py)이 보냄, GET은 관리자 페이지
 // - 매일 새벽: 보관 기간(RETENTION_DAYS, 기본 180일) 지난 기록 자동 삭제
 
 const EVENTS = new Set(["visit", "login_ok", "login_fail", "auto_login", "logout", "refresh", "click",
@@ -161,6 +162,12 @@ async function init(db) {
     // 수집 이력. 보관 기간과 상관없이 계속 남김. collect_sum은 지금까지 쌓인 양(한 줄)
     db.prepare("CREATE TABLE IF NOT EXISTS collect (at TEXT NOT NULL, src TEXT NOT NULL, got INTEGER, new INTEGER, ok INTEGER NOT NULL, note TEXT, PRIMARY KEY (src, at))"),
     db.prepare("CREATE INDEX IF NOT EXISTS collect_at ON collect(at)"),
+    // 호출 이력. 한 줄이 실행 한 번. steps(단계별 시각)·data(부른 것 하나하나)는 커서 RUN_DAYS가 지나면 비우고 한 줄 요약은 계속 남김
+    db.prepare(`CREATE TABLE IF NOT EXISTS runs (id TEXT PRIMARY KEY, at TEXT, fin TEXT, st TEXT, try INTEGER, kind TEXT, note TEXT, svc TEXT,
+      region TEXT, old INTEGER, wait TEXT, steps TEXT, data TEXT)`),
+    db.prepare("CREATE INDEX IF NOT EXISTS runs_at ON runs(at)"),
+    // 보낸 알림(텔레그램·ntfy)
+    db.prepare("CREATE TABLE IF NOT EXISTS alerts (at TEXT NOT NULL, ch TEXT NOT NULL, text TEXT NOT NULL, ok INTEGER NOT NULL, err TEXT, run TEXT, PRIMARY KEY (at, ch, text))"),
     // 횟수 제한에 쓰는 셈(bump). 하루 지난 것은 새벽에 지움
     db.prepare("CREATE TABLE IF NOT EXISTS tries (k TEXT PRIMARY KEY, n INTEGER NOT NULL, ts TEXT NOT NULL)"),
     db.prepare("CREATE TABLE IF NOT EXISTS collect_sum (id INTEGER PRIMARY KEY CHECK (id=1), data TEXT NOT NULL)"),
@@ -240,10 +247,20 @@ async function guessNames(db, names, devs) {
   }
 }
 
+// 호출 이력: 보낸 칸만 바꿈(시작·끝·쉬는 동안을 따로 보내 옴)
+const RUN_COLS = ["at", "fin", "st", "try", "kind", "note", "svc", "region", "old", "wait", "steps", "data"], RUN_DAYS = 60;
+const RUN_IN = `INSERT INTO runs (id, ${RUN_COLS}) VALUES (${"?,".repeat(RUN_COLS.length)}?) ON CONFLICT(id) DO UPDATE SET ${RUN_COLS.map(c => `${c}=COALESCE(excluded.${c}, ${c})`)}`;
+const ALERT_IN = "INSERT OR IGNORE INTO alerts (at, ch, text, ok, err, run) VALUES (?,?,?,?,?,?)";
+const RUN_LIST = "id, at, fin, st, try, kind, note, svc, region, old, wait";
+const val = v => v === undefined || v === null ? null : typeof v === "object" ? JSON.stringify(v) : v;
+const runOut = r => r && Object.fromEntries(Object.entries(r).map(([k, v]) => [k, ["svc", "wait", "steps", "data"].includes(k) && v ? JSON.parse(v) : v]));
+
 // 새 의견을 텔레그램으로 알림. 실패해도 의견은 게시판에 남아 있음
 async function telegram(env, r) {
   if (!env.TELEGRAM_BOT_TOKEN || !env.TELEGRAM_CHAT_ID) return;
   const site = (env.ALLOWED_ORIGINS || "").split(",")[0].trim();
+  // 호출 이력에는 의견 내용을 빼고 남김(쓴 사람이 글을 지우면 내용도 사라져야 하므로)
+  const keep = (ok, err) => env.DB.prepare(ALERT_IN).bind(kst(), "텔레그램", `${r.edited ? "고친" : "새"} 의견 ${r.id}번 (내용은 의견 게시판에 있어요)`, ok, err, null).run().catch(() => {});
   try {
     const res = await fetch(`${env.TELEGRAM_API || "https://api.telegram.org"}/bot${env.TELEGRAM_BOT_TOKEN}/sendMessage`, {
       method: "POST", headers: { "Content-Type": "application/json" },
@@ -251,7 +268,8 @@ async function telegram(env, r) {
         text: `[모두의 점빵] ${r.edited ? "고친" : "새"} 의견 ${r.id}번${r.edited ? "" : "\n종류: " + r.kind}${r.priv ? " (비공개)" : ""}${r.name ? "\n보낸 사람: " + r.name : ""}${r.files ? `\n첨부 파일: ${r.files}개` : ""}\n\n${r.body}`,
         reply_markup: { inline_keyboard: [[{ text: "답변 달러 가기", url: site + "/ljh.html" }]] } }) });
     if (!res.ok) console.error("텔레그램 실패", res.status, await res.text());
-  } catch (e) { console.error("텔레그램 실패", String(e?.name || "오류")); }
+    await keep(res.ok ? 1 : 0, res.ok ? "" : "텔레그램 서버 답 " + res.status);
+  } catch (e) { console.error("텔레그램 실패", String(e?.name || "오류")); await keep(0, String(e?.name || "오류")); }
 }
 
 export default {
@@ -412,6 +430,29 @@ export default {
         const sum = await env.DB.prepare("SELECT data FROM collect_sum WHERE id=1").first("data");
         return json({ ok: true, rows, last, speed, sum: sum ? JSON.parse(sum) : null }, 200, h);
       }
+      if (url.pathname === "/admin/runs" && req.method === "POST") {
+        const b = await req.json().catch(() => null), runs = b?.runs || [], alerts = b?.alerts || [];
+        if (!Array.isArray(runs) || !Array.isArray(alerts) || runs.length + alerts.length > 100 || !runs.every(r => /^\d{1,20}$/.test(r?.id)) || !alerts.every(a => Array.isArray(a) && a.length === 6))
+          return json({ ok: false, error: "호출 이력을 읽지 못했어요." }, 400, h);
+        const q = [...runs.map(r => env.DB.prepare(RUN_IN).bind(r.id, ...RUN_COLS.map(c => val(r[c])))), ...alerts.map(a => env.DB.prepare(ALERT_IN).bind(...a.map(val)))];
+        if (q.length) await env.DB.batch(q);
+        return json({ ok: true }, 200, h);
+      }
+      if (url.pathname === "/admin/runs") {
+        const p = url.searchParams, db = env.DB;
+        // 자동 갱신이 빠진 실행을 채울 때 씀: 이미 끝까지 받은 번호, 가장 오래된 시각
+        if (p.has("known")) {
+          const { results } = await db.prepare("SELECT id FROM runs WHERE id IN (SELECT value FROM json_each(?)) AND st<>'run'").bind(JSON.stringify(p.get("known").split(",").slice(0, 200))).all();
+          return json({ ok: true, known: results.map(r => r.id) }, 200, h);
+        }
+        if (p.has("oldest")) return json({ ok: true, oldest: await db.prepare("SELECT MIN(at) t FROM runs WHERE st<>'run'").first("t") }, 200, h);
+        if (p.has("id")) return json({ ok: true, row: runOut(await db.prepare("SELECT * FROM runs WHERE id=?").bind(p.get("id")).first()) }, 200, h);
+        const from = cut(p.get("from") || kst(), 10) + " 00:00:00", to = cut(p.get("to") || kst(), 10) + " 23:59:59";
+        const { results: rows } = await db.prepare(`SELECT ${RUN_LIST} FROM runs WHERE at>=? AND at<=? ORDER BY at DESC LIMIT 5000`).bind(from, to).all();
+        const { results: alerts } = await db.prepare("SELECT at, ch, text, ok, err, run FROM alerts WHERE at>=? AND at<=? ORDER BY at DESC LIMIT 2000").bind(from, to).all();
+        const now = await db.prepare(`SELECT ${RUN_LIST} FROM runs WHERE kind='auto' AND at IS NOT NULL AND st<>'cancel' ORDER BY at DESC LIMIT 1`).first();
+        return json({ ok: true, rows: rows.map(runOut), alerts, now: runOut(now), days: RUN_DAYS }, 200, h);
+      }
       // IP 이름 메모 저장 (name이 비어 있으면 메모 지움)
       if (url.pathname === "/admin/ipname" && req.method === "POST") {
         const b = await req.json().catch(() => ({}));
@@ -493,6 +534,7 @@ export default {
     const old = kst(Date.now() - days * 86400e3);
     await env.DB.prepare("DELETE FROM logs WHERE ts < ?").bind(old).run();
     await env.DB.prepare("DELETE FROM tries WHERE ts < ?").bind(kst(Date.now() - DAY)).run();
+    await env.DB.prepare("UPDATE runs SET steps=NULL, data=NULL WHERE at < ? AND data IS NOT NULL").bind(kst(Date.now() - RUN_DAYS * DAY)).run();
     // 이름을 단 기기는 이름만 남기고, 나머지는 통째로 지움
     await env.DB.prepare("DELETE FROM devices WHERE name IS NULL AND (seen IS NULL OR seen < ?)").bind(old).run();
     await env.DB.prepare("UPDATE devices SET info=NULL, seen=NULL WHERE seen < ?").bind(old).run();

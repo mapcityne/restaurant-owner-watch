@@ -21,6 +21,7 @@ import tarfile
 import tempfile
 
 import collect_log
+import run_log  # noqa: F401  (작업 이력에 남김)
 from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from cryptography.hazmat.primitives.kdf.pbkdf2 import PBKDF2HMAC

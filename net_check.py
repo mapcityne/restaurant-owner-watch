@@ -9,16 +9,21 @@ import os
 import socket
 import time
 
+import run_log
+
 HOST = ("openapi.foodsafetykorea.go.kr", 80)
 MAX_TRY = 3  # 이만큼 다시 불러도 안 되면 알림을 보내고 평소 간격으로 돌아감
 
 
 def reachable(tries=3, timeout=10):
     for i in range(tries):
+        t0 = time.time()
         try:
             socket.create_connection(HOST, timeout=timeout).close()
+            run_log.call("net", "연결만 해 보기", True, time.time() - t0)
             return True
         except OSError as ex:
+            run_log.call("net", "연결만 해 보기", False, time.time() - t0, err=run_log.why(ex), raw=run_log.raw_of(ex))
             print("접속 %d번째 실패: %s" % (i + 1, ex))
             if i < tries - 1:
                 time.sleep(3)

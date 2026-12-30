@@ -14,6 +14,8 @@ import sqlite3
 import urllib.parse
 import urllib.request
 
+import run_log  # noqa: F401  (작업 이력에 남김)
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 STATE = os.environ.get("DATA_DIR") or os.path.join(HERE, "state")
 DB_PATH = os.path.join(STATE, "watch.db")
