@@ -23,6 +23,7 @@ import rent  # noqa: E402
 import opened  # noqa: E402
 import owner_watch as ow  # noqa: E402
 import past  # noqa: E402
+import run_log  # noqa: E402
 from cryptography.hazmat.primitives import hashes  # noqa: E402
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM  # noqa: E402
 from cryptography.hazmat.primitives.kdf.pbkdf2 import PBKDF2HMAC  # noqa: E402
@@ -342,26 +343,41 @@ def main():
             ow.collected(ow.SERVICE, ok=0, note="정부 서버 접속이 안 됨, 다음 회차에 다시")
     if os.environ.get("SKIP_ROSTER") != "1" and os.environ.get("QUICK") != "1" and ow.load_config().get("edition") != "simple":
         log.append(ow.run_roster_safe())
-    if not no_gov:
+    if no_gov:
+        run_log.step("정부 자료 받기", "정부 서버 접속이 안 돼 건너뜀")
+    else:
         log.append(ow.run_poll_safe())
+        run_log.step("폐업 목록 받기")
         log.append(ow.closures_once(ow.load_config()))
-        if not quick and not ow.busy_now():
+        later = "화면만 반영하는 회차라 건너뜀" if quick else "새 가게 이름이 먼저라 다음 회차로 미룸" if ow.busy_now() else ""
+        run_log.step("행정처분·위생등급 받기", later)
+        if not later:
             log.extend(m for m in ow.extra_once(ow.load_config()) if "실패" in m)  # 평소 진행은 실행 기록에만 남음
-    if not quick and not ow.busy_now():
+    if quick or ow.busy_now():
+        run_log.step("상권분석 자료 받기", "화면만 반영하는 회차라 건너뜀" if quick else "새 가게 이름이 먼저라 다음 회차로 미룸")
+    else:
+        run_log.step("주변 가게 자료 받기")
         m = near.fetch()  # 식품안전나라와 다른 서버라 접속이 안 되는 회차에도 받음
         if "실패" in m or "멈춤" in m:
             print("::warning::" + m)  # 다음 회차에 이어 받으므로 텔레그램 알림은 안 보냄
+        run_log.step("새로 연 가게 자료 받기")
         opened.fetch()
+        run_log.step("상가 매매가 받기")
         deals.fetch()
+        run_log.step("상가 임대료 받기")
         rent.fetch()
+        run_log.step("땅값 받기")
         land.fetch()
         if not no_gov:
+            run_log.step("옛 폐업 기록 받기")
             past.fetch(ow.load_config())
     # 간편판: 기존 대표자 이름 확보용 전국 명부를 뒤에서 조금씩 채움(화면 목록엔 안 나옴)
     if os.environ.get("QUICK") != "1" and os.environ.get("SKIP_ROSTER") != "1" and ow.load_config().get("edition") == "simple":
+        run_log.step("전국 명부 이름 채우기")
         m = ow.run_fill_safe()
         if m:
             log.append(m)
+    run_log.step("표로 정리하고 암호화하기")
     try:
         collect_log.add(ow.COLLECTED)
     except Exception as ex:  # 이력을 못 남겨도 갱신은 그대로
@@ -429,6 +445,7 @@ def main():
     with open(OUT_CLOSED, "w", encoding="utf-8") as f:
         json.dump(encrypt(closed, password, gz=True), f)
     print("폐업한 가게 목록: %d곳 (%.0f KB)" % (len(closed), os.path.getsize(OUT_CLOSED) / 1024))
+    run_log.step("상권 자료 만들기")
     try:
         ar = area.build(out_rows)
     except Exception as ex:  # 상권 자료를 못 만들어도 갱신은 그대로
@@ -462,6 +479,7 @@ def main():
     print("상권 자료: 가게 %d곳, 동 못 찾음 %d, 자리 이력 %d, 위생등급 %d, 처분 %d, 허가 연도 일치 %s (%.0f KB)" % (
         len(sh), sum(not x["d"] for x in sh), sum("h" in x for x in sh), sum("g" in x for x in sh), sum("p" in x for x in sh),
         ar.get("year_ok"), os.path.getsize(OUT_AREA) / 1024))
+    run_log.step("알릴 내용 정하기")
     # 이번 갱신에서 새로 들어온 건수 → 알림 단계(notify.py)로 넘김
     last = ow.STATE.get("last_poll") or ""
     fresh = take_unsent(rows, last, quick and not ow.STATE.get("names_done"))

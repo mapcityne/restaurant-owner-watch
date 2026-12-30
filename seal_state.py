@@ -16,6 +16,7 @@ import struct
 import subprocess
 import sys
 
+import run_log  # noqa: F401  (작업 이력에 남김)
 from cryptography.exceptions import InvalidTag
 from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM

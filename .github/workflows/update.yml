@@ -53,8 +53,16 @@ jobs:
       REGIONS: ${{ vars.REGIONS || '대구' }}
       QUICK: ${{ inputs.quick && '1' || '0' }}
       EDITION: simple
+      RUN_LOG: /tmp/run_log.jsonl   # 부른 곳과 한 일을 적는 파일(run_log.py). 관리자 페이지 '호출 이력'에 보임
     steps:
       - uses: actions/checkout@v4
+      - name: 작업 시작 알리기
+        continue-on-error: true
+        timeout-minutes: 1
+        env:
+          ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
+          TRY: ${{ inputs.try || '0' }}
+        run: python3 run_log.py start
       # GitHub가 회차마다 빌려주는 컴퓨터 중 일부(12/20~22 92회 중 13회)는 정부 서버에 아예 접속이 안 됨.
       # 같은 컴퓨터로 기다려 봐야 소용없어서, 먼저 접속만 확인하고 안 되면 바로 다른 컴퓨터로 다시 부름(최대 6번)
       - name: 정부 서버 접속 확인
@@ -242,6 +250,18 @@ jobs:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: python notify.py
+      # 부른 곳·한 일·보낸 알림을 관리자 페이지 '호출 이력'으로 보냄. 실패하거나 다시 부르는 회차도 남도록 늘 함
+      - name: 작업 이력 보내기
+        if: ${{ always() }}
+        continue-on-error: true
+        timeout-minutes: 2
+        env:
+          ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
+          TRY: ${{ inputs.try || '0' }}
+          JOB_STATUS: ${{ job.status }}
+          NET_RETRY: ${{ steps.net.outputs.retry }}
+          NET_NO_GOV: ${{ steps.net.outputs.no_gov }}
+        run: python3 run_log.py end
 
   # GitHub 예약 실행(cron)이 잘 안 돌아서, 실행이 끝나면 잠시 쉬었다가 다음 실행을 직접 부름
   next:
@@ -262,13 +282,19 @@ jobs:
           RETRY: ${{ needs.update.outputs.retry }}
           TRY: ${{ inputs.try || '0' }}
           FRESH: ${{ inputs.fresh && 'true' || 'false' }}
+          RUN_LOG: /tmp/run_log.jsonl
+          ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
         run: |
+          # 방금 끝난 조회 작업의 단계별 시각·결과를 '호출 이력'으로 보냄(못 보내도 이어 감)
+          timeout 60 python3 run_log.py steps || true
           # 접속이 안 되는 컴퓨터였으면 쉬지 않고 바로 다른 컴퓨터로
           if [ "$RETRY" = "1" ]; then
             sleep 10
             gh workflow run update.yml --repo "$GITHUB_REPOSITORY" --ref main -f try="$((TRY + 1))" -f fresh="$FRESH"
             exit 0
           fi
+          # 쉬는 동안 뒤에서: 이력에 빠진 실행을 GitHub 실행 기록에서 읽어 채움
+          if [ -z "$MODE" ]; then python3 run_log.py fill & fi
           # 얼마나 쉴지, 새 건이 몰리는 시간에 3분마다 보는 일은 wait_next.py가 함. 거기서 오류가 나도 체인은 이어 감
           python3 wait_next.py || sleep 1080
           gh workflow run update.yml --repo "$GITHUB_REPOSITORY" --ref main

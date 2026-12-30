@@ -101,6 +101,23 @@ td.c-ipdev{color:var(--sub);font-size:12px}
 .cf{padding:10px}.cf>label:first-child{width:100%}.cf input[type=date]{flex:1;min-width:0;padding:7px 6px}.cf .quick{width:100%}
 #vCol td.num{text-align:left}#vCol .st td{padding:1px 0}#vCol .st td:first-child{font-size:15px;margin-bottom:4px}#vCol .st tr{position:relative}#vCol .st td.s{position:absolute;right:12px;top:10px}
 #cTb tr,#cSp tr{display:flex;flex-wrap:wrap;gap:2px 12px;align-items:center}#cTb td:empty,#cSp td:empty{display:none}#cTb td.w,#cSp td.w{flex-basis:100%;color:var(--sub)}#cTb td.r{margin-left:auto}#cTb tr.bad td{background:none}#cTb tr.bad{background:#fffafa}}
+/* 호출 이력 */
+#vRun h2{margin:0 0 4px;font-size:18px;letter-spacing:-.5px}#vRun h2+p{margin:0 0 12px;color:var(--sub);font-size:13px;line-height:1.6}#vRun td{vertical-align:middle}#vRun .num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.now{display:flex;align-items:center;gap:6px 14px;flex-wrap:wrap;background:#fff;border:1px solid var(--line);border-left:4px solid var(--acc);border-radius:8px;padding:12px 16px;margin-bottom:12px}.now b{font-size:16px}.now.bad{border-left-color:var(--bad)}.now button{margin-left:auto}
+#vRun .tiles{grid-template-columns:repeat(5,1fr)}
+#rTb tr.r{cursor:pointer}#rTb tr.r:hover td,#rTb tr.on td{background:var(--soft)}#rTb tr.r.bad td{background:#fffafa}#rTb td.go::before{content:"";display:inline-block;width:7px;height:7px;margin-right:9px;border:solid var(--sub);border-width:0 2px 2px 0;transform:translateY(-1px) rotate(-45deg)}#rTb tr.on td.go::before{transform:translateY(-3px) rotate(45deg)}
+#rTb .bt{border-radius:3px;background:#fffbeb;color:#b45309;font-size:11px;font-weight:700;padding:0 5px;margin-left:5px}
+#rTb td.dt{background:#fcfcfa;padding:16px 18px 20px;cursor:auto}
+.why{border:1px solid #fca5a5;background:#fff;border-radius:8px;padding:12px 14px;margin:0 0 14px}.why.ok{border-color:#fcd34d}.why h3{margin:0 0 6px;font-size:14px;color:var(--bad)}.why.ok h3{color:#b45309}.why li{margin:5px 0;line-height:1.6}.why ul{margin:0;padding-left:18px}.why code,.cl code{display:block;font:12px ui-monospace,Consolas,monospace;color:var(--sub);overflow-wrap:anywhere;white-space:pre-wrap}
+.tl{margin:0;padding:0;list-style:none}.tl>li{position:relative;padding:0 0 12px 24px}.tl>li::before{content:"";position:absolute;left:4px;top:5px;width:9px;height:9px;border-radius:50%;background:var(--acc)}.tl>li.b::before{background:var(--bad)}.tl>li.s::before{background:#fff;border:2px solid #cfc9bd;width:5px;height:5px}
+.tl>li::after{content:"";position:absolute;left:8px;top:17px;bottom:-5px;width:1px;background:var(--line)}.tl>li:last-child::after{display:none}
+.tl .h{display:flex;gap:4px 10px;align-items:baseline;flex-wrap:wrap}.tl .h b{font-size:14px}.tl .tm{font-variant-numeric:tabular-nums;color:var(--sub);font-size:12.5px}.tl .b>.h b{color:var(--bad)}.tl .tl{margin-top:10px}
+.tl .m{color:#57534e;font-size:12.5px;line-height:1.65;overflow-wrap:anywhere;margin-top:3px}
+.cl{margin-top:6px;border:1px solid #eeeae2;border-radius:6px;background:#fff;overflow:hidden}.cl table{font-size:12.5px}.cl td,.cl th{padding:5px 10px}.cl tr:last-child td{border-bottom:0}.cl th{position:static;font-weight:600;color:var(--sub);background:#faf9f6}.cl tr.bad td{background:#fff7f6}.cl summary{padding:7px 10px;cursor:pointer;font-size:12.5px;font-weight:600}.cl details[open] summary{border-bottom:1px solid #eeeae2}
+.al{white-space:pre-wrap;line-height:1.6;overflow-wrap:anywhere}
+@media(max-width:800px){.menu{overflow-x:auto}.menu button{font-size:14px}#vRun .num{text-align:left}#vRun .tiles{grid-template-columns:repeat(5,1fr)}.now button{margin-left:0;width:100%}
+#rTb tr.r,#rTb tr.a,#rTb tr.v{display:flex;flex-wrap:wrap;gap:2px 12px;align-items:center}#rTb td:empty{display:none}#rTb td.w{flex-basis:100%;white-space:normal}#rTb td.e{margin-left:auto}#rTb tr.r td,#rTb tr.r.bad td,#rTb tr.on td,#rTb tr.r:hover td{background:none}#rTb tr.r.bad{background:#fffafa}#rTb tr.on{background:var(--soft)}#rTb tr.d{padding:0}#rTb td.dt{padding:12px;border-radius:8px}
+.tl .tl{margin-left:-14px}.cl table,.cl tbody{display:block}.cl tr{display:flex;flex-wrap:wrap;gap:0 10px;border:0;border-bottom:1px solid #eeeae2;border-radius:0;margin:0;padding:6px 10px}.cl td{padding:0}.cl td.q{flex-basis:100%}}
 </style></head><body>
 <div id="login"><div class="box">
  <h1>모두의 <i>점빵</i> 관리자</h1><p>관리자 비밀번호로만 들어올 수 있어요.</p>
@@ -109,7 +126,7 @@ td.c-ipdev{color:var(--sub);font-size:12px}
 </div></div>
 
 <div id="app">
-<header><a class="brand" id="brand" href="ljh.html" title="눌러서 모두 새로 고침">모두의 <i>점빵</i><small>관리자</small></a><nav class="menu"><button type="button" data-v="log" class="on">접속 기록 · 의견</button><button type="button" data-v="col">수집 이력</button></nav><button id="btnOut">나가기</button></header>
+<header><a class="brand" id="brand" href="ljh.html" title="눌러서 모두 새로 고침">모두의 <i>점빵</i><small>관리자</small></a><nav class="menu"><button type="button" data-v="log" class="on">접속 기록 · 의견</button><button type="button" data-v="col">수집 이력</button><button type="button" data-v="run">호출 이력</button></nav><button id="btnOut">나가기</button></header>
 <main id="vCol" hidden>
 <h2>자료별 현황</h2><p id="cSum">불러오는 중…</p>
 <div class="scroll st"><table><thead><tr><th>자료</th><th>마지막으로 받은 때</th><th>새 자료가 마지막으로 들어온 때</th><th>처음 받은 때</th><th class="num">지금까지 쌓인 양</th><th>상태</th></tr></thead><tbody id="cSt"></tbody></table></div>
@@ -124,6 +141,25 @@ td.c-ipdev{color:var(--sub);font-size:12px}
 <div class="scroll"><table><thead id="cTh"></thead><tbody id="cTb"></tbody></table></div>
 <div class="pager" id="cPg"></div>
 <div class="note">· 시각은 한국 시간이에요. 자료는 낮에 30분, 밤(저녁 8시~새벽 6시)에 2시간마다 받으러 가요.<br>· <b>실패</b>는 정부 서버가 답하지 않거나 거절한 때예요. 다음 회차에 저절로 다시 받으니 보통은 빠지는 자료가 없어요.<br>· 정부 변경 목록은 최근 7일치를 통째로 줘서 받은 건수는 늘 많고, <b>새로 들어온 건수</b>가 진짜 새 자료예요.<br>· 12월 23일 전 이력은 자동 갱신 실행 기록에서 옮겨 왔어요. 그래서 그때 남기지 않은 건수는 '-'로 나와요.</div>
+</main>
+<main id="vRun" hidden>
+<h2>호출 이력</h2><p>자동 갱신이 돌 때마다 정부 사이트를 언제 어떻게 불렀고 안에서 무슨 일을 했는지 모두 남아요. 줄을 누르면 처음부터 끝까지 볼 수 있어요.</p>
+<div class="now" id="rNow">불러오는 중…</div>
+<div class="cf"><label>기간 <input type="date" id="rFrom"> ~ <input type="date" id="rTo"></label>
+ <span class="quick"><button type="button" data-d="0">오늘</button> <button type="button" data-d="1">어제부터</button> <button type="button" data-d="6">7일</button> <button type="button" data-d="29">30일</button></span>
+ <label>종류 <select id="rKind"></select></label><label>부른 곳 <select id="rSrc"></select></label><label class="me"><input type="checkbox" id="rBad"> 문제 있던 것만</label></div>
+<div class="tiles">
+ <div class="tile"><span class="l">자동 갱신</span><span class="s">갱신</span><b id="rA">-</b></div>
+ <div class="tile"><span class="l">밖으로 부른 횟수</span><span class="s">호출</span><b id="rB">-</b></div>
+ <div class="tile bad"><span class="l">그중 실패</span><span class="s">실패</span><b id="rC">-</b></div>
+ <div class="tile bad"><span class="l">접속 안 돼 컴퓨터 바꿈</span><span class="s">바꿈</span><b id="rD">-</b></div>
+ <div class="tile"><span class="l">보낸 알림</span><span class="s">알림</span><b id="rE">-</b></div>
+</div>
+<div class="tabs" id="rTabs"><button type="button" data-t="run" class="on">회차별</button><button type="button" data-t="svc">부른 곳별 합계</button><button type="button" data-t="al">보낸 알림</button></div>
+<div class="bar"><div>총 <b id="rTot">0</b><span id="rUnit">번</span></div><button type="button" class="csv" id="rCsv">엑셀 받기</button></div>
+<div class="scroll"><table><thead id="rTh"></thead><tbody id="rTb"></tbody></table></div>
+<div class="pager" id="rPg"></div>
+<div class="note">· 시각은 한국 시간이에요. <b>다시 부름</b>은 빌린 컴퓨터가 정부 서버에 접속이 안 돼 다른 컴퓨터로 바로 다시 돈 회차예요.<br>· 부른 것 하나하나와 처리 단계는 <span id="rDays">60</span>일 동안 남고, 회차마다 한 줄 요약과 보낸 알림은 계속 남아요.<br>· 이 메뉴가 생기기 전 실행은 GitHub 실행 기록에서 옮겨 와서, 처리 단계와 접속 확인·알림은 보이지만 부른 것 하나하나는 없어요.</div>
 </main>
 <main id="vLog">
 <section class="reqs"><h2><button type="button" class="fold" aria-expanded="false" aria-controls="rqL">의견 게시판 <span id="rqN"></span></button><button type="button" id="rqRe">새로 고침</button></h2><div id="rqL" hidden></div></section>
@@ -433,10 +469,11 @@ function colList(keep){if(keep!==true)CP=0;
  let h='';if(pages>1){const b=(p,t,dis,on)=>'<button type="button" data-p="'+p+'"'+(dis?' disabled':'')+(on?' class="on"':'')+'>'+t+'</button>';
   h+=b(CP-1,'‹ 이전',CP===0);let a=Math.max(0,CP-4),z=Math.min(pages,a+9);a=Math.max(0,z-9);for(let p=a;p<z;p++)h+=b(p,p+1,false,p===CP);h+=b(CP+1,'다음 ›',CP>=pages-1)}
  $('cPg').innerHTML=h}
-document.querySelector('.menu').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const c=b.dataset.v==='col';
- document.querySelectorAll('.menu button').forEach(x=>x.classList.toggle('on',x===b));$('vCol').hidden=!c;$('vLog').hidden=c;scrollTo(0,0);
- if(c){if(!$('cFrom').value){$('cFrom').value=$('cTo').value=day(0)}colLoad()}});
-document.querySelector('.cf .quick').addEventListener('click',e=>{const d=(e.target.dataset||{}).d;if(!d)return;$('cFrom').value=d==='all'?'2026-12-18':day(+d);$('cTo').value=day(0);colLoad()});
+const VIEW={log:'vLog',col:'vCol',run:'vRun'},viewNow=()=>Object.keys(VIEW).find(v=>!$(VIEW[v]).hidden);
+function viewShow(v){document.querySelectorAll('.menu button').forEach(x=>x.classList.toggle('on',x.dataset.v===v));Object.keys(VIEW).forEach(x=>{$(VIEW[x]).hidden=x!==v});scrollTo(0,0);
+ if(v==='col'&&!$('cFrom').value)$('cFrom').value=$('cTo').value=day(0);if(v==='run'&&!$('rFrom').value)$('rFrom').value=$('rTo').value=day(0)}
+document.querySelector('.menu').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;viewShow(b.dataset.v);if(b.dataset.v==='col')colLoad();if(b.dataset.v==='run')runLoad()});
+document.querySelector('#vCol .cf .quick').addEventListener('click',e=>{const d=(e.target.dataset||{}).d;if(!d)return;$('cFrom').value=d==='all'?'2026-12-18':day(+d);$('cTo').value=day(0);colLoad()});
 $('cFrom').onchange=$('cTo').onchange=()=>{if($('cFrom').value&&$('cTo').value)colLoad()};$('cSrc').onchange=$('cNew').onchange=()=>colList();
 $('cTabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;CT=b.dataset.t;document.querySelectorAll('#cTabs button').forEach(x=>x.classList.toggle('on',x===b));colList()});
 $('cPg').addEventListener('click',e=>{const b=e.target.closest('button[data-p]');if(!b||b.disabled)return;CP=+b.dataset.p;colList(true);$('cTabs').scrollIntoView({behavior:'smooth'})});
@@ -446,17 +483,125 @@ $('cCsv').onclick=async()=>{const D=CT==='day',q=v=>'"'+safe(v).replace(/"/g,'""
  try{await api('/admin/note',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({did,detail:'수집 이력 '+name+' '+body.length+'줄 · '+$('cFrom').value+' ~ '+$('cTo').value})})}catch(e){}
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+[head].concat(body).map(r=>r.map(q).join(',')).join('\r\n')],{type:'text/csv'}));a.download='수집이력_'+name+'_'+day(0).replace(/-/g,'')+'.csv';a.click()};
 
+// 호출 이력: 자동 갱신이 회차마다 보낸 '어디를 언제 불렀고 무슨 일을 했는지'(run_log.py)
+const SVC={net:'정부 서버 접속 확인',I2861:'대표자 변경 목록',name:'대표자 이름 확인',site:'업체검색 화면 열기',I2819:'폐업 목록',I2630:'행정처분',C004:'위생등급',roster:'전국 명부',near:'주변 가게(상가정보)',opened:'새로 연 가게(인허가)',deals:'상가 매매가',rent:'상가 임대료',land:'땅값',I2819old:'옛 폐업 기록',telegram:'텔레그램 알림',ntfy:'ntfy 알림'};
+const WHO=k=>/^(net|I2861|I2819|I2819old|I2630|C004)$/.test(k)?'식품안전나라 API':/^(name|site|roster)$/.test(k)?'식품안전나라 업체검색':/^(near|opened|deals|land)$/.test(k)?'공공데이터포털':k==='rent'?'한국부동산원':'알림';
+const RK={auto:'자동 갱신',quick:'화면만 반영',screen:'화면 바로 올리기',watch:'멈춤 감시',server:'기록 서버 설치',test:'시험 알림'};
+const RS={run:['','진행 중'],ok:['in','정상'],part:['bad','일부 실패'],retry:['bad','접속 안 됨'],nogov:['bad','자료 못 받음'],fail:['bad','실패'],cancel:['','건너뜀']};
+const SNM={'Set up job':'컴퓨터 빌리기','Run actions/checkout@v4':'프로그램 내려받기','Run actions/setup-python@v5':'파이썬 준비','Run pip install cryptography':'암호화 도구 설치','Run actions/configure-pages@v5':'사이트 올릴 준비','Run actions/upload-pages-artifact@v3':'사이트 파일 묶기','Run actions/deploy-pages@v4':'사이트에 올리기','Run sleep 40':'40초 쉬었다 다시 올리기'};
+const PROC={'net_check.py':'정부 서버 접속 확인','build_site.py':'조회하고 암호화','archive.py':'원본 보관과 백업','collect_log.py':'수집 이력 보내기','seal_state.py open':'기록 풀기','seal_state.py pack':'기록 암호화','csp.py':'외부 코드 차단 설정 넣기'};
+const BADST=['part','retry','nogov','fail'],svcAdd=(...a)=>{const o={};a.forEach(s=>Object.entries(s||{}).forEach(([k,[n,f]])=>{const x=o[k]||(o[k]=[0,0]);x[0]+=n;x[1]+=f}));return o},svcOf=r=>svcAdd(r.svc,r.wait&&r.wait.svc),svcSum=o=>Object.values(o).reduce((a,x)=>[a[0]+x[0],a[1]+x[1]],[0,0]);
+// 끝났다는 소식 없이 50분(작업 최대 45분)이 지났으면 도중에 멈춘 것
+const runSt=r=>r.st==='run'&&Date.now()-kt(r.at)>3e6?['bad','도중에 멈춤']:RS[r.st]||['','-'],runBad=r=>BADST.includes(r.st)||svcSum(svcOf(r))[1]>0||runSt(r)[1]==='도중에 멈춤';
+const hms=s=>new Date(s*1e3+9*36e5).toISOString().slice(11,19),sec=ms=>ms==null?'':ms<950?(ms/1e3).toFixed(2)+'초':(ms/1e3).toFixed(1)+'초',dur=s=>s<1?'1초 안':s<60?Math.round(s)+'초':Math.floor(s/60)+'분'+(Math.round(s%60)?' '+Math.round(s%60)+'초':'');
+let RR=[],RAL=[],RNOW=null,RT='run',RP=0,RN=0,RO='',RD={};
+$('rKind').innerHTML='<option value="">전체</option>'+Object.keys(RK).map(k=>'<option value="'+k+'">'+RK[k]+'</option>').join('');
+$('rSrc').innerHTML='<option value="">전체</option>'+Object.keys(SVC).map(k=>'<option value="'+k+'">'+SVC[k]+'</option>').join('');
+async function runLoad(keep){const n=++RN;
+ try{const j=await api('/admin/runs?from='+$('rFrom').value+'&to='+$('rTo').value);if(n!==RN)return;RR=j.rows||[];RAL=j.alerts||[];RNOW=j.now;$('rDays').textContent=j.days;for(const k in RD)if(RD[k].st==='run')delete RD[k];if(keep!==true)RO='';runDraw(keep);if(RO)runOpen(RO)}
+ catch(e){if(n!==RN)return;RR=[];RAL=[];RNOW=null;runDraw();$('rNow').textContent=e.message==='없는 주소'?'서버가 아직 새 기능으로 바뀌지 않았어요. 몇 분 뒤 다시 눌러 주세요.':e.message}}
+function nowDraw(){const r=RNOW,w=r&&r.wait,re='<button type="button" id="rRe">새로 고침</button>';let bad=false,h;
+ if(!r)h='<span>아직 이력이 없어요. 다음 자동 갱신부터 쌓여요.</span>';
+ else{const hm=t=>t.slice(11,16),last='<span class="muted">마지막 회차 '+at(r.at)+' 시작 · '+runSt(r)[1]+(r.note?' · '+esc(r.note):'')+'</span>';
+  if(r.st==='run'&&runSt(r)[1]==='진행 중')h='<b>갱신하는 중</b><span class="muted">'+hm(r.at)+'에 시작했어요.</span>';
+  else if(w&&!w.why){const t=w.ev.length||w.next<w.until?w.next:w.until,late=Date.now()-kt(t)>9e5;bad=late;const m=Math.round((kt(t)-Date.now())/6e4);
+   h=late?'<b>'+hm(t)+'에 불렀어야 하는데 소식이 없어요</b>'+last:'<b>다음 호출 '+hm(t)+'</b><span>'+(m>0?m+'분 뒤':'곧')+(w.ev.length?' · 새 자료가 오는 시간이라 3분마다 확인하는 중':'')+'</span>'+last}
+  else{bad=Date.now()-kt(r.fin||r.at)>36e5;h=(bad?'<b>한 시간 넘게 소식이 없어요</b>':'<b>곧 다음 회차가 시작돼요</b>')+last}}
+ $('rNow').className='now'+(bad?' bad':'');$('rNow').innerHTML=h+re}
+const runRows=()=>RR.filter(r=>(!$('rKind').value||r.kind===$('rKind').value)&&(!$('rSrc').value||svcOf(r)[$('rSrc').value])&&(!$('rBad').checked||runBad(r)));
+function svcRows(rows){const o={},last={};rows.forEach(r=>{const s=svcOf(r);Object.keys(s).forEach(k=>{if(!last[k]||r.at>last[k])last[k]=r.at;(o[k]||(o[k]=[0,0,0]))[2]++;o[k][0]+=s[k][0];o[k][1]+=s[k][1]})});
+ return Object.keys(SVC).filter(k=>o[k]&&(!$('rSrc').value||k===$('rSrc').value)).map(k=>({k,n:o[k][0],bad:o[k][1],runs:o[k][2],last:last[k]}))}
+const runDur=r=>r.fin&&r.st!=='cancel'?(kt(r.fin)-kt(r.at))/1e3:null,nextOf=r=>!r.wait?(r.st==='retry'?'바로':''):r.wait.why?(r.wait.fin||'').slice(11,16):(r.wait.next||'').slice(11,16);
+function runDraw(keep){if(keep!==true)RP=0;nowDraw();
+ const rows=runRows(),s=svcSum(svcAdd(...rows.map(svcOf))),auto=rows.filter(r=>r.kind==='auto'&&r.st!=='cancel'&&r.st!=='retry');
+ $('rA').textContent=num(auto.length);$('rB').textContent=num(s[0]);$('rC').textContent=num(s[1]);$('rD').textContent=num(rows.filter(r=>r.st==='retry').length);$('rE').textContent=num(RAL.length);
+ const list=RT==='run'?rows:RT==='svc'?svcRows(rows):RAL,size=50,pages=Math.max(1,Math.ceil(list.length/size));if(RP>=pages)RP=pages-1;
+ $('rTot').textContent=num(list.length);$('rUnit').textContent=RT==='run'?'번':RT==='svc'?'곳':'건';
+ $('rTh').innerHTML={run:'<tr><th>시작한 때</th><th>종류</th><th>결과</th><th>한 일</th><th class="num">밖으로 부름</th><th class="num">걸린 시간</th><th class="num">다음 호출</th></tr>',svc:'<tr><th>부른 곳</th><th>어디</th><th class="num">부른 횟수</th><th class="num">실패</th><th class="num">부른 회차</th><th>마지막으로 부른 회차</th></tr>',al:'<tr><th>보낸 때</th><th>어디로</th><th>결과</th><th>보낸 글</th></tr>'}[RT];
+ const badN=n=>n?'<b style="color:var(--bad)">'+num(n)+'번</b>':'0번';
+ $('rTb').innerHTML=list.slice(RP*size,RP*size+size).map(r=>{
+  if(RT==='svc')return '<tr class="v"><td class="nw w"><b>'+SVC[r.k]+'</b></td><td class="nw">'+WHO(r.k)+'</td><td class="num" data-l="부름">'+num(r.n)+'번</td><td class="num" data-l="실패">'+badN(r.bad)+'</td><td class="num" data-l="회차">'+num(r.runs)+'번</td><td class="nw" data-l="마지막">'+at(r.last)+'</td></tr>';
+  if(RT==='al')return '<tr class="a"><td class="nw">'+esc(r.at.slice(0,16))+'</td><td class="nw">'+esc(r.ch)+'</td><td class="nw e"><span class="ev '+(r.ok?'in">보냄':'bad">못 보냄')+'</span></td><td class="w al">'+esc(r.text)+(r.err?'\n<span style="color:var(--bad)">까닭: '+esc(r.err)+'</span>':'')+'</td></tr>';
+  const [c,l]=runSt(r),n=svcSum(svcOf(r)),d=runDur(r),o=RO===r.id;
+  return '<tr class="r'+(c==='bad'?' bad':'')+(o?' on':'')+'" data-id="'+esc(r.id)+'" tabindex="0" aria-expanded="'+o+'"><td class="nw go">'+esc(r.at.slice(5,16).replace('-','.'))+'</td><td class="nw"><b>'+(RK[r.kind]||'')+'</b>'+(r.try?'<span class="bt">다시 부름 '+r.try+'번째</span>':'')+'</td><td class="nw e"><span class="ev '+c+'">'+l+'</span></td><td class="w">'+esc(r.note||'')+'</td><td class="num" data-l="부름">'+(n[0]?num(n[0])+'번'+(n[1]?' <span style="color:var(--bad)">(실패 '+n[1]+')</span>':''):'-')+'</td><td class="num" data-l="걸림">'+(d==null?'-':dur(d))+'</td><td class="num" data-l="다음">'+(nextOf(r)||'-')+'</td></tr>'+(o?'<tr class="d"><td class="dt" colspan="7">'+(RD[r.id]?runDetail(RD[r.id]):'불러오는 중…')+'</td></tr>':'')}).join('')
+  ||'<tr><td colspan="7" class="muted">이 조건의 이력이 없어요.</td></tr>';
+ let h='';if(pages>1){const b=(p,x,dis,on)=>'<button type="button" data-p="'+p+'"'+(dis?' disabled':'')+(on?' class="on"':'')+'>'+x+'</button>';
+  h+=b(RP-1,'‹ 이전',RP===0);let a=Math.max(0,RP-4),z=Math.min(pages,a+9);a=Math.max(0,z-9);for(let p=a;p<z;p++)h+=b(p,p+1,false,p===RP);h+=b(RP+1,'다음 ›',RP>=pages-1)}
+ $('rPg').innerHTML=h}
+async function runOpen(id){RO=id;runDraw(true);if(RD[id])return;
+ try{const j=await api('/admin/runs?id='+id);RD[id]=j.row}catch(e){const d=document.querySelector('#rTb .dt');if(RO===id&&d)d.textContent=e.message;return}
+ if(RO===id)runDraw(true)}
+// 오류 원인을 쉬운 말로. 부른 것 한 줄: ['c',시각,부른 곳,무엇을,성공,걸린 밀리초,몇 번째,받은 건수,까닭,원래 오류]
+function cause(k,e){const m=/\(?((?:INFO|ERROR)-\d+)/.exec(e)||[],c=/답 (\d{3})/.exec(e)||[];
+ if(k==='net')return '빌린 컴퓨터에서 정부 서버까지 연결이 안 됐어요. 같은 컴퓨터로는 다시 해도 안 되는 일이 많아 다른 컴퓨터로 바꿔서 다시 불러요. 따로 할 일은 없어요.';
+ if(m[1])return {'INFO-100':'인증키가 맞지 않대요. 식품안전나라 인증키를 확인해야 해요.','INFO-300':'하루에 부를 수 있는 횟수를 넘었어요. 한도가 풀리면 저절로 다시 받아요.','INFO-400':'이 자료를 쓸 권한이 없대요. 활용 신청이 됐는지 확인해야 해요.','INFO-700':'지금은 이 날짜 조건으로 못 받는 시간이에요.','ERROR-303':'변경일 조건이 정부가 허용한 7일을 넘었어요. 하루 줄여서 저절로 다시 받아요.','ERROR-500':'정부 서버 안에서 난 오류예요. 다음 회차에 저절로 다시 받아요.'}[m[1]]||'정부 서버가 요청을 거절했어요. 아래 정부가 보낸 글을 보세요.';
+ if(/이용 제한/.test(e))return '짧은 시간에 너무 많이 불러서 막혔어요. 풀릴 때까지 저절로 쉬어요.';
+ if(/빈 답/.test(e))return '접속이 만료돼서 새로 접속해 다시 불러요.';
+ if(c[1])return c[1]==='401'||c[1]==='403'?'인증키나 활용 신청에 문제가 있을 수 있어요.':c[1]==='429'?'너무 많이 불러서 거절당했어요.':'상대 서버 안에서 난 오류예요. 저절로 다시 불러요.';
+ if(/시간 안에|끊김|거절|연결 실패/.test(e))return '상대 서버가 느리거나 잠깐 끊긴 거예요. 저절로 다시 불러요.';
+ return ''}
+const callTr=e=>'<tr'+(e[4]?'':' class="bad"')+'><td class="nw tm">'+hms(e[1])+'</td><td class="nw"><b>'+(SVC[e[2]]||esc(e[2]))+'</b></td><td class="q">'+esc(e[3])+(e[9]?'<code>'+esc(e[9])+'</code>':'')+'</td><td class="nw"><span class="ev '+(e[4]?'in">성공':'bad">실패')+'</span>'+(e[8]?' '+esc(e[8]):'')+'</td><td class="num">'+(e[7]==null?'':num(e[7])+'건')+'</td><td class="num">'+sec(e[5])+'</td><td class="nw">'+(e[6]>1||!e[4]?e[6]+'번째 시도':'')+'</td></tr>';
+function callBox(c){if(!c.length)return '';const th='<thead><tr><th>부른 시각</th><th>부른 곳</th><th>무엇을</th><th>결과</th><th class="num">받은 건수</th><th class="num">답 온 시간</th><th></th></tr></thead>',tb=x=>'<table>'+th+'<tbody>'+x.map(callTr).join('')+'</tbody></table>';
+ if(c.length<=8)return '<div class="cl">'+tb(c)+'</div>';
+ const f=c.filter(e=>!e[4]),ms=c.filter(e=>e[4]&&e[5]!=null).map(e=>e[5]);
+ return '<div class="cl"><details><summary>'+num(c.length)+'번 부름 · 실패 '+f.length+'번'+(ms.length?' · 답 온 시간 평균 '+sec(ms.reduce((a,b)=>a+b,0)/ms.length):'')+' (눌러서 모두 보기)</summary>'+tb(c)+'</details>'+(f.length?tb(f):'')+'</div>'}
+const lastBad=c=>{const o={};c.forEach(e=>{o[e[2]+e[3]]=e[4]});return Object.values(o).some(v=>!v)};
+function evBox(ev){return callBox(ev.filter(e=>e[0]==='c'))+ev.filter(e=>e[0]==='x').map(e=>'<div class="m" style="color:var(--bad)">프로그램 오류: '+esc(e[2])+(e[3]?' ('+esc(e[3])+')':'')+'</div>').join('')
+ +ev.filter(e=>e[0]==='m').map(e=>'<div class="m">'+esc(e[2])+'</div>').join('')+ev.filter(e=>e[0]==='a').map(e=>'<div class="m al">'+esc(e[2])+(e[4]?'로 보냄':'로 못 보냄: '+esc(e[5]))+' ▸ '+esc(e[3])+'</div>').join('')}
+const evBad=ev=>lastBad(ev.filter(e=>e[0]==='c'))||ev.some(e=>e[0]==='x'||e[0]==='r'&&!e[5]);
+const li=(t,name,d,cls,body,tag)=>'<li class="'+cls+'"><div class="h"><span class="tm">'+hms(t)+'</span><b>'+esc(name)+'</b>'+(tag?'<span class="ev '+(cls==='b'?'bad':'')+'">'+tag+'</span>':'')+(d==null?'':'<span class="muted">'+dur(d)+'</span>')+'</div>'+(body||'')+'</li>';
+// 프로그램 안의 작업 단계('s')마다 나눔
+function subSteps(ev,end){const g=[];ev.forEach(e=>{if(e[0]==='s')g.push({t:e[1],n:e[2],skip:e[3],ev:[]});else if(g.length)g[g.length-1].ev.push(e)});
+ return g.length?'<ol class="tl">'+g.map((s,i)=>{const z=i+1<g.length?g[i+1].t:end,b=evBad(s.ev);
+  return s.skip?li(s.t,s.n,null,'s','<div class="m">'+esc(s.skip)+'</div>'):li(s.t,s.n,z==null?null:Math.max(0,z-s.t),b?'b':s.ev.length?'':'s',s.ev.length?evBox(s.ev):'<div class="m">이번엔 새로 받을 것이 없음</div>',b?'문제 있음':'')}).join('')+'</ol>':''}
+function runDetail(r){const D=r.data||{ev:[]},ev=D.ev,W=r.wait,S=((r.steps||{}).s||[]).filter(s=>!/^Post |^작업 (시작 알리기|이력 보내기)$/.test(s[0])),E=(r.steps||{}).err||[];
+ if(!r.data&&!r.steps)return r.st==='run'?'아직 도는 중이에요. 끝나면 처음부터 끝까지 볼 수 있어요.':r.fin&&r.st!=='cancel'?'오래된 회차라 자세한 기록은 지워졌어요.':'이 회차는 시작하기 전에 건너뛰어서 한 일이 없어요.';
+ // 기록을 프로그램마다 묶어 GitHub 단계에 붙임. 옛 회차는 시각으로 붙임
+ const P=[];ev.forEach(e=>{if(e[0]==='p')P.push({f:e[2],t:e[1],ev:[]});else if(P.length)P[P.length-1].ev.push(e)});
+ const box=S.map(()=>[]),free=[],used=new Set();
+ P.forEach(p=>{const nm=PROC[p.f]||PROC[p.f.split(' ')[0]],i=S.findIndex((s,j)=>s[3]!=='skipped'&&!used.has(j)&&(nm?s[0]===nm:/알림/.test(s[0])));if(i<0)free.push(p);else{used.add(i);box[i]=p.ev}});
+ if(!P.length)ev.forEach(e=>{let i=-1;S.forEach((s,j)=>{if(s[3]!=='skipped'&&e[1]>=s[1]&&e[1]<=s[2]+1&&(e[2]!=='net'||s[0]==='정부 서버 접속 확인'))i=j});if(i>=0)box[i].push(e)});
+ const errAt=S.map(()=>[]);E.forEach(x=>{let i=S.findIndex(s=>s[3]==='failure'&&x[0]>=s[1]&&x[0]<=s[2]+1);if(i<0)S.forEach((s,j)=>{if(s[3]!=='skipped'&&x[0]>=s[1]&&x[0]<=s[2]+1)i=j});if(i>=0)errAt[i].push(x[1])});
+ // 맨 위: 무엇이 왜 안 됐는지
+ const all=[...ev,...(W?W.ev:[])],c=all.filter(e=>e[0]==='c'),g={};
+ c.forEach((e,i)=>{if(e[4])return;const k=e[2]+e[8],x=g[k]||(g[k]={k:e[2],err:e[8],raw:e[9],n:0,ok:true});x.n++;if(!c.slice(i+1).some(y=>y[2]===e[2]&&(y[3]===e[3]||e[2]==='I2861')&&y[4]))x.ok=false});
+ const L=Object.values(g).map(x=>['<b>'+(SVC[x.k]||esc(x.k))+'</b> '+x.n+'번 실패 · '+esc(x.err)+(x.ok?' → <b style="color:var(--acc)">다시 불러서 해결됨</b>':r.st==='retry'&&x.k==='net'?' → 다른 컴퓨터로 다시 부름':'')+'<br>'+cause(x.k,x.err)+(x.raw?'<code>'+esc(x.raw)+'</code>':''),x.ok]);
+ all.filter(e=>e[0]==='x').forEach(e=>L.push(['<b>프로그램 오류</b> · 코드를 고쳐야 할 수 있어요. 이 줄을 Claude에게 보내 주세요.<code>'+esc(e[2])+(e[3]?'\n'+esc(e[3]):'')+'</code>',false]));
+ S.forEach((s,i)=>{if(!errAt[i].length)return;const ok=s[3]!=='failure'||S.slice(i+1).some(x=>x[0]===s[0]&&x[3]==='success');L.push(['<b>'+esc(SNM[s[0]]||s[0])+'</b> 단계에서 오류'+(ok?' → <b style="color:var(--acc)">다시 해서 해결됨</b>':'')+'<code>'+errAt[i].map(esc).join('\n')+'</code>',ok])});
+ const fine=L.every(x=>x[1]),skip=S.filter(s=>s[3]==='skipped').map(s=>SNM[s[0]]||s[0]);
+ let h=L.length?'<div class="why'+(fine?' ok':'')+'"><h3>'+(fine?'중간에 안 된 것이 있었지만 해결됐어요':'무엇이 왜 안 됐나')+'</h3><ul>'+L.map(x=>'<li>'+x[0]+'</li>').join('')+'</ul></div>':'';
+ h+='<ol class="tl">'+S.map((s,i)=>{if(s[3]==='skipped')return '';const b=s[3]==='failure'||evBad(box[i])||errAt[i].length&&s[3]!=='success',sub=subSteps(box[i],s[2]);
+   return li(s[1],SNM[s[0]]||s[0],s[2]-s[1],b?'b':'',(s[0]==='Set up job'&&r.region?'<div class="m">빌린 컴퓨터가 있는 곳: '+esc(r.region)+'</div>':'')+(sub?evBox(box[i].slice(0,box[i].findIndex(e=>e[0]==='s')))+sub:evBox(box[i])),s[3]==='failure'?'실패':b?'문제 있음':'')}).join('')
+  +free.map(p=>li(p.t,PROC[p.f]||'알림 보내기',null,evBad(p.ev)?'b':'',evBox(p.ev)+subSteps(p.ev,null))).join('');
+ if(W)h+=li(kt(W.at)/1e3,'다음 회차까지 기다리기',W.fin?(kt(W.fin)-kt(W.at))/1e3:null,'',(W.svc&&Object.keys(W.svc).length?'<div class="m">새 자료가 몰려서 오는 시간이라 기다리는 동안 3분마다 정부에 새 건이 있는지 물어봄</div>':'')+evBox(W.ev)+'<div class="m">'+(W.why?W.fin.slice(11,16)+'에 다음 회차 부름 · '+esc(W.why):'다음 호출 예정 '+W.next.slice(11,16))+'</div>');
+ return h+'</ol>'+(skip.length?'<div class="muted">'+(r.st==='retry'?'정부 서버 접속이 안 돼 하지 않은 단계: ':'이번 회차에 할 필요가 없어 건너뛴 단계: ')+[...new Set(skip)].map(esc).join(', ')+'</div>':'')+(D.cut?'<div class="muted">기록이 너무 많아 뒤의 '+num(D.cut)+'줄은 남기지 않았어요.</div>':'')+(r.old?'<div class="muted">호출 이력이 생기기 전 실행이라 부른 것 하나하나는 없어요.</div>':'')
+  +'<div style="margin-top:10px"><a href="https://github.com/mapcityne/restaurant-owner-watch/actions/runs/'+esc(r.id)+'" target="_blank" rel="noopener noreferrer" style="color:var(--acc)">GitHub 원본 실행 기록 열기</a></div>'}
+$('rNow').addEventListener('click',e=>{if(e.target.id==='rRe')runLoad(true)});
+const rowPick=tr=>{const id=tr.dataset.id;if(RO===id){RO='';runDraw(true)}else runOpen(id)};
+$('rTb').addEventListener('click',e=>{const tr=e.target.closest('tr.r');if(tr&&!getSelection().toString())rowPick(tr)});
+$('rTb').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('tr.r')){e.preventDefault();const id=e.target.dataset.id;rowPick(e.target);const n=document.querySelector('#rTb tr[data-id="'+id+'"]');if(n)n.focus()}});
+document.querySelector('#vRun .quick').addEventListener('click',e=>{const d=(e.target.dataset||{}).d;if(!d)return;$('rFrom').value=day(+d);$('rTo').value=day(0);runLoad()});
+$('rFrom').onchange=$('rTo').onchange=()=>{if($('rFrom').value&&$('rTo').value)runLoad()};$('rKind').onchange=$('rSrc').onchange=$('rBad').onchange=()=>{RO='';runDraw()};
+$('rTabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;RT=b.dataset.t;document.querySelectorAll('#rTabs button').forEach(x=>x.classList.toggle('on',x===b));runDraw()});
+$('rPg').addEventListener('click',e=>{const b=e.target.closest('button[data-p]');if(!b||b.disabled)return;RP=+b.dataset.p;RO='';runDraw(true);$('rTabs').scrollIntoView({behavior:'smooth'})});
+$('rCsv').onclick=async()=>{const q=v=>'"'+safe(v).replace(/"/g,'""')+'"',name={run:'회차별',svc:'부른곳별',al:'보낸알림'}[RT],
+  head={run:['시작','끝','종류','다시 부름','결과','한 일','부른 횟수','실패','다음 호출','빌린 컴퓨터'],svc:['부른 곳','어디','부른 횟수','실패','부른 회차','마지막으로 부른 회차'],al:['보낸 때','어디로','결과','보낸 글','못 보낸 까닭']}[RT],
+  body=RT==='run'?runRows().map(r=>{const n=svcSum(svcOf(r));return [r.at,r.fin,RK[r.kind],r.try||'',runSt(r)[1],r.note,n[0],n[1],nextOf(r),r.region]}):RT==='svc'?svcRows(runRows()).map(r=>[SVC[r.k],WHO(r.k),r.n,r.bad,r.runs,r.last]):RAL.map(r=>[r.at,r.ch,r.ok?'보냄':'못 보냄',r.text,r.err]);
+ try{await api('/admin/note',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({did,detail:'호출 이력 '+name+' '+body.length+'줄 · '+$('rFrom').value+' ~ '+$('rTo').value})})}catch(e){}
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+[head].concat(body).map(r=>r.map(q).join(',')).join('\r\n')],{type:'text/csv'}));a.download='호출이력_'+name+'_'+day(0).replace(/-/g,'')+'.csv';a.click()};
+
 // 새로 고쳐도 보던 메뉴·탭·조건·쪽·자리 그대로: 이 창에 적어 두었다가 되돌림. 제목을 누르거나 나가면 버리고 처음부터
-let KEEP=false;const VF=['kind','q','cFrom','cTo','cSrc','cNew'],vp=i=>$(i).type==='checkbox'?'checked':'value';
-const keepView=()=>{if(KEEP)try{sessionStorage.setItem('ow_akeep',JSON.stringify({day:day(0),from:$('from').value,to:$('to').value,f:VF.map(i=>$(i)[vp(i)]),TAB,PG,IPF,DF,FX,CT,CP,c:!$('vCol').hidden,fo:[...document.querySelectorAll('.fold')].map(b=>b.getAttribute('aria-expanded')),y:scrollY}))}catch(e){}};
+let KEEP=false;const VF=['kind','q','cFrom','cTo','cSrc','cNew','rFrom','rTo','rKind','rSrc','rBad'],vp=i=>$(i).type==='checkbox'?'checked':'value';
+const keepView=()=>{if(KEEP)try{sessionStorage.setItem('ow_akeep',JSON.stringify({day:day(0),from:$('from').value,to:$('to').value,f:VF.map(i=>$(i)[vp(i)]),TAB,PG,IPF,DF,FX,CT,CP,v:viewNow(),RT,RP,RO,fo:[...document.querySelectorAll('.fold')].map(b=>b.getAttribute('aria-expanded')),y:scrollY}))}catch(e){}};
 const keepDrop=()=>{KEEP=false;try{sessionStorage.removeItem('ow_akeep')}catch(e){}};
 addEventListener('pagehide',keepView);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')keepView()});
 async function backView(k){
- VF.forEach((i,n)=>{$(i)[vp(i)]=k.f[n]});TAB=k.TAB;IPF=k.IPF;DF=k.DF;Object.assign(FX,k.FX);PG=k.PG;tabMark();draw(true);
+ VF.forEach((i,n)=>{if(k.f[n]!==undefined)$(i)[vp(i)]=k.f[n]});TAB=k.TAB;IPF=k.IPF;DF=k.DF;Object.assign(FX,k.FX);PG=k.PG;tabMark();draw(true);
  document.querySelectorAll('.fold').forEach((b,i)=>{if(k.fo[i]==='true')b.click()});
  CT=k.CT;document.querySelectorAll('#cTabs button').forEach(x=>x.classList.toggle('on',x.dataset.t===CT));
- if(k.c)document.querySelector('.menu [data-v=col]').click();
- await Promise.all([reqLoad(),newsLoad(),k.c&&colLoad()]);if(k.c){CP=k.CP;colList(true)}
+ RT=k.RT||RT;document.querySelectorAll('#rTabs button').forEach(x=>x.classList.toggle('on',x.dataset.t===RT));viewShow(VIEW[k.v]?k.v:'log');
+ await Promise.all([reqLoad(),newsLoad(),k.v==='col'&&colLoad(),k.v==='run'&&runLoad()]);if(k.v==='col'){CP=k.CP;colList(true)}
+ if(k.v==='run'){RP=k.RP;runDraw(true);if(k.RO)await runOpen(k.RO)}
  scrollTo(0,k.y)}
 async function enter(pw){PW=pw;$('from').value=$('to').value=day(0);
  let k=null;try{k=JSON.parse(sessionStorage.getItem('ow_akeep'))}catch(e){}
