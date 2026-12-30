@@ -63,13 +63,13 @@ def _put(con, k, v):
     con.execute("INSERT OR REPLACE INTO meta VALUES(?,?)", (k, json.dumps(v)))
 
 
-def _get(url, q, key=""):
+def _get(url, q, key="", timeout=40):
     """자료 하나 받기. 오류 글에 인증키가 섞이지 않게 종류만 남김. 가끔 답 없이 끊겨서 몇 번 더 해 봄."""
     why = ""
     url += "?" + ("serviceKey=%s&" % key if key else "") + urllib.parse.urlencode(q, True)
     for wait in (1, 2, 4, 8, 0):
         try:
-            with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": ow.UA}), timeout=40) as r:
+            with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": ow.UA}), timeout=timeout) as r:
                 return json.loads(r.read().decode("utf-8"))
         except urllib.error.HTTPError as ex:
             why = "HTTP %s" % ex.code
@@ -89,6 +89,23 @@ def _try(f, *a):
         raise
     except Exception:
         return None
+
+
+def _stream(f, items, until):
+    """items를 WORKERS개씩 함께 물어, 끝나는 대로 (하나, 답)을 내줌. until이 지나면 새로 묻지 않음."""
+    items = iter(items)
+    with cf.ThreadPoolExecutor(WORKERS) as pool:
+        run = {}
+        while True:
+            while len(run) < WORKERS and time.time() < until:
+                x = next(items, None)
+                if x is None:
+                    break
+                run[pool.submit(_try, f, x)] = x
+            if not run:
+                return
+            for d in cf.wait(run, return_when=cf.FIRST_COMPLETED)[0]:
+                yield run.pop(d), d.result()
 
 
 def _list(x):
@@ -123,7 +140,7 @@ def ages(r):
 
 def fetch_ppl(con, key, until, today):
     """→ 이번에 받은 시·군·구 수."""
-    st, n, miss = _meta(con, "ppl"), 0, 0
+    st, n = _meta(con, "ppl"), 0
     if st.get("checked") != today.isoformat():  # 하루 한 번, 새 달 자료가 나왔는지
         first = today.replace(day=1)
         m1 = first - dt.timedelta(days=1)
@@ -149,21 +166,17 @@ def fetch_ppl(con, key, until, today):
         return 0
     have = dict(con.execute("SELECT sgg, ym FROM ppl_got"))
     left = [s for s in st["sgg"] if have.get(s) != st["ym"]]
-    with cf.ThreadPoolExecutor(WORKERS) as pool:
-        while left and time.time() < until:
-            part, left = left[:WORKERS], left[WORKERS:]
-            for s, rows in zip(part, pool.map(lambda c: _try(ppl_all, key, c, 3, st["ym"]), part)):
-                if not rows:
-                    miss += 1
-                    continue
-                con.execute("DELETE FROM ppl WHERE sgg=?", (s,))
-                con.executemany("INSERT OR REPLACE INTO ppl VALUES(?,?,?,?,?)", [
-                    (r["stdgCd"], s, st["ym"], dkey(" ".join(w for w in (r.get("ctpvNm"), r.get("sggNm"), r.get("stdgNm")) if w)), json.dumps(ages(r)))
-                    for r in rows])
-                con.execute("INSERT OR REPLACE INTO ppl_got VALUES(?,?)", (s, st["ym"]))
-                n += 1
-            _put(con, "ppl_p", {"got": len(st["sgg"]) - len(left) - miss, "total": len(st["sgg"])})
-            con.commit()
+    for s, rows in _stream(lambda c: ppl_all(key, c, 3, st["ym"]), left, until):
+        if not rows:
+            continue
+        con.execute("DELETE FROM ppl WHERE sgg=?", (s,))
+        con.executemany("INSERT OR REPLACE INTO ppl VALUES(?,?,?,?,?)", [
+            (r["stdgCd"], s, st["ym"], dkey(" ".join(w for w in (r.get("ctpvNm"), r.get("sggNm"), r.get("stdgNm")) if w)), json.dumps(ages(r)))
+            for r in rows])
+        con.execute("INSERT OR REPLACE INTO ppl_got VALUES(?,?)", (s, st["ym"]))
+        n += 1
+        _put(con, "ppl_p", {"got": len(st["sgg"]) - len(left) + n, "total": len(st["sgg"])})
+        con.commit()
     return n
 
 
@@ -181,7 +194,7 @@ def apt_list(key, sido):
 
 
 def apt_homes(key, code):
-    d = _get(APT, {"kaptCode": code, "_type": "json"}, key)["response"]["body"].get("item") or {}
+    d = _get(APT, {"kaptCode": code, "_type": "json"}, key, 5)["response"]["body"].get("item") or {}
     try:
         return max(0, int(float(d.get("kaptdaCnt") or 0)))
     except (TypeError, ValueError):
@@ -212,7 +225,7 @@ def _apts(con):
 
 
 def fetch_apt(con, key, until, today, want):
-    st, n, miss = _meta(con, "apt"), 0, 0
+    st, n = _meta(con, "apt"), 0
     old = (today - dt.timedelta(days=APT_DAYS)).isoformat()
     for s in near.SIDO:
         if time.time() > until:
@@ -232,14 +245,13 @@ def fetch_apt(con, key, until, today, want):
             order += [a for a, x in by.get(c, []) if x is None]
     order = list(dict.fromkeys(order))
     total = len({a for k in codes for c in _apt_of(codes[k]) for a, _ in by.get(c, [])})
-    with cf.ThreadPoolExecutor(WORKERS) as pool:
-        while order and time.time() < until:
-            part, order = order[:WORKERS * 5], order[WORKERS * 5:]
-            got = [(x, c) for x, c in zip(pool.map(lambda c: _try(apt_homes, key, c), part), part) if x is not None]
-            con.executemany("UPDATE apt SET n=? WHERE code=?", got)
-            n, miss = n + len(got), miss + len(part) - len(got)
-            _put(con, "apt_p", {"got": total - len(order) - miss, "total": total})
-            con.commit()
+    for c, x in _stream(lambda c: apt_homes(key, c), order, until):
+        if x is not None:
+            con.execute("UPDATE apt SET n=? WHERE code=?", (x, c))
+            n += 1
+    if total:
+        _put(con, "apt_p", {"got": total - len(order) + n, "total": total})
+    con.commit()
     return n
 
 
@@ -367,5 +379,11 @@ def build(ar, spots):
         if lc in ar["shop"]:
             ar["shop"][lc]["sc"] = v
     ar["sc_at"] = ref
+    con = db()
+    try:
+        p = _meta(con, "ppl_p")
+    finally:
+        con.close()
+    ar["ppl_all"] = bool(p) and p["got"] >= p["total"]  # 다 받았는데 없으면 '모으는 중'이 아니라 자료에 없는 동
     return "사는 사람: 동 %d곳 중 %d곳, 아파트까지 %d곳 / 학교: 가게 %d곳" % (
         len(ar.get("dong") or {}), len(ar["ppl"]), sum(v[2] is not None for v in ar["ppl"].values()), len(got))
