@@ -18,6 +18,7 @@ import collect_log  # noqa: E402
 import deals  # noqa: E402
 import land  # noqa: E402
 import near  # noqa: E402
+import net_check  # noqa: E402
 import rent  # noqa: E402
 import opened  # noqa: E402
 import owner_watch as ow  # noqa: E402
@@ -337,7 +338,7 @@ def main():
     if no_gov:
         os.environ["SKIP_ROSTER"] = "1"
         if not quick:
-            ow.STATE["last_error"] = "컴퓨터를 바꿔 가며 4번 해 봐도 접속이 안 됨: timed out"
+            ow.STATE["last_error"] = "컴퓨터를 바꿔 가며 %d번 해 봐도 접속이 안 됨: timed out" % (net_check.MAX_TRY + 1)
             ow.collected(ow.SERVICE, ok=0, note="정부 서버 접속이 안 됨, 다음 회차에 다시")
     if os.environ.get("SKIP_ROSTER") != "1" and os.environ.get("QUICK") != "1" and ow.load_config().get("edition") != "simple":
         log.append(ow.run_roster_safe())
