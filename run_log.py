@@ -100,11 +100,19 @@ def where(url, data=None):
     if host == "apis.data.go.kr":
         if "/B553077/" in path:
             return "near", "%s %s쪽" % (SIDO.get(q.get("key"), q.get("key")), q.get("pageNo"))
+        if "/AptListService" in path:
+            return "apt", "%s 단지 목록 %s쪽" % (SIDO.get(q.get("sidoCode"), q.get("sidoCode")), q.get("pageNo"))
+        if "/AptBasisInfoService" in path:
+            return "apt", "단지 %s 세대수" % q.get("kaptCode")
+        if "/stdgSexdAgePpltn/" in path:
+            return "ppl", "지역 %s, %s년 %s월, %s쪽" % (q.get("stdgCd"), q.get("srchFrYm", "")[:4], q.get("srchFrYm", "")[4:], q.get("pageNo"))
         if "/1613000/" in path:
             return "deals", "시·군·구 %s, %s년 %s월, %s쪽" % (q.get("LAWD_CD"), q.get("DEAL_YMD", "")[:4], q.get("DEAL_YMD", "")[4:], q.get("pageNo"))
         if "/1741000/" in path:
             s = path.split("/1741000/")[1].split("/")[0].replace("_v2", "")
             return "opened", "%s 시·군·구 %s, %s쪽" % ({"general_restaurants": "일반음식점", "rest_cafes": "휴게음식점", "bakeries": "제과점"}.get(s, s), q.get("cond[OPN_ATMY_GRP_CD::EQ]", "-"), q.get("pageNo"))
+    if host == "www.data.go.kr":
+        return "school", "전국 학교 위치"
     if host == "www.reb.or.kr":
         return "rent", "%s쪽" % q.get("pIndex")
     if host == "api.odcloud.kr":
