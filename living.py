@@ -26,7 +26,7 @@ FILE = "https://www.data.go.kr/download/"
 SCHOOL_PK = "15021148"
 BUDGET_S = 50        # 한 회차에 인구와 아파트를 받는 시간(각각)
 WORKERS = 8          # 인구 서버는 한 번 답하는 데 10초쯤 걸려(12/30 실측) 여러 개를 함께 물음
-PER_RUN = {"동네 인구": 30, "아파트 세대수": 350}  # 한 회차에 받는 양(끝나는 예상 시각에 씀)
+PER_RUN = {"동네 인구": 30, "아파트 세대수": 200}  # 한 회차에 받는 양(끝나는 예상 시각에 씀)
 APT_ROWS = 1000
 APT_DAYS = 30        # 단지 목록을 다시 받는 간격
 SCHOOL_DAYS = 60
@@ -227,15 +227,11 @@ def _apts(con):
 def fetch_apt(con, key, until, today, want):
     st, n = _meta(con, "apt"), 0
     old = (today - dt.timedelta(days=APT_DAYS)).isoformat()
-    for s in near.SIDO:
-        if time.time() > until:
-            return n
-        if st.get(s, "") <= old:
-            L = apt_list(key, s)
-            if L:
-                have = {c: x for c, x in con.execute("SELECT code, n FROM apt WHERE sido=?", (s,))}
-                con.execute("DELETE FROM apt WHERE sido=?", (s,))
-                con.executemany("INSERT OR REPLACE INTO apt VALUES(?,?,?,?)", [x + (have.get(x[0]),) for x in L])
+    for s, L in _stream(lambda s: apt_list(key, s), [s for s in near.SIDO if st.get(s, "") <= old], until):
+        if L:
+            have = {c: x for c, x in con.execute("SELECT code, n FROM apt WHERE sido=?", (s,))}
+            con.execute("DELETE FROM apt WHERE sido=?", (s,))
+            con.executemany("INSERT OR REPLACE INTO apt VALUES(?,?,?,?)", [x + (have.get(x[0]),) for x in L])
             st[s] = today.isoformat()
             _put(con, "apt", st)
             con.commit()
@@ -307,7 +303,7 @@ def fetch(addrs, budget=BUDGET_S):
                 if n:
                     out.append("%s: %s" % (what, text % format(n, ",")))
             except PermissionError:
-                out.append(what + ": 활용신청이 아직 안 열림")
+                out.append(what + ": 활용신청이 아직 안 열렸거나 하루 한도를 넘음")
             except Exception as ex:
                 con.rollback()
                 out.append("%s: 이번엔 못 받음(다음 회차에 이어서) %s" % (what, ex if isinstance(ex, RuntimeError) else type(ex).__name__))
