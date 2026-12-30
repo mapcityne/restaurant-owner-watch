@@ -4,12 +4,14 @@
  - 동네 움직임: 같은 동의 영업 중 음식점, 최근 3개월 문 연 곳·문 닫은 곳·사장 바뀐 곳
  - 이 자리의 이력: 같은 주소에서 먼저 문 닫은 가게(폐업 자료 I2819, 2026-12-16 전 것은 past.py)
  - 위생과 처분: 위생등급(C004), 행정처분(I2630)
+ - 문 닫은 가게가 버틴 기간: 같은 동에서 2016년부터 문 닫은 음식점(past.life)
 """
 import datetime as dt
 import json
 import os
 import re
 
+import living
 import owner_watch as ow
 import past
 
@@ -159,13 +161,15 @@ def build(rows):
                         stat[d][1] += 1
         old = past.have()
         closed_from = since if old else max(since, CLOSED_FROM)
-        before, same, total, counted = {}, 0, 0, set()
-        for c in con.execute("SELECT lcns_no, closed_dt, bssh_nm, addr, prms_dt FROM closures WHERE closed_dt<=?", (today,)):
+        before, same, total, counted, gone = {}, 0, 0, set(), []
+        for c in con.execute("SELECT lcns_no, closed_dt, bssh_nm, induty, addr, prms_dt FROM closures WHERE closed_dt<=?", (today,)):
             if digits(c["prms_dt"]):
                 total += 1
                 same += c["lcns_no"][:4] == c["prms_dt"][:4]
+            d = dong_of(c["addr"])
+            if d and (c["induty"] or "").strip() in past.KINDS:
+                gone.append((c["lcns_no"], digits(c["prms_dt"]), c["closed_dt"], d))
             if c["closed_dt"] >= closed_from:
-                d = dong_of(c["addr"])
                 if d in stat:
                     stat[d][2] += 1
                     counted.add(c["lcns_no"])
@@ -204,7 +208,7 @@ def build(rows):
                 o["p"] = p
             out[lc] = o
         return {
-            "dong": stat, "shop": out,
+            "dong": stat, "shop": out, "life": past.life({d: living.dkey(d) for d in need}, living.dkey, gone, today),
             "from": {"open": opened_from, "closed": closed_from, "owner": owner_from}, "since": since,
             # 칸마다 적는 기준일
             "past": {2: past.STEPS[1], 1: past.STEPS[0]}.get(old, CLOSED_FROM),

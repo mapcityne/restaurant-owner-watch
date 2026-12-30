@@ -33,6 +33,8 @@ WORKERS = 3
 CHECK_DAYS = 7     # 새 분기 자료가 나왔는지 보는 간격
 RADII = (300, 500, 1000)
 NEAREST = 6
+NEW_DAYS = 30      # '근처 새 사장님'은 최근 30일에 바뀐 곳
+NEW_TOP = 6
 ZONES = (30, 10)   # 1km 안 그 길의 음식점 수: 30곳부터 메인, 10곳부터 이면, 나머지 배후(index.html zone과 같게)
 LAND_MIN = 3       # 땅값을 보여 주는 표준지 최소 수
 ROAD_TOP = 7       # '길별'에 이름을 적는 길 수
@@ -101,6 +103,18 @@ def same_name(a, b):
 
 def cell(lat, lon):
     return int(lat / DLAT) * 100000 + int(lon / DLON)
+
+
+def around(cells, lat, lon, r):
+    """cells {칸: [(무엇, 위도, 경도)…]}에서 r미터(1km까지) 안의 것 [(무엇, 거리)…]."""
+    kx, ky, g, out = 111320 * math.cos(math.radians(lat)), 110950, cell(lat, lon), []
+    for y in (-100000, 0, 100000):
+        for x in (-1, 0, 1):
+            for what, la, lo in cells.get(g + y + x, ()):
+                d = math.hypot((lo - lon) * kx, (la - lat) * ky)
+                if d <= r:
+                    out.append((what, d))
+    return out
 
 
 def db():
@@ -397,7 +411,7 @@ def _one(con, r, off, roads=False):
         n.append(c)
     cat = me[3] if me else None
     same = [x for x in around if x[4] == cat]
-    out = {"me": me[0] if me else None, "c": cat, "n": n, "s": [[x[3], round(x[0]), x[2]] for x in same[:NEAREST]],
+    out = {"me": me[0] if me else None, "xy": [round(lat, 6), round(lon, 6)], "c": cat, "n": n, "s": [[x[3], round(x[0]), x[2]] for x in same[:NEAREST]],
             "a": _b64((x[0], x[1]) for x in same), "b": _b64((x[0], x[1]) for x in around if x[4] != cat)}
     pnu = con.execute("SELECT pnu FROM shop WHERE rk=? AND pnu IS NOT NULL LIMIT 1", (k,)).fetchone()
     if pnu:
@@ -417,15 +431,30 @@ def _one(con, r, off, roads=False):
     return out
 
 
+def newcomers(out, shops, today):
+    """가게마다 1km 안에서 최근 NEW_DAYS일에 사장이 바뀐 다른 가게: o = [모두 몇 곳, [[인허가번호, 상호, 업종 번호, 바뀐 날, 거리]…]]. → 센 기간의 첫날"""
+    since = max((dt.datetime.strptime(today, "%Y%m%d") - dt.timedelta(days=NEW_DAYS)).strftime("%Y%m%d"), past.area.OWNER_FROM)
+    cells = {}
+    for lc, r in shops.items():
+        v = out.get(lc)
+        if v and v["day"] and since <= v["day"] and not (r.get("closed_dt") and r["closed_dt"] <= today):
+            cells.setdefault(cell(*v["xy"]), []).append((lc, *v["xy"]))
+    for lc, v in out.items():
+        if v:
+            L = sorted((d, k) for k, d in around(cells, *v["xy"], RADII[-1]) if k != lc)
+            v["o"] = [len(L), [[k, shops[k].get("bssh_nm") or "", out[k]["c"], out[k]["day"], round(d)] for d, k in L[:NEW_TOP]]]
+    return since
+
+
 def build(rows, bucket_n=64):
-    """→ (가게번호 → 주변 자료)를 bucket_n묶음으로 나눈 목록, 기준 연월, 아직 안 받은 지역. 자료가 아직 없으면 ([], '', [])."""
+    """→ (가게번호 → 주변 자료)를 bucket_n묶음으로 나눈 목록, 기준 연월, 아직 안 받은 지역, {가게: 위치}, 근처 새 사장님을 센 첫날. 자료가 아직 없으면 ([], '', [], {}, '')."""
     if not os.path.exists(os.path.join(ow.DATA_DIR, "near.db")):
-        return [], "", []
+        return [], "", [], {}, ""
     con = db()
     try:
         st = _state(con)
         if not st.get("ready"):
-            return [], "", []
+            return [], "", [], {}, ""
         road = [w for c in st.get("road", []) for w in SIDO_NAME[c].split("·")]
         wait = [w for c, n in SIDO_NAME.items() if c not in st["ready"] for w in n.split("·")]
         shops = {}
@@ -440,7 +469,7 @@ def build(rows, bucket_n=64):
         if off_at != today or con.execute("SELECT 1 FROM off WHERE ver=? LIMIT 1", (ver,)).fetchone() is None:
             _place_fresh(con)
             off = _off(con, ver, min(st["ready"].values()) + "01")  # 하루 한 번(또는 새 자료가 오면) 폐업한 곳을 빼고 모두 다시 셈
-        ver += today
+        ver += today + "o"
         if off is None:
             off = {r[0] for r in con.execute("SELECT id FROM off WHERE id IS NOT NULL")}
         have = {a: (b, c) for a, b, c in con.execute("SELECT lcns, sig, v FROM near")}
@@ -462,10 +491,20 @@ def build(rows, bucket_n=64):
         v, d = out.get(r.get("lcns_no")), r.get("chng_dt") or ""
         if v and v["me"] and not r.get("gone") and d <= today:
             changed[v["me"]] = max(d, changed.get(v["me"], ""))
+    day = {}  # 가게마다 가장 최근에 사장이 바뀐 날(예정과 취소 의심은 뺌)
+    for r in rows:
+        if not r.get("gone") and (r.get("chng_dt") or "") <= today:
+            day[r.get("lcns_no")] = max(r.get("chng_dt") or "", day.get(r.get("lcns_no"), ""))
+    for lc, v in out.items():
+        if v:
+            v["day"] = day.get(lc, "")
+    new_from = newcomers(out, shops, today)
+    spots = {lc: tuple(v["xy"]) for lc, v in out.items() if v}
     buckets = [{} for _ in range(bucket_n)]
     for lc, v in out.items():
         if v:
             v = dict(v, s=[[a, d, changed.get(i, "")] for a, d, i in v["s"]])
-            v.pop("me")
+            for k in ("me", "xy", "day"):
+                v.pop(k)
         buckets[int(lc[-6:]) % bucket_n if lc[-6:].isdigit() else 0][lc] = v
-    return buckets, max(st["ready"].values()), wait
+    return buckets, max(st["ready"].values()), wait, spots, new_from

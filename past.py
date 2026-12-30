@@ -12,6 +12,7 @@ import json
 import os
 import re
 import sqlite3
+import statistics
 import time
 import urllib.parse
 
@@ -20,6 +21,8 @@ import near
 import owner_watch as ow
 
 STEPS = ("20260901", "20160101")
+LIFE_MIN = 10  # 버틴 기간을 보여 주는 최소 가게 수
+LIFE_BINS = (1, 3, 5, 10)  # 몇 년씩 끊어 셀지
 KINDS = ("일반음식점", "휴게음식점", "제과점영업")
 PAGES_DAY, PAGES_NIGHT = 6, 40  # 정부 한도: 06~19시에는 자료마다 300번
 BUDGET_S = 100
@@ -54,7 +57,7 @@ def save(con, rows):
         if lc and re.fullmatch(r"\d{8}", d) and (r.get("INDUTY_NM") or "").strip() in KINDS:
             a = r.get("LOCP_ADDR") or ""
             out.append((lc, r.get("BSSH_NM") or "", pkey(a), near.addr_key(a), d, area.digits(r.get("PRMS_DT")),
-                        (area.dong_of(a) or "?") if d >= STEPS[0] else ""))
+                        area.dong_of(a) or "?"))
     con.executemany("INSERT OR REPLACE INTO gone VALUES(?,?,?,?,?,?,?)", out)
     return len(out)
 
@@ -102,6 +105,75 @@ def fetch(cfg, pages=None):
         got, kept, "완료" if st["i"] >= len(STEPS) else "%s년부터, 다음 %d쪽" % (STEPS[st["i"]][:4], st["page"]))
     ow.log(msg)
     return msg
+
+
+def fill_dong():
+    """12/30 전에 받은 옛 폐업은 동을 안 적어 둠 → 같은 건물의 주소를 아는 가게(전국 명부·폐업 목록)에서 동을 찾아 한 번 채움.
+    못 찾은 곳은 '?'로 두고 셀 때 뺌."""
+    if have() < len(STEPS):
+        return
+    con = db()
+    try:
+        if con.execute("SELECT 1 FROM meta WHERE k='dong'").fetchone():
+            return
+        want = {b for b, in con.execute("SELECT DISTINCT bldg FROM gone WHERE dong='' AND bldg IS NOT NULL")}
+        at, mc = {}, ow.db()
+        try:
+            for a, in mc.execute("SELECT addr FROM shop_hist UNION ALL SELECT addr FROM closures"):
+                b = near.addr_key(a)
+                if b in want and b not in at:
+                    d = area.dong_of(a)
+                    if d:
+                        at[b] = d
+        finally:
+            mc.close()
+        old = con.execute("SELECT COUNT(*) FROM gone WHERE dong=''").fetchone()[0]
+        con.executemany("UPDATE gone SET dong=? WHERE lcns=?", [
+            (at.get(b, "?"), lc) for lc, b in con.execute("SELECT lcns, bldg FROM gone WHERE dong=''").fetchall()])
+        n = con.execute("SELECT COUNT(*) FROM gone WHERE dong='?'").fetchone()[0]
+        con.execute("INSERT OR REPLACE INTO meta VALUES('dong', ?)", (dt.date.today().isoformat(),))
+        con.commit()
+        ow.log("옛 폐업 기록의 동 채움: %s곳(못 찾은 곳 %s)" % (format(old, ","), format(n, ",")))
+    finally:
+        con.close()
+
+
+def months(a, b):
+    """두 날짜(YYYYMMDD) 사이의 꽉 찬 달 수."""
+    return (int(b[:4]) - int(a[:4])) * 12 + int(b[4:6]) - int(a[4:6]) - (b[6:] < a[6:])
+
+
+def life(want, key, extra, today):
+    """동마다 2016년부터 문 닫은 음식점이 허가부터 폐업까지 버틴 기간: {동: [가게 수, 가운데 값(달), 기간별 수 5칸]}.
+    want: {동: key(동)}, key: 시·도 이름이 달라도 같은 동이면 같은 글로 바꾸는 함수, extra: 새 폐업 [(인허가번호, 허가일, 폐업일, 동)].
+    옛 기록을 다 받기 전에는 {}(받은 순서에 따라 치우칠 수 있음)."""
+    if have() < len(STEPS):
+        return {}
+    con, by = db(), {}
+    try:
+        name, wants = {}, set(want.values())
+        for lc, a, b, d in con.execute("SELECT lcns, prms, dt, dong FROM gone WHERE prms<>'' AND dong NOT IN ('', '?')"):
+            if d not in name:
+                name[d] = key(d)
+            if name[d] in wants and a <= b <= today:
+                by.setdefault(name[d], {})[lc] = months(a, b)
+    finally:
+        con.close()
+    for lc, a, b, d in extra:
+        k = key(d)
+        if k in wants and a and STEPS[1] <= b <= today and a <= b:
+            by.setdefault(k, {})[lc] = months(a, b)
+    out = {}
+    for d, k in want.items():
+        L = list(by.get(k, {}).values())
+        if len(L) >= LIFE_MIN:
+            bins = [0] * (len(LIFE_BINS) + 1)
+            for m in L:
+                bins[sum(m >= y * 12 for y in LIFE_BINS)] += 1
+            out[d] = [len(L), round(statistics.median(L)), bins]
+        else:
+            out[d] = [len(L), None, None]
+    return out
 
 
 def have():

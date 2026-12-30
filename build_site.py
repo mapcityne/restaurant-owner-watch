@@ -17,6 +17,7 @@ import area  # noqa: E402
 import collect_log  # noqa: E402
 import deals  # noqa: E402
 import land  # noqa: E402
+import living  # noqa: E402
 import near  # noqa: E402
 import net_check  # noqa: E402
 import rent  # noqa: E402
@@ -203,7 +204,10 @@ def area_progress(now):
             pct, eta = int(p["got"] / p["total"] * 100), end_at(p["total"] - p["got"], lambda t: past.PAGES_DAY * 1000 if 6 <= t.hour < 19 else 13000, now)
             out.append({"t": "상권분석: 옛 폐업 기록", "pct": min(99, pct), "c": c(p, "건"), "eta": eta,
                         "d": "%s년 %d월부터의 기록이에요. %s" % (p["from"][:4], int(p["from"][4:6]),
-                             "최근 3개월 문 닫은 곳을 셀 때 써요." if p["from"] == past.STEPS[0] else "이 자리에 전에 있던 가게를 보여 줄 때 써요.")})
+                             "최근 3개월 문 닫은 곳을 셀 때 써요." if p["from"] == past.STEPS[0] else "이 자리에 전에 있던 가게와 동네 가게가 버틴 기간을 보여 줄 때 써요.")})
+        for what, got, total, unit in living.progress():
+            out.append({"t": "상권분석: " + what, "pct": min(99, int(got / total * 100)), "c": "%s / %s%s" % (format(got, ","), format(total, ","), unit),
+                        "eta": end_at(total - got, lambda t: living.PER_RUN[what], now), "d": "'동네에 사는 사람' 칸에 써요. 받은 동네부터 나와요."})
     except Exception as ex:
         print("::warning::진행 상황을 읽지 못함: %s %s" % (type(ex).__name__, ex))
     return out
@@ -371,6 +375,15 @@ def main():
         if not no_gov:
             run_log.step("옛 폐업 기록 받기")
             past.fetch(ow.load_config())
+        try:
+            past.fill_dong()
+        except Exception as ex:
+            print("::warning::옛 폐업 기록의 동을 채우지 못함: %s %s" % (type(ex).__name__, ex))
+        run_log.step("동네 인구·아파트·학교 받기")
+        try:
+            living.fetch([r.get("addr") for r in ow.query_events({})])
+        except Exception as ex:
+            print("::warning::동네 인구·아파트·학교를 받지 못함: %s" % type(ex).__name__)
     # 간편판: 기존 대표자 이름 확보용 전국 명부를 뒤에서 조금씩 채움(화면 목록엔 안 나옴)
     if os.environ.get("QUICK") != "1" and os.environ.get("SKIP_ROSTER") != "1" and ow.load_config().get("edition") == "simple":
         run_log.step("전국 명부 이름 채우기")
@@ -451,13 +464,14 @@ def main():
     except Exception as ex:  # 상권 자료를 못 만들어도 갱신은 그대로
         print("::warning::상권 자료를 만들지 못함: %s %s" % (type(ex).__name__, ex))
         ar = {}
+    spots = {}
     try:
         t0 = time.time()
         try:
             land.place()
         except Exception as ex:  # 땅값을 못 정해도 주변 가게는 그대로
             print("::warning::땅값의 길을 정하지 못함: %s %s" % (type(ex).__name__, ex))
-        buckets, ym, wait = near.build(out_rows, NEAR_N)
+        buckets, ym, wait, spots, new_from = near.build(out_rows, NEAR_N)
         for what, m in (("상가 매매가", deals), ("상가 임대료", rent)):
             try:
                 print("%s: %d곳에 붙임" % (what, m.attach(buckets, out_rows)))
@@ -467,12 +481,18 @@ def main():
             with open(os.path.join(os.path.dirname(OUT), "near-%02d.enc.json" % i), "w", encoding="utf-8") as f:
                 json.dump(encrypt(b, password, gz=True), f)
         if buckets:
-            ar["near"] = {"n": NEAR_N, "ym": ym, "cats": near.CATS, "off": near.off_until(), "fresh": opened.ready(), "wait": wait}
+            ar["near"] = {"n": NEAR_N, "ym": ym, "cats": near.CATS, "off": near.off_until(), "fresh": opened.ready(), "wait": wait, "new": new_from}
             vs = [v for b in buckets for v in b.values()]
             print("주변 가게: %d곳 중 위치 찾음 %d, 업종까지 찾음 %d (%.0f초)" % (
                 len(vs), sum(bool(v) for v in vs), sum(bool(v) and v["c"] is not None for v in vs), time.time() - t0))
     except Exception as ex:
         print("::warning::주변 가게 자료를 만들지 못함: %s %s" % (type(ex).__name__, ex))
+    try:
+        if ar:
+            print(living.build(ar, spots))
+            print("버틴 기간: 동 %d곳" % sum(v[1] is not None for v in ar["life"].values()))
+    except Exception as ex:
+        print("::warning::사는 사람·학교 자료를 만들지 못함: %s %s" % (type(ex).__name__, ex))
     with open(OUT_AREA, "w", encoding="utf-8") as f:
         json.dump(encrypt(ar, password, gz=True), f)
     sh = (ar.get("shop") or {}).values()
