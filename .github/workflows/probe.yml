@@ -4,8 +4,13 @@ permissions: {contents: read}
 jobs:
   p:
     runs-on: ubuntu-24.04-arm
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+      - run: pip install cryptography
+      - uses: actions/cache/restore@v4
+        with: {path: state.enc, key: sealed-none, restore-keys: sealed-}
+      - run: python3 seal_state.py open
+        env: {FSK_API_KEY: "${{ secrets.FSK_API_KEY }}", DATA_GO_KR_KEY: "${{ secrets.DATA_GO_KR_KEY }}", REB_KEY: "${{ secrets.REB_KEY }}", TZ: Asia/Seoul, DATA_DIR: state}
       - run: python3 probe.py
-        env: {DATA_GO_KR_KEY: "${{ secrets.DATA_GO_KR_KEY }}"}
+        env: {DATA_GO_KR_KEY: "${{ secrets.DATA_GO_KR_KEY }}", TZ: Asia/Seoul}

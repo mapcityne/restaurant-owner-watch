@@ -484,7 +484,7 @@ $('cCsv').onclick=async()=>{const D=CT==='day',q=v=>'"'+safe(v).replace(/"/g,'""
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+[head].concat(body).map(r=>r.map(q).join(',')).join('\r\n')],{type:'text/csv'}));a.download='수집이력_'+name+'_'+day(0).replace(/-/g,'')+'.csv';a.click()};
 
 // 호출 이력: 자동 갱신이 회차마다 보낸 '어디를 언제 불렀고 무슨 일을 했는지'(run_log.py)
-const SVC={net:'정부 서버 접속 확인',I2861:'대표자 변경 목록',name:'대표자 이름 확인',site:'업체검색 화면 열기',I2819:'폐업 목록',I2630:'행정처분',C004:'위생등급',roster:'전국 명부',near:'주변 가게(상가정보)',opened:'새로 연 가게(인허가)',deals:'상가 매매가',rent:'상가 임대료',land:'땅값',I2819old:'옛 폐업 기록',telegram:'텔레그램 알림',ntfy:'ntfy 알림'};
+const SVC={ppl:'동네 인구',apt:'아파트 세대수',school:'학교 위치',net:'정부 서버 접속 확인',I2861:'대표자 변경 목록',name:'대표자 이름 확인',site:'업체검색 화면 열기',I2819:'폐업 목록',I2630:'행정처분',C004:'위생등급',roster:'전국 명부',near:'주변 가게(상가정보)',opened:'새로 연 가게(인허가)',deals:'상가 매매가',rent:'상가 임대료',land:'땅값',I2819old:'옛 폐업 기록',telegram:'텔레그램 알림',ntfy:'ntfy 알림'};
 const WHO=k=>/^(net|I2861|I2819|I2819old|I2630|C004)$/.test(k)?'식품안전나라 API':/^(name|site|roster)$/.test(k)?'식품안전나라 업체검색':/^(near|opened|deals|land)$/.test(k)?'공공데이터포털':k==='rent'?'한국부동산원':'알림';
 const RK={auto:'자동 갱신',quick:'화면만 반영',screen:'화면 바로 올리기',watch:'멈춤 감시',server:'기록 서버 설치',test:'시험 알림'};
 const RS={run:['','진행 중'],ok:['in','정상'],part:['bad','일부 실패'],retry:['bad','접속 안 됨'],nogov:['bad','자료 못 받음'],fail:['bad','실패'],cancel:['','건너뜀']};
