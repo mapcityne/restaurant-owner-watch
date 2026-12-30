@@ -362,7 +362,7 @@ def schools(spots):
         return {}, ""
     out = {}
     for lc, (lat, lon) in spots.items():
-        L = sorted((d, x[0]) for x, d in near.around(cells, lat, lon, RADIUS))
+        L = sorted((d, name) for name, d in near.around(cells, lat, lon, RADIUS))
         out[lc] = [len(L), [[n, round(d)] for d, n in L[:SCHOOL_TOP]]]
     return out, ref
 
