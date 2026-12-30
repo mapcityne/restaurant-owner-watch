@@ -10,16 +10,15 @@ def g(u,q,n=900,key=True):
     print('==',u,q,s,h.get('Content-Type'),len(b)); print(t[:n],flush=True); return t
 P='https://apis.data.go.kr/1741000/stdgSexdAgePpltn/selectStdgSexdAgePpltn'
 D=dict(srchFrYm='202611',srchToYm='202611',type='JSON',numOfRows=3,pageNo=1)
-for c,lv in (('2729011200',3),('2729011200',4),('2729011200',7),('2729000000',3),('2700000000',3),('2771025000',3),('2771025021',7),('1100000000',2)):
-    g(P,dict(D,stdgCd=c,lv=lv),2600 if lv==3 and c=='2729011200' else 700)
 B='https://apis.data.go.kr/1613000/'
-g(B+'AptListService4/getLegaldongAptList4',dict(bjdCode='2729011200',numOfRows=3,pageNo=1,_type='json'))
-t=g(B+'AptListService4/getTotalAptList4',dict(numOfRows=2,pageNo=1,_type='json'))
-g(B+'AptListService4/getSidoAptList4',dict(sidoCode='27',numOfRows=5000,pageNo=1,_type='json'),500)
-c=(re.findall(r'A\d{8}',t) or ['A10027875'])[0]
-for n in '654': g(B+'AptBasisInfoServiceV%s/getAphusBassInfoV%s'%(n,n),dict(kaptCode=c,_type='json'),1500)
-t=g('https://www.data.go.kr/data/15108074/openapi.do',{},100,False)
-for m in sorted(set(re.findall(r'/(?:select|get)[A-Z][A-Za-z0-9]+',t)))[:20]: print(m)
-t=g('https://www.data.go.kr/data/15021148/standard.do',{},100,False)
-for m in sorted(set(re.findall(r'api\.data[^"\'<> \\]+|[^"\' ]*(?:[dD]ownload|csv|Csv)[^"\' ]{0,120}',t)))[:60]: print(m[:200])
-g('https://api.data.go.kr/openapi/tn_pubr_public_elesch_mskul_lc_api',dict(pageNo=1,numOfRows=2,type='json'),1200)
+t=g('https://www.data.go.kr/js/biz/mvc/std/std-download-manager.js',{},9000,False)
+t=g('https://www.data.go.kr/data/15021148/standard.do',{},10,False)
+i=t.find('StdDownloadManager('); print(t[max(0,i-1500):i+1500])
+for m in re.finditer('stdCsvDownloadBtn',t): print('..',re.sub(r'\s+',' ',t[max(0,m.start()-300):m.start()+300]))
+for m in re.findall(r'<input[^>]+hidden[^>]+>',t)[:40]: print(m)
+def J(c,lv,n=100,pg=1,ym='202611'):
+    t=g(P,dict(D,stdgCd=c,lv=lv,numOfRows=n,pageNo=pg,srchFrYm=ym,srchToYm=ym),0)
+    try: d=json.loads(t)['Response']; x=(d.get('items') or {}).get('item') or []; x=[x] if isinstance(x,dict) else x; print(d['head']['totalCount'],[(r['stdgCd'],r['ctpvNm'],r['sggNm'],r['stdgNm'],r.get('liNm'),r['totNmprCnt'],r['statsYm']) for r in x][:n if lv==2 else 14]); print(sorted(x[0])[:3] if x else d)
+    except Exception as e: print(type(e).__name__,t[:300])
+J('4100000000',2); J('1200000000',2); J('3600000000',2); J('3611000000',3); J('4111100000',3); J('2771000000',3); J('4800000000',2); J('2729000000',3,3,1,'202612'); J('4100000000',1); J('1100000000',1)
+g(B+'AptListService4/getSidoAptList4',dict(sidoCode='12',numOfRows=3,pageNo=1,_type='json'),500)
