@@ -195,7 +195,7 @@ def area_progress(now):
                         "d": "%d개 지역 중 %d개 끝남%s. 끝난 지역부터 %s 나와요." % (p["n"], p["done"], ", 지금 %s 받는 중" % p["now"] if p["now"] else "", "길별 음식점 수가" if p.get("road") else "주변 가게 그림이")})
         p = opened.progress()
         if p:
-            out.append({"t": "상권분석: 새로 연 가게", "pct": min(99, int(p["got"] / p["total"] * 100)), "c": c(p, "곳"), "eta": end_at(p["total"] - p["got"], lambda t: opened.CALLS_RUN * opened.ROWS, now),
+            out.append({"t": "상권분석: 새로 연 가게", "pct": min(99, int(p["got"] / p["total"] * 100)), "c": c(p, "개 시·군·구"), "eta": end_at(p["total"] - p["got"], lambda t: 3, now),  # 한 회차 90초에 스물다섯 쪽, 한 곳에 여덟 쪽쯤
                         "d": "올해 허가받은 음식점을 받아 주변 가게 그림에 더해요."})
         p = past.progress()
         if p:
