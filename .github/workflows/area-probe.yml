@@ -1,0 +1,33 @@
+name: 가게자리 숫자 확인(읽기만)
+on:
+  push:
+    branches: ["claude/project-thread-qft1nj"]
+    paths: ["tools/area_probe.py", ".github/workflows/area-probe.yml"]
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 15
+    env:
+      TZ: Asia/Seoul
+      DATA_DIR: ${{ github.workspace }}/state
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install cryptography
+      - uses: actions/cache/restore@v4
+        with:
+          path: state.enc
+          key: sealed-none
+          restore-keys: sealed-
+      - env:
+          FSK_API_KEY: ${{ secrets.FSK_API_KEY }}
+          DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
+          REB_KEY: ${{ secrets.REB_KEY }}
+        run: python seal_state.py open && rm -f state.enc
+      - env:
+          REB_KEY: ${{ secrets.REB_KEY }}
+        run: python tools/area_probe.py
