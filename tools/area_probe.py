@@ -42,3 +42,50 @@ for rk, lat, lon, rd in nc.execute("SELECT rk, lat, lon, rd FROM shop WHERE sido
     if m < 150 ** 2 and rk in gone:
         L[rk] = [rd, round(m ** .5), sorted(gone[rk], key=lambda x: x[1])]
 print("BLD " + json.dumps(sorted(L.values(), key=lambda x: -len(x[2]))[:8], ensure_ascii=False))
+
+# 3년 생존: 대구에서 해마다 허가받은 음식점 가운데 세 해를 넘긴 곳(대구인지는 인허가번호의 기관 번호로 봄)
+import datetime as dt, re
+import area, opened, owner_watch as ow
+con = ow.db()
+gone_ids = {l for l, in pc.execute("SELECT lcns FROM gone")} | {l for l, in con.execute("SELECT lcns_no FROM closures")}
+act, last = {}, con.execute("SELECT MAX(last_seen) FROM shop_hist").fetchone()[0]
+for lc, nm, ad, ind, seen in con.execute("SELECT lcns_no, bssh_nm, addr, induty, last_seen FROM shop_hist ORDER BY last_seen"):
+    if ow.region_of(ad) == "대구" and (ind or "").strip() in past.KINDS:
+        act[lc] = (nm, area.dong_of(ad))
+inst = collections.Counter(l[4:7] for l in act if len(l) == 11)
+print("SURV0", past.have(), past.progress(), "영업 목록", len(act), "번호 길이", collections.Counter(map(len, act)).most_common(3), "기관", inst.most_common(15))
+codes_i = {k for k, n in inst.items() if n >= 300}
+at = {}
+for rk, lk, pnu in nc.execute("SELECT rk, lk, pnu FROM shop WHERE sido='27'"):
+    c = str(pnu)[:10] if pnu else ""
+    d = by.get(c) or by.get(c[:8] + "00")
+    if d:
+        at.setdefault(rk, d); at.setdefault(lk, d)
+def nmcat(n):
+    low = (n or "").lower()
+    for w, c in opened.BY_NAME:
+        if re.search(w, low):
+            return c
+    return "그 밖"
+D3, C3, miss3, tot3 = collections.defaultdict(lambda: [0] * 4), collections.defaultdict(lambda: [0] * 4), 0, 0
+Y = collections.defaultdict(lambda: [0, 0])
+def add(dong, cat, y, ok):
+    j = 0 if y <= 2021 else 2
+    for t in (D3[dong], C3[cat]):
+        t[j] += 1; t[j + 1] += ok
+    Y[y][0] += 1; Y[y][1] += ok
+seen = set()
+for lc, nm, b, d_, prms, dg in pc.execute("SELECT lcns, name, bldg, dt, prms, dong FROM gone WHERE prms>='20190101' AND prms<'20240101'"):
+    if len(lc) != 11 or lc[4:7] not in codes_i or d_ < prms:
+        continue
+    g = dg if dg in D["dong"] else at.get(b)
+    tot3 += 1; miss3 += not g
+    seen.add(lc); add(g or "?", nmcat(nm), int(prms[:4]), past.months(prms, d_) >= 36)
+for lc, (nm, dg) in act.items():
+    if lc not in gone_ids and len(lc) == 11 and lc[4:7] in codes_i and "2019" <= lc[:4] <= "2023":
+        add(dg if dg in D["dong"] else "?", nmcat(nm), int(lc[:4]), 1)
+print("SURV1 문 닫은 곳", tot3, "동 모름", miss3, "해마다", {y: [n, k, round(k / n, 3)] for y, (n, k) in sorted(Y.items())})
+print("SURVC", json.dumps({k: v for k, v in C3.items()}, ensure_ascii=False))
+print("SURVD", json.dumps({k.replace("대구광역시 ", ""): v for k, v in D3.items() if v[0] + v[2] >= 30}, ensure_ascii=False))
+print("CATS", json.dumps(near.CATS, ensure_ascii=False))
+print("CNT", json.dumps({d.replace("대구광역시 ", ""): [c[k] for k in near.CATS] for d, c in cnt.items() if sum(c.values()) >= 150}, ensure_ascii=False))
