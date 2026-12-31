@@ -18,6 +18,7 @@ import collect_log  # noqa: E402
 import deals  # noqa: E402
 import land  # noqa: E402
 import living  # noqa: E402
+import more  # noqa: E402
 import near  # noqa: E402
 import net_check  # noqa: E402
 import rent  # noqa: E402
@@ -493,6 +494,8 @@ def main():
             print("버틴 기간: 동 %d곳" % sum(v[1] is not None for v in ar["life"].values()))
     except Exception as ex:
         print("::warning::사는 사람·학교 자료를 만들지 못함: %s %s" % (type(ex).__name__, ex))
+    if ar:
+        print(more.build(ar, out_rows))
     with open(OUT_AREA, "w", encoding="utf-8") as f:
         json.dump(encrypt(ar, password, gz=True), f)
     sh = (ar.get("shop") or {}).values()

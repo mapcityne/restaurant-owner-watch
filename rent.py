@@ -100,8 +100,8 @@ def pick(names, region, dong):
     return top
 
 
-def attach(buckets, rows):
-    """주변 가게 자료의 가게마다 s2 = [평당 월 만원, 분기, 상권 이름]을 붙임."""
+def table():
+    """→ {전체 이름: (분기, 천원/㎡)}, {시·도: [조사 상권 전체 이름]}"""
     con = db()
     try:
         val = {c: (q, v) for c, q, v in con.execute("SELECT cls, q, v FROM rent")}
@@ -112,6 +112,23 @@ def attach(buckets, rows):
         t = c.split(">")[0]
         if ">" in c and t in names and not any(o.startswith(c + ">") for o in val):  # 서울>도심 같은 묶음은 뺌
             names[t].append(c)
+    return val, names
+
+
+def others(regions):
+    """시·도마다 [[상권 이름, 평당 월 만원]…] 비싼 순. 첫 칸은 [시·도 평균]."""
+    val, names = table()
+    out, pw = {}, lambda c: round(val[c][1] * PY / 10, 1)
+    for g in regions:
+        top = next((t for t in names if g and g in t), None)
+        if top and names[top]:
+            out[g] = [["평균", pw(top)]] + sorted(([c.split(">")[-1], pw(c)] for c in names[top]), key=lambda x: -x[1])
+    return out
+
+
+def attach(buckets, rows):
+    """주변 가게 자료의 가게마다 s2 = [평당 월 만원, 분기, 상권 이름]을 붙임."""
+    val, names = table()
     by, n = {r.get("lcns_no"): r for r in rows}, 0
     for b in buckets:
         for lc, v in b.items():

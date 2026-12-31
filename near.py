@@ -32,9 +32,9 @@ BUDGET_S = 150     # 한 회차에 받는 시간. 전국 약 860쪽이라 여러
 WORKERS = 3
 CHECK_DAYS = 7     # 새 분기 자료가 나왔는지 보는 간격
 RADII = (300, 500, 1000)
-NEAREST = 6
+NEAREST = 10
 NEW_DAYS = 30      # '근처 새 사장님'은 최근 30일에 바뀐 곳
-NEW_TOP = 6
+NEW_TOP = 12
 ZONES = (30, 10)   # 1km 안 그 길의 음식점 수: 30곳부터 메인, 10곳부터 이면, 나머지 배후(index.html zone과 같게)
 LAND_MIN = 3       # 땅값을 보여 주는 표준지 최소 수
 ROAD_TOP = 7       # '길별'에 이름을 적는 길 수
@@ -431,8 +431,14 @@ def _one(con, r, off, roads=False):
     return out
 
 
+def _dir(a, b):
+    """a에서 본 b의 방향 0~255(동쪽이 0, 시계 방향. 점 그림과 같은 셈)."""
+    kx = 111320 * math.cos(math.radians(a[0]))
+    return int(math.atan2(-(b[0] - a[0]) * 110950, (b[1] - a[1]) * kx) / math.tau * 256) % 256
+
+
 def newcomers(out, shops, today):
-    """가게마다 1km 안에서 최근 NEW_DAYS일에 사장이 바뀐 다른 가게: o = [모두 몇 곳, [[인허가번호, 상호, 업종 번호, 바뀐 날, 거리]…]]. → 센 기간의 첫날"""
+    """가게마다 1km 안에서 최근 NEW_DAYS일에 사장이 바뀐 다른 가게: o = [모두 몇 곳, [[인허가번호, 상호, 업종 번호, 바뀐 날, 거리, 방향 0~255]…]]. → 센 기간의 첫날"""
     since = max((dt.datetime.strptime(today, "%Y%m%d") - dt.timedelta(days=NEW_DAYS)).strftime("%Y%m%d"), past.area.OWNER_FROM)
     cells = {}
     for lc, r in shops.items():
@@ -442,7 +448,7 @@ def newcomers(out, shops, today):
     for lc, v in out.items():
         if v:
             L = sorted((d, k) for k, d in around(cells, *v["xy"], RADII[-1]) if k != lc)
-            v["o"] = [len(L), [[k, shops[k].get("bssh_nm") or "", out[k]["c"], out[k]["day"], round(d)] for d, k in L[:NEW_TOP]]]
+            v["o"] = [len(L), [[k, shops[k].get("bssh_nm") or "", out[k]["c"], out[k]["day"], round(d), _dir(v["xy"], out[k]["xy"])] for d, k in L[:NEW_TOP]]]
     return since
 
 

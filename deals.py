@@ -25,6 +25,7 @@ AGAIN = 3          # 신고 기한이 있어 늦게 들어오므로 최근 석 �
 AGAIN_DAYS = 7
 BUDGET_S = 40
 WORKERS = 4
+RECENT = 7         # 최근 거래를 보여 주는 수
 MIN_N = 3          # 동에 거래가 이보다 적으면 구 전체로 셈
 PY = 3.305785      # 한 평(㎡)
 
@@ -132,7 +133,7 @@ def fetch(budget=BUDGET_S):
 
 
 def attach(buckets, rows):
-    """주변 가게 자료의 가게마다 s1 = [평당 만원, 거래 수, 센 곳 이름]을 붙임. 1년 치를 다 받은 시·군·구만."""
+    """주변 가게 자료의 가게마다 s1 = [평당 만원, 거래 수, 센 곳 이름], dl = 최근 거래 [[날짜, 평, 만원]…]을 붙임. 1년 치를 다 받은 시·군·구만."""
     con, today = db(), dt.date.today()
     try:
         M = months(today, MONTHS + 1)
@@ -142,8 +143,9 @@ def attach(buckets, rows):
         for s, ym, umd, day, amt, ar in con.execute("SELECT sgg, ym, umd, day, amt, area FROM deal"):
             if s in have and ym + "%02d" % day >= start:
                 p = amt / ar * PY
-                by.setdefault((s, ""), []).append(p)
-                by.setdefault((s, (umd.split() or [""])[0]), []).append(p)  # 읍·면은 '논공읍 본리리'처럼 와서 앞만
+                x = (p, ym + "%02d" % day, ar, amt)
+                by.setdefault((s, ""), []).append(x)
+                by.setdefault((s, (umd.split() or [""])[0]), []).append(x)  # 읍·면은 '논공읍 본리리'처럼 와서 앞만
     finally:
         con.close()
     addr, n = {r.get("lcns_no"): r.get("addr") for r in rows}, 0
@@ -156,7 +158,8 @@ def attach(buckets, rows):
             for umd in ([d[-1]] if len(d) > 1 else []) + [""]:
                 L = by.get((s, umd), [])
                 if len(L) >= MIN_N:
-                    v["s1"] = [round(statistics.median(L)), len(L), umd or (d[-2] if len(d) > 2 else "시·군·구")]
+                    v["s1"] = [round(statistics.median(x[0] for x in L)), len(L), umd or (d[-2] if len(d) > 2 else "시·군·구")]
+                    v["dl"] = [[d8, round(a / PY, 1), m] for _, d8, a, m in sorted(L, key=lambda x: x[1], reverse=True)[:RECENT]]
                     n += 1
                     break
     return n
