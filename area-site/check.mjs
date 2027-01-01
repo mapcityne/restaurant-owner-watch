@@ -1,0 +1,31 @@
+// 올린 뒤 실제 주소에서 PC와 휴대폰 크기로 한 바퀴 눌러 봄. 비밀번호는 찍지 않음
+import { chromium } from 'playwright';
+const U = 'https://store.k-apts.co.kr/', b = await chromium.launch();
+let bad = 0;
+const say = (...a) => console.log('[확인]', ...a), fail = (...a) => { bad++; say('문제', ...a); };
+for (const [n, o] of [['PC', { viewport: { width: 1280, height: 720 } }], ['휴대폰', { viewport: { width: 360, height: 740 }, isMobile: true, hasTouch: true }]]) {
+  const p = await (await b.newContext(o)).newPage();
+  p.on('pageerror', e => fail(n, e.message));
+  const wide = async k => { const x = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth); if (x > 0) fail(n, k, '옆으로 넘침', x); };
+  await p.goto(U); await p.fill('#pw', process.env.APP_PASSWORD); await p.click('#gf button');
+  await p.waitForSelector('#app:not([hidden])', { timeout: 30000 });
+  await p.evaluate(() => document.fonts.ready);
+  say(n, '글꼴', await p.evaluate(() => document.fonts.check('16px "Pretendard Variable"')), (await p.textContent('#flt')).trim());
+  if (n == 'PC') say((await p.locator('.pick').allTextContents()).map(x => x.replace('자세히 보기', '')).join(' / '));
+  await wide('추천');
+  const N = await p.locator('.pick').count(); if (!N) fail(n, '카드 없음');
+  for (let i = 0; i < Math.min(N, 3); i++) {
+    await p.locator('.pick').nth(i).click(); await p.waitForSelector('#v-detail:not([hidden])');
+    const t = await p.textContent('#dt'); if (/NaN|undefined|Infinity/.test(t)) fail(n, '자세히', t.match(/.{30}(NaN|undefined|Infinity).{10}/s)?.[0]);
+    if (n == 'PC' && !i) say(t.replace(/\s+/g, ' ').slice(0, 420));
+    await wide('자세히'); await p.goBack(); await p.waitForSelector('#v-home:not([hidden])');
+  }
+  await p.click('nav [data-go=report]');
+  for (const a of ['중구 달구벌대로 2077', '중구 동성로2길 50', '수성구 들안로 50', '달서구 상인동 1502']) {
+    await p.fill('#addr', a); await p.click('#af button'); await p.waitForFunction(() => !/찾는 중/.test(document.querySelector('#rp').textContent), null, { timeout: 30000 });
+    const t = (await p.textContent('#rp')).replace(/\s+/g, ' '); if (/NaN|undefined|Infinity/.test(t)) fail(n, a, t.match(/.{30}(NaN|undefined|Infinity).{10}/s)?.[0]);
+    if (n == 'PC') say(a, '→', t.slice(0, 330)); await wide('자리 이력 ' + a);
+  }
+  for (const k of ['sim', 'compare', 'visit', 'data']) { await p.click(`nav [data-go=${k}]`); await p.waitForSelector(`#v-${k}:not([hidden])`); await wide(k); if (/NaN|undefined/.test(await p.innerText('#v-' + k))) fail(n, k, '숫자 깨짐'); }
+}
+await b.close(); say(bad ? `문제 ${bad}개` : '모두 괜찮음'); process.exit(bad ? 1 : 0);

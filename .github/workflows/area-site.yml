@@ -78,3 +78,10 @@ jobs:
           echo "첫 화면: $(code "$U/")"
           echo "비밀번호 없이: $(code "$U/data/daegu.json") (401이어야 함)"
           for p in daegu.json people.json food.json b/00.json; do echo "$p: $(code -H "X-Key: $TOKEN" "$U/data/$p")"; done
+      - name: 올린 화면 눌러 보기
+        working-directory: area-site
+        env:
+          APP_PASSWORD: ${{ secrets.APP_PASSWORD }}
+        run: |
+          npm i --no-save --silent playwright@1 && npx playwright install --with-deps chromium > /dev/null 2>&1
+          node check.mjs
