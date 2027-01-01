@@ -109,8 +109,8 @@ def where(url, data=None):
         if "/1613000/" in path:
             return "deals", "시·군·구 %s, %s년 %s월, %s쪽" % (q.get("LAWD_CD"), q.get("DEAL_YMD", "")[:4], q.get("DEAL_YMD", "")[4:], q.get("pageNo"))
         if "/1741000/" in path:
-            s = path.split("/1741000/")[1].split("/")[0]
-            return "opened", "%s %s쪽" % ({"general_restaurants": "일반음식점", "rest_cafes": "휴게음식점", "bakeries": "제과점"}.get(s, s), q.get("pageNo"))
+            s = path.split("/1741000/")[1].split("/")[0].replace("_v2", "")
+            return "opened", "%s 시·군·구 %s, %s쪽" % ({"general_restaurants": "일반음식점", "rest_cafes": "휴게음식점", "bakeries": "제과점"}.get(s, s), q.get("cond[OPN_ATMY_GRP_CD::EQ]", "-"), q.get("pageNo"))
     if host == "www.data.go.kr":
         return "school", "전국 학교 위치"
     if host == "www.reb.or.kr":
@@ -144,7 +144,15 @@ def why(ex):
 def raw_of(ex):
     """원인을 찾을 때 볼 원래 오류 글."""
     if isinstance(ex, urllib.error.HTTPError):
-        return "HTTP %d %s" % (ex.code, ex.reason)
+        out = "HTTP %d %s" % (ex.code, ex.reason)
+        try:  # 정부가 답에 적어 준 까닭. 부른 프로그램도 읽을 수 있게 되돌려 둠
+            b = ex.read()
+            ex.read = lambda *a: b
+            t = re.sub(r"<[^>]*>|\s+", " ", b[:2000].decode("utf-8", "replace")).strip()
+            m = re.search(r'"errMsg"\s*:\s*"([^"]*)".*?"returnAuthMsg"\s*:\s*"([^"]*)"', t)
+            return out + " · " + (" ".join(m.groups()) if m else t[:120]) if t else out
+        except Exception:
+            return out
     r = getattr(ex, "reason", None)
     ex = r if isinstance(r, BaseException) else ex
     return "%s: %s" % (type(ex).__name__, ex)
