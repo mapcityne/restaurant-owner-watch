@@ -1,7 +1,8 @@
-name: 가게자리 시험판 올리기 (Cloudflare)
+name: 자리값 올리기 (Cloudflare)
 
 # 창업용 상권분석(area-site)을 Cloudflare에 올림. 지금 사이트(res)와 그 기록은 읽기만 하고 바꾸지 않음.
-# 필요한 시크릿: CLOUDFLARE_API_TOKEN, DATA_GO_KR_KEY, REB_KEY, APP_PASSWORD(시험판을 여는 비밀번호로 함께 씀)
+# 필요한 시크릿: CLOUDFLARE_API_TOKEN, REB_KEY, 기록을 푸는 키들, APP_PASSWORD(시험판을 여는 비밀번호로 함께 씀)
+# 주소 store.k-apts.co.kr은 Cloudflare Pages(area-site/pages/_worker.js)가 이 Worker로 넘김
 on:
   push:
     branches: ["claude/project-thread-qft1nj"]
@@ -30,7 +31,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
-      - run: pip install cryptography
+      - run: pip install cryptography openpyxl
       - name: 지난 기록 불러오기(읽기만)
         id: restore
         uses: actions/cache/restore@v4
@@ -48,11 +49,17 @@ jobs:
         env:
           REB_KEY: ${{ secrets.REB_KEY }}
         run: python area-site/export.py
+      - name: 받아 둔 서비스인구 엑셀 불러오기
+        uses: actions/cache@v4
+        with:
+          path: area-site/people_cache
+          key: s4u-2025
+      - name: 동네별 사람 수 만들기
+        run: python area-site/people.py
       - name: 올리기
         working-directory: area-site
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
           APP_PASSWORD: ${{ secrets.APP_PASSWORD }}
         run: |
           api() { curl -sS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "$@"; }
@@ -62,14 +69,12 @@ jobs:
           SUB=$(api "https://api.cloudflare.com/client/v4/accounts/$ACC/workers/subdomain" | jq -r '.result.subdomain')
           TOKEN=$(python3 -c "import hashlib,os;print(hashlib.pbkdf2_hmac('sha256',os.environ['APP_PASSWORD'].encode(),b'gagejari-v1',200000).hex(),end='')")
           echo "::add-mask::$TOKEN"
-          jq -n --arg k "$(printf '%s' "$DATA_GO_KR_KEY" | tr -d '[:space:]')" --arg t "$TOKEN" '{DATA_GO_KR_KEY:$k,SITE_TOKEN:$t}' > /tmp/secrets.json
+          jq -n --arg t "$TOKEN" '{SITE_TOKEN:$t}' > /tmp/secrets.json
           npx --yes wrangler@4 deploy --secrets-file /tmp/secrets.json
           rm -f /tmp/secrets.json
           U="https://gagejari-test.$SUB.workers.dev"
           sleep 8
-          echo "비밀번호 없이: $(curl -s -o /dev/null -w '%{http_code}' "$U/data/daegu.json") (401이어야 함)"
-          for i in 1 2 3; do
-            curl -s -m 60 -H "X-Key: $TOKEN" -w '\n%{http_code} %{time_total}초\n' "$U/api/near?lat=35.862227&lon=128.60407&r=500" > /tmp/n.txt
-            tail -1 /tmp/n.txt
-            head -1 /tmp/n.txt | jq -c '{error,ym,total,cut,n:(.items|length),ex:.items[0],food:([.items[]?|select(.[2]=="I2")]|length)}' || true
-          done
+          code() { curl -s -o /tmp/r.txt -w '%{http_code} %{size_download}' "$@"; }
+          echo "첫 화면: $(code "$U/")"
+          echo "비밀번호 없이: $(code "$U/data/daegu.json") (401이어야 함)"
+          for p in daegu.json people.json food.json b/00.json; do echo "$p: $(code -H "X-Key: $TOKEN" "$U/data/$p")"; done

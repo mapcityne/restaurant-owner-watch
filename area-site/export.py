@@ -1,9 +1,11 @@
 # -*- coding: utf-8 -*-
 """
-가게자리(창업용 상권분석)의 동네별 숫자를 만듦 → area-site/public/data/daegu.json
-지금 사이트가 모아 둔 기록(state)을 읽기만 함. 대표자 이름, 사장이 바뀐 가게 목록, 가게별 처분은 넣지 않고 동마다 센 수만 넣음.
+자리값(창업용 상권분석)의 자료를 만듦 → area-site/public/data/
+  daegu.json  동네별 숫자, food.json  음식점 위치 [업종, 위도, 경도], b/00~ff.json  건물마다 음식점이 열고 닫은 날짜
+지금 사이트가 모아 둔 기록(state)을 읽기만 함. 대표자 이름, 상호, 가게별 처분은 넣지 않음(건물 자료는 날짜와 수만).
 임대료·공실률은 한국부동산원에서 새로 받음(REB_KEY).
 """
+import collections
 import datetime as dt
 import json
 import os
@@ -24,6 +26,84 @@ import rent  # noqa: E402
 
 REGION, SIDO, TOP = "대구", "27", "대구"
 OUT = os.path.join(HERE, "public", "data")
+KINDS = ("한식", "중식", "일식", "분식", "치킨", "피자", "카페")  # 화면에서 고르는 업종(app.js KS와 같은 순서)
+ROW_MIN = 150  # 음식 가게가 이만큼은 있어야 후보 동네로 씀
+
+
+def write(name, v):
+    p = os.path.join(OUT, name)
+    os.makedirs(os.path.dirname(p), exist_ok=True)
+    with open(p, "w", encoding="utf-8") as f:
+        json.dump(v, f, ensure_ascii=False, separators=(",", ":"))
+    return os.path.getsize(p) // 1024
+
+
+def buildings(con, nc, by, want, off, today):
+    """건물 번호(near.addr_key) → [위도, 경도, 동, [[연 날, 닫은 날]], [사장 바뀐 날], [지금 가게의 허가 연도], 음식 가게 수]와 음식점 위치 목록."""
+    B, same, food, cnt = {}, {}, [], collections.defaultdict(collections.Counter)
+    new = lambda: {"p": None, "d": "", "h": {}, "o": set(), "y": [], "n": 0}
+    for i, cat, rk, lk, lat, lon, pnu in nc.execute("SELECT id, cat, rk, lk, lat, lon, pnu FROM shop WHERE sido=?", (SIDO,)):
+        c = str(pnu)[:10] if pnu else ""
+        d = by.get(c) or by.get(c[:8] + "00") or ""
+        k = rk or lk
+        if k:
+            b = B.setdefault(k, new())
+            b["p"], b["d"] = b["p"] or [round(lat, 5), round(lon, 5)], b["d"] or d
+            if lk:
+                same.setdefault(lk, k)
+            b["n"] += i not in off
+        if i not in off:
+            food.append([cat, round(lat, 5), round(lon, 5)])
+            if d:
+                cnt[d][near.CATS[cat]] += 1
+
+    def at(k, d):
+        k = same.get(k, k)
+        if k and (k in B or d in want):
+            b = B.setdefault(k, new())
+            b["d"] = b["d"] or (d if d in want else "")
+            return b
+    pc = past.db()
+    try:
+        gone = pc.execute("SELECT lcns, prms, dt, bldg, dong FROM gone WHERE bldg IS NOT NULL").fetchall()
+    finally:
+        pc.close()
+    gone += [(c["lcns_no"], area.digits(c["prms_dt"]), c["closed_dt"], near.addr_key(c["addr"]), area.dong_of(c["addr"]))
+             for c in con.execute("SELECT lcns_no, closed_dt, induty, addr, prms_dt FROM closures") if (c["induty"] or "").strip() in past.KINDS]
+    shut = set()
+    for lc, a, z, k, d in gone:
+        if z and z <= today:
+            shut.add(lc)
+            b = at(k, d)
+            if b and a and a <= z:
+                b["h"][lc] = [a, z]
+    last = {}
+    for lc, ad, ind, seen in con.execute("SELECT lcns_no, addr, induty, last_seen FROM shop_hist"):
+        if lc not in shut and ow.region_of(ad) == REGION and (ind or "").strip() in past.KINDS and (lc not in last or seen >= last[lc][0]):
+            last[lc] = (seen, ad)
+    for lc, (_, ad) in last.items():
+        b = at(near.addr_key(ad), area.dong_of(ad))
+        if b and "1950" <= lc[:4] <= today[:4]:
+            b["y"].append(int(lc[:4]))
+    for d_, ad in con.execute("SELECT DISTINCT chng_dt, addr FROM events WHERE chng_dt BETWEEN ? AND ?", (area.OWNER_FROM, today)):
+        if ow.region_of(ad) == REGION:
+            b = at(near.addr_key(ad), area.dong_of(ad))
+            if b:
+                b["o"].add(d_)
+    name = lambda d: d.split(" ", 1)[-1]
+    hx = lambda k: "%016x" % (k & (1 << 64) - 1)
+    sh, n = collections.defaultdict(dict), 0
+    for k, b in B.items():
+        h = hx(k)
+        sh[h[:2]][h] = (b["p"] or [0, 0]) + [name(b["d"]), sorted(b["h"].values(), key=lambda x: (x[1], x[0])), sorted(b["o"]), sorted(b["y"]), b["n"]]
+        n += bool(b["h"])
+    for a, k in same.items():  # 지번 주소로 찾아도 같은 건물로
+        if a not in B:
+            sh[hx(a)[:2]][hx(a)] = hx(k)
+    kb = sum(write("b/%02x.json" % i, sh.get("%02x" % i, {})) for i in range(256))
+    print("건물 %d곳(문 닫은 기록 %d, 위치 모름 %d), 지번 %d, 건물 자료 %dKB, 음식점 위치 %d, 영업 신고 %d" % (
+        len(B), n, sum(not b["p"] for b in B.values()), len(same), kb, len(food), len(last)))
+    return food, cnt
 
 
 def day(d):
@@ -131,7 +211,10 @@ def main():
             if o.get("xy"):
                 out[d] = o
 
-        off = [str(r[0]) for r in nc.execute("SELECT DISTINCT o.id FROM off o JOIN shop s ON s.id=o.id WHERE s.sido=?", (SIDO,))]
+        off = {r[0] for r in nc.execute("SELECT DISTINCT o.id FROM off o JOIN shop s ON s.id=o.id WHERE s.sido=?", (SIDO,))}
+        gen = near._state(nc).get("ready", {}).get(SIDO, "")  # 상가정보 기준 달
+        by = {str(c): d for d, k in want.items() for c in codes.get(k, [])}
+        food, cnt = buildings(con, nc, by, want, off, t)
         la = [v["xy"][0] for v in out.values()]
         lo = [v["xy"][1] for v in out.values()]
         box = [min(la) - .02, max(la) + .02, min(lo) - .02, max(lo) + .02]
@@ -140,17 +223,24 @@ def main():
     finally:
         con.close()
         nc.close()
-    v = {"made": now.strftime("%Y-%m-%d %H:%M"), "open_at": op["at"], "since": since, "chg_from": o_from,
-         "reb": R, "dong": out, "off": off, "school": school}
-    os.makedirs(OUT, exist_ok=True)
-    p = os.path.join(OUT, "daegu.json")
-    with open(p, "w", encoding="utf-8") as f:
-        json.dump(v, f, ensure_ascii=False, separators=(",", ":"))
+    # 후보로 보여 줄 동네: [동, 음식 가게 수, 주민, 영업 중인 음식점, 석 달 동안 닫은 곳, 임대 상권, 1층 평당 월세(만원), 공실률, 업종마다 가게 수]
+    avg, rows = R["area"].get(TOP, {}), []
+    for d, c in cnt.items():
+        o, n = out.get(d), sum(c.values())
+        if o and n >= ROW_MIN and "ppl" in o and o["open"]:
+            r = R["area"].get(o.get("rent"), {})
+            full = "r" in r and "v" in r
+            rows.append([d.split(" ", 1)[-1], n, sum(o["ppl"][1]), o["open"], o["closed"], o["rent"].split(">")[-1] if full else TOP,
+                         (r if full else avg).get("r"), (r if full else avg).get("v"), [c[k] for k in KINDS]])
+    rows.sort(key=lambda r: -r[1])
+    v = {"made": now.strftime("%Y-%m-%d %H:%M"), "open_at": op["at"], "since": since, "chg_from": o_from, "gen": gen,
+         "reb": R, "rows": rows, "dong": {d.split(" ", 1)[-1]: o for d, o in out.items()}, "school": school}
+    kb = write("daegu.json", v), write("food.json", food)
     n = lambda k: sum(k in x for x in out.values())
-    print("동 %d곳(버틴 기간 %d, 인구 %d, 임대료 %d, 매매가 %d), 문 닫아 뺄 가게 %d, 학교 %d, 임대료 상권 %d, 지수 %d, %dKB" % (
-        len(out), n("life"), n("ppl"), n("rent"), n("sell"), len(off), len(school), len(R["area"]), len(R["idx"]), os.path.getsize(p) // 1024))
-    if len(out) < 50:
-        raise SystemExit("동이 너무 적어 올리지 않음")
+    print("동 %d곳(버틴 기간 %d, 인구 %d, 임대료 %d, 매매가 %d), 후보 동네 %d, 학교 %d, 임대료 상권 %d, 지수 %d, %s KB, 상가정보 %s" % (
+        len(out), n("life"), n("ppl"), n("rent"), n("sell"), len(rows), len(school), len(R["area"]), len(R["idx"]), kb, gen))
+    if len(out) < 50 or len(rows) < 30 or not avg.get("r") or len(food) < 10000:
+        raise SystemExit("자료가 너무 적어 올리지 않음")
 
 
 if __name__ == "__main__":

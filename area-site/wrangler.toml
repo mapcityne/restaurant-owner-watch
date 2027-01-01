@@ -7,10 +7,10 @@ preview_urls = false
 [assets]
 directory = "./public"
 binding = "ASSETS"
-run_worker_first = ["/api/*", "/data/*"]
+run_worker_first = ["/data/*"]
 
-# 한 사람이 1분에 40번까지
+# 한 사람이 1분에 150번까지(자리 이력은 가까운 번호를 함께 찾느라 한 번에 열 몇 번 부름)
 [[ratelimits]]
 name = "RL"
 namespace_id = "7301"
-simple = { limit = 40, period = 60 }
+simple = { limit = 150, period = 60 }
