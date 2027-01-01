@@ -17,6 +17,22 @@ const SIDO = { 대구: '대구광역시', 경기: '경기도', 서울: '서울�
 const st = { kind: 'all', how: 'my', sort: 'sc', k: 1, cur: null, g: '', lim: 9, rent: null };
 let homeY = 0, KEY = '', DB, D, PP, SRC, C = [], cmp = [], vis = store.get('vis') || {}, seen = store.get('seen') || {}, P, AD, MC, AK, AM, AV;
 
+// ── 접속 기록(관리자 페이지 ljh.html에서 봄). 기기 번호는 모두의 점빵과 같은 방식 ──
+const LOG = (() => {
+  const rid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4), id = (s, k) => { try { let x = s().getItem(k); if (!x) s().setItem(k, x = rid()); return x; } catch { return ''; } };
+  const did = id(() => localStorage, 'ow_did'), sid = id(() => sessionStorage, 'ow_sid'), ua = navigator.userAgent;
+  const dev = { os: /iPhone/.test(ua) ? '아이폰' : /iPad/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1) ? '아이패드' : /Android/.test(ua) ? '안드로이드' : /Windows/.test(ua) ? '윈도우' : /Macintosh/.test(ua) ? '맥' : '' };
+  let Q = [], t = null, sent = 0;
+  const flush = () => {
+    clearTimeout(t); t = null; if (!Q.length) return;
+    const b = JSON.stringify({ did, sid, page: 'main', dev: sent ? undefined : dev, items: Q.splice(0, 20) }); sent = 1;
+    try { if (!navigator.sendBeacon?.('/log', new Blob([b], { type: 'text/plain' }))) fetch('/log', { method: 'POST', body: b, keepalive: true }).catch(() => {}); } catch { /* 기록이 안 돼도 화면은 그대로 */ }
+  };
+  addEventListener('pagehide', flush); document.addEventListener('visibilitychange', () => { if (document.hidden) flush(); });
+  return (ev, detail) => { Q.push({ ev, detail: String(detail ?? '').slice(0, 300) }); if (Q.length >= 20) flush(); else t ||= setTimeout(flush, 1500); };
+})();
+LOG('visit', (document.referrer ? '들어온 곳 ' + document.referrer.slice(0, 80) + ' · ' : '') + `화면 ${screen.width}×${screen.height}`);
+
 // ── 들어오기 ──
 async function makeKey(pw) {
   const k = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveBits']);
@@ -40,7 +56,7 @@ async function enter(key) {
 $('gf').addEventListener('submit', async e => {
   e.preventDefault();
   const b = $('gf').querySelector('button'); b.disabled = true; $('ge').textContent = '';
-  try { await enter(await makeKey($('pw').value)); } catch (x) { $('ge').textContent = why(x); }
+  try { await enter(await makeKey($('pw').value)); LOG('login_ok'); } catch (x) { if (x.code == 401) LOG('login_fail', '비밀번호 틀림'); $('ge').textContent = why(x); }
   b.disabled = false;
 });
 
@@ -296,6 +312,7 @@ async function report(e) {
   let r;
   let food = null;
   try { r = await lookup(t); if (r.b?.[0]) food = await within(r.b[0], r.b[1], 500); } catch (x) { return box('자료를 받지 못했어요', why(x)); }
+  LOG('click', `자리 이력 조회: ${$('rs').value} ${t.trim().slice(0, 80)}, ${$('ak').value}${r.b ? '' : ' (못 찾음)'}`);
   if (r.bad) return box('주소를 다시 확인해 주세요', '도로 이름 뒤에 건물 번호까지 넣어 주세요. 예: 중구 달구벌대로 2077');
   if (r.nogu) return box('구 이름까지 넣어 주세요', '이 주소의 음식점 기록을 찾지 못했어요. 구 이름을 앞에 넣으면 같은 길의 가까운 건물로 다시 찾아 드려요. 예: ' + esc((r.G.gu.at(-1) || '') + ' ' + t.trim()));
   if (!r.b) return box('이 건물의 음식점 기록이 없어요', '주소와 지역이 맞는지 확인해 주세요. 음식점이 들어온 적 없는 건물일 수도 있어요.');
@@ -388,7 +405,8 @@ addEventListener('hashchange', route);
 
 document.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b || !DB) return;
-  const d = b.dataset;
+  const d = b.dataset, tx = b.textContent.trim().replace(/\s+/g, ' ').slice(0, 60), cur = find(st.cur);
+  LOG('click', d.open ? '추천 카드: ' + d.open.replace('|', ', ') : d.h ? '설명 보기: ' + (SRC[d.h] || HELP[d.h])[0] : d.go ? '메뉴: ' + tx : d.r || d.more ? '근처 가게: ' + tx : tx && tx != '조회' ? '버튼: ' + tx + (d.sim || d.cmp || d.vis ? ` (${cur ? cur.k + ', ' + cur.d[0] : ''})` : '') : b.id == 'hpX' ? '설명 닫기' : '버튼: ' + tx);
   if (d.go) { if ($('hp').open) { hpB = null; $('hp').close(); } if (!b.classList.contains('back')) homeY = 0; return go(d.go); }
   if (d.r) { NR.R = +d.r; NR.n = 8; return rdraw(); }
   if (d.more) { NR.n += 12; return rdraw(); }
@@ -453,4 +471,4 @@ function init() {
   $('af').addEventListener('submit', report);
   $('ak').addEventListener('change', () => { if ($('rp').innerHTML) report(); });
 }
-if (store.get('k')) enter(store.get('k')).catch(e => { if (e.code) { if (e.code == 401) store.set('k', null); else $('ge').textContent = why(e); } else { console.error(e); $('ge').textContent = why(e); } });
+if (store.get('k')) enter(store.get('k')).then(() => LOG('auto_login', '기억된 비밀번호로 자동 들어가기')).catch(e => { if (e.code) { if (e.code == 401) store.set('k', null); else $('ge').textContent = why(e); } else { console.error(e); $('ge').textContent = why(e); } });

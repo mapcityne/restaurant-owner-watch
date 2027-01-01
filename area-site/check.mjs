@@ -42,4 +42,13 @@ for (const [n, o] of [['PC', { viewport: { width: 1280, height: 720 } }], ['휴�
   await helps(p, n, '#rp');
   for (const k of ['sim', 'compare', 'visit', 'data']) { await p.click(`nav [data-go=${k}]`); await p.waitForSelector(`#v-${k}:not([hidden])`); await wide(k); if (/NaN|undefined/.test(await p.innerText('#v-' + k))) fail(n, k, '숫자 깨짐'); }
 }
+// 관리자 페이지: 위에서 들어온 기록이 보이는지. 기록에는 IP가 있어 내용은 찍지 않음
+if (process.env.ADMIN_PASSWORD) {
+  const p = await (await b.newContext({ viewport: { width: 1280, height: 720 } })).newPage(); p.on('pageerror', e => fail('관리자', e.message));
+  await p.goto(U + 'ljh.html'); await p.fill('#pw', process.env.ADMIN_PASSWORD); await p.click('#lbtn');
+  await p.waitForFunction(() => +document.querySelector('#tot').textContent.replace(/,/g, '') > 0, null, { timeout: 20000 }).catch(() => fail('관리자', '기록이 안 보임'));
+  const n = await p.evaluate(() => [document.querySelector('#tot').textContent, [...document.querySelectorAll('.tile')].filter(x => x.offsetParent).map(x => x.innerText.replace(/\s+/g, ' ')).join(' / '), document.querySelector('nav.menu').offsetParent === null]);
+  say('관리자 페이지: 기록', n[0] + '건,', n[1], '숨긴 메뉴', n[2]);
+  const r = await fetch(U + 'admin/logs'); if (r.status != 401) fail('관리자', '비밀번호 없이 열림', r.status);
+}
 await b.close(); say(bad ? `문제 ${bad}개` : '모두 괜찮음'); process.exit(bad ? 1 : 0);

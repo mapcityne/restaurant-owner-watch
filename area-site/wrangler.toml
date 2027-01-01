@@ -14,3 +14,8 @@ run_worker_first = ["/data/*"]
 name = "RL"
 namespace_id = "7301"
 simple = { limit = 150, period = 60 }
+
+# 접속 기록(log.toml). /log, /admin/* 을 넘김
+[[services]]
+binding = "LOG"
+service = "store-log"
