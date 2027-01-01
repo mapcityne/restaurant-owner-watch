@@ -186,17 +186,17 @@ async function lookup(text) {
   const a = text.trim().replace(/\s+/g, ' ').replace(/^대구(광역시|시)?\s*/, ''), m = a.match(ROAD) || a.match(LOT);
   if (!m) return { bad: 1 };
   const g = GUS.find(x => m[1].startsWith(x + ' ')), road = ROAD.test(a), name = x => '대구광역시 ' + (g ? '' : x + ' ') + m[1];
-  for (const x of g ? [g] : GUS) { const b = await bldg(await hash(name(x), m[2])); if (b) return { b, at: name(x) + ' ' + m[2] }; }
+  for (const x of g ? [g] : GUS) { const b = await bldg(await hash(name(x), m[2])); if (b) { const c = !b[0] && road ? await around(name(x), m[2]) : null; return { b: c ? [c.b[0], c.b[1], b[2] || c.b[2], ...b.slice(3)] : b, at: name(x) + ' ' + m[2], spot: c?.no }; } }
   if (!g) return { nogu: 1 };
   if (!road) return {};
-  // 음식점이 없던 건물이면 같은 길의 가까운 번호를 기준으로 둘레만 셈
-  const n = parseInt(m[2]);
-  {
-    const x = g, L = [0, 1, 2, 3, 4, 5, 6].flatMap(i => i ? [n + i * 2, n - i * 2] : []).concat(n + 1, n - 1).filter(i => i > 0 && i + '' != m[2]);
-    const B = await Promise.all(L.map(async i => bldg(await hash(name(x), i + '')))), i = B.findIndex(b => b && b[0]);
-    if (i >= 0) return { b: [B[i][0], B[i][1], B[i][2], [], [], [], 0], at: name(x) + ' ' + m[2], from: L[i] };
-  }
-  return {};
+  const c = await around(name(g), m[2]);
+  return c ? { b: [c.b[0], c.b[1], c.b[2], [], [], [], 0], at: name(g) + ' ' + m[2], from: c.no } : {};
+}
+// 기록이나 위치가 없는 건물이면 같은 길의 가까운 번호를 기준으로 둘레를 셈
+async function around(road, no) {
+  const n = parseInt(no), L = [0, 1, 2, 3, 4, 5, 6].flatMap(i => i ? [n + i * 2, n - i * 2] : []).concat(n + 1, n - 1).filter(i => i > 0 && i + '' != no);
+  const B = await Promise.all(L.map(async i => bldg(await hash(road, i + '')))), i = B.findIndex(b => b && b[0]);
+  return i < 0 ? null : { b: B[i], no: L[i] };
 }
 const dist = (a, b, c, d) => Math.hypot((a - c) * 110950, (b - d) * 90200);
 const ym = s => s.slice(0, 4) + '.' + s.slice(4, 6), months = (a, b) => (b.slice(0, 4) - a.slice(0, 4)) * 12 + (b.slice(4, 6) - a.slice(4, 6)) - (b.slice(6) < a.slice(6)), span = m => m < 1 ? '한 달 안' : (m > 11 ? Math.floor(m / 12) + '년 ' : '') + (m % 12 ? m % 12 + '개월' : '');
@@ -215,11 +215,11 @@ async function report(e) {
   const o = DB.dong[dong] || {}, ra = DB.reb.area, rk = ra[o.rent]?.r && ra[o.rent].v != null ? o.rent : '대구', R = ra[rk], rn = rk.split('>').pop(), ix = Object.entries(DB.reb.idx[rk] || DB.reb.idx['대구'] || {}).sort(), i0 = ix[0], i1 = ix.at(-1), dv = i0 ? (i1[1] / i0[1] - 1) * 100 : 0;
   st.rent = R.r;
   const sch = la ? DB.school.map(s => [s[0], dist(la, lo, s[1], s[2])]).filter(s => s[1] <= 1000).sort((a, b) => a[1] - b[1]).slice(0, 5) : [], five = H.filter(x => x[1] >= String(+DB.made.slice(0, 4) - 5)).length;
-  const ver = r.from ? ['warn', '둘레만 셌어요'] : five >= 3 || (M.length > 1 && avg < 36) ? ['warn', '까닭을 물어보세요'] : ['ok', H.length ? '자주 바뀐 자리는 아니에요' : '문 닫은 기록이 없어요'];
-  $('rp').innerHTML = `<div class="report-card"><div class="r-head"><div><h3>${esc(r.at)}</h3><p>${dong ? esc(dong) + '이에요. ' : ''}${k}${'피자카페'.includes(k) ? '를' : '을'} 연다고 보고 둘레를 셌어요.${r.from ? ` 이 건물은 음식점 기록이 없어서 같은 길 ${r.from}번을 기준으로 셌어요.` : ''}</p></div><span class="verdict ${ver[0]}">${ver[1]}</span></div><div class="r-body">
+  const ver = r.from ? ['warn', '둘레만 셌어요'] : H.length >= 30 ? ['warn', '가게가 많은 건물이에요'] : five >= 3 || (M.length > 1 && avg < 36) ? ['warn', '까닭을 물어보세요'] : ['ok', H.length ? '자주 바뀐 자리는 아니에요' : '문 닫은 기록이 없어요'];
+  $('rp').innerHTML = `<div class="report-card"><div class="r-head"><div><h3>${esc(r.at)}</h3><p>${dong ? esc(dong) + (/[읍면동]$/.test(dong) ? '이에요. ' : '예요. ') : ''}${k}${'피자카페'.includes(k) ? '를' : '을'} 연다고 보고 둘레를 셌어요.${r.from ? ` 이 건물은 음식점 기록이 없어서 같은 길 ${r.from}번을 기준으로 셌어요.` : r.spot ? ` 건물 위치를 몰라서 같은 길 ${r.spot}번을 기준으로 셌어요.` : ''}</p></div><span class="verdict ${ver[0]}">${ver[1]}</span></div><div class="r-body">
 <div class="r-stats num"><div><span>평균 버틴 기간</span><b>${M.length ? span(avg) : '기록 없음'}</b><small>2016년부터 문 닫은 음식점 ${H.length}곳</small></div><div><span>500m 안 ${k}</span><b>${near ? f(same) + '곳' : '위치 모름'}</b><small>${near ? `음식 가게 ${f(near.length)}곳 가운데 ${near.length ? Math.round(same / near.length * 100) : 0}%` : '건물 위치를 몰라 세지 못했어요'}</small></div><div><span>빈 상가 비율</span><b>${R.v}%</b><small>${esc(rn)}, 작은 상가</small></div><div><span>월세 흐름</span><b>${i0 ? Math.abs(dv).toFixed(1) + '% ' + (dv < 0 ? '내림' : '오름') : '자료 없음'}</b><small>${i0 ? `${i0[0].slice(0, 4)}년 ${+i0[0].slice(4)}분기와 견줌` : ''}</small></div></div>
 <div class="gauge"><div class="g-cap"><span>이 월세, 비싼가요</span><span class="inl num"><label>부른 월세 <input type="number" id="ask" inputmode="numeric" value="${Math.round(R.r * 15)}"> 만원</label><label><input type="number" id="askp" inputmode="numeric" value="15"> 평</label></span></div><div class="g-bar"><i class="s1"></i><i class="s2"></i><i class="s3"></i><div class="g-pin" id="pin"></div></div><div class="g-ends"><span>30% 싸요</span><span>조사한 월세</span><span>30% 비싸요</span></div><p class="g-text" id="askT"></p></div>
-<h4>열고 닫은 기록 ${src('closed')}</h4>${H.length ? `<table class="plain num"><thead><tr><th>연 때</th><th>닫은 때</th><th>버틴 기간</th></tr></thead><tbody>${H.slice(-20).reverse().map(x => `<tr><td>${ym(x[0])}</td><td>${ym(x[1])}</td><td>${span(months(...x))}</td></tr>`).join('')}</tbody></table>${H.length > 20 ? `<p class="note">최근 20곳만 보여 드려요. 모두 ${H.length}곳이에요.</p>` : ''}<p class="note">같은 건물의 다른 층 가게일 수도 있어요. 까닭이 월세였는지 손님이었는지 건물 주인과 옆 가게에 물어보세요.</p>` : '<p class="note">2016년부터 이 건물에서 문 닫은 음식점 기록이 없어요.</p>'}
+<h4>열고 닫은 기록 ${src('closed')}</h4>${H.length ? `<table class="plain num"><thead><tr><th>연 때</th><th>닫은 때</th><th>버틴 기간</th></tr></thead><tbody>${H.slice(-20).reverse().map(x => `<tr><td>${ym(x[0])}</td><td>${ym(x[1])}</td><td>${span(months(...x))}</td></tr>`).join('')}</tbody></table>${H.length > 20 ? `<p class="note">최근 20곳만 보여 드려요. 모두 ${H.length}곳이에요.</p>` : ''}<p class="note">${H.length >= 30 ? '백화점이나 큰 상가처럼 여러 가게가 함께 든 건물이라, 잠깐 열고 닫은 가게도 들어 있어요. ' : ''}같은 건물의 다른 층 가게일 수도 있어요. 까닭이 월세였는지 손님이었는지 건물 주인과 옆 가게에 물어보세요.</p>` : '<p class="note">2016년부터 이 건물에서 문 닫은 음식점 기록이 없어요.</p>'}
 <h4>더 볼 것</h4><table class="plain lk num"><tbody>
 <tr><th>지금 영업 신고된 음식점</th><td>${act.length ? `${act.length}곳이에요. 허가받은 해는 ${[...new Set(act)].join(', ')}년이에요.` : '찾지 못했어요.'}</td></tr>
 <tr><th>사장이 바뀐 날</th><td>${own.length ? own.map(x => `${ym(x)}.${x.slice(6)}`).join(', ') : '2026년 12월 14일 뒤로는 없어요. 그 전 기록은 없어요.'} ${src('owner')}</td></tr>
