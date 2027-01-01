@@ -33,6 +33,7 @@ for (const [n, o] of [['PC', { viewport: { width: 1280, height: 590 } }], ['큰 
   await p.waitForSelector('#app:not([hidden])', { timeout: 30000 });
   await p.evaluate(() => document.fonts.ready); await p.evaluate(() => fit());
   say(n, '글꼴', await p.evaluate(() => document.fonts.check('16px "Pretendard Variable"')), await look(p, n, '조건'));
+  if (n != '휴대폰') { await p.selectOption('#sido', '대구'); await p.waitForTimeout(800); await p.click('#hmap [data-zm="1"]'); await p.waitForTimeout(200); const k = await p.evaluate(() => ZM.cv1.k); await p.click('#hmap [data-zm=x]'); await p.waitForTimeout(500); if (!(k > 1.5) || !await p.evaluate(() => TIP.cv9?.length)) fail(n, '지도 키우기가 안 됨'); await p.click('#hpX'); await p.click('#hmap [data-zm="0"]'); }
   for (const s of n == '큰 PC' ? ['서울'] : ['all', '서울', '부산', '대구', '경기']) {
     await go('home'); await p.selectOption('#sido', s); await p.click('#next'); await p.waitForSelector('#v-list:not([hidden])');
     say(n, s, await look(p, n, '추천 ' + s));

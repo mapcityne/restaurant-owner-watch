@@ -125,7 +125,7 @@ function help(k, b) {
   hpB = b; if (!$('hp').open) $('hp').showModal(); $('hpS').scrollTop = 0;
 }
 $('hp').addEventListener('click', e => { if (e.target == $('hp') || e.target.closest('#hpX')) $('hp').close(); });
-$('hp').addEventListener('close', () => { if (hpB?.isConnected) hpB.focus({ preventScroll: true }); hpB = null; });
+$('hp').addEventListener('close', () => { $('hp').classList.remove('wide'); if (hpB?.isConnected) hpB.focus({ preventScroll: true }); hpB = null; });
 
 // ── 추천 ──
 function draw() {
@@ -389,7 +389,10 @@ async function atlas(id, W, H, o) {
   const gu = o.gu && M.g.find(x => o.gu.split(' ').includes(x[0])), F = gu ? [gu] : M.g.filter(x => x[0] != '옹진군' || M.g.length < 3);
   let b = [200, 90, 0, 0]; const inc = (x, y) => { if (x > 125.75) b = [Math.min(b[0], x), Math.min(b[1], y), Math.max(b[2], x), Math.max(b[3], y)]; };
   F.forEach(x => x[1].forEach(r => r.forEach(p => inc(...p)))); (F.length ? [] : o.P).concat(o.near || []).forEach(p => inc(p[1], p[0])); if (b[2] <= b[0]) return;
-  const kx = Math.cos((b[1] + b[3]) / 2 * Math.PI / 180), s = Math.min((W - 16) / ((b[2] - b[0]) * kx), (H - 16) / (b[3] - b[1])), ox = (W - (b[2] - b[0]) * kx * s) / 2, oy = (H - (b[3] - b[1]) * s) / 2, X = x => ox + (x - b[0]) * kx * s, Y = y => oy + (b[3] - y) * s;
+  const kx = Math.cos((b[1] + b[3]) / 2 * Math.PI / 180), s = Math.min((W - 16) / ((b[2] - b[0]) * kx), (H - 16) / (b[3] - b[1])), ox = (W - (b[2] - b[0]) * kx * s) / 2, oy = (H - (b[3] - b[1]) * s) / 2, q = o.n + '|' + (o.gu || ''), V = ZM[id]?.q == q ? ZM[id] : (ZM[id] = { q, k: 1, x: 0, y: 0 }), k = V.k;
+  V.x = cl(V.x, W * (1 - k), 0); V.y = cl(V.y, H * (1 - k), 0); V.re = () => atlas(id, W, H, o); V.W = W; V.H = H; V.o = o; e.style.touchAction = k > 1 ? 'none' : 'pan-y'; e.classList.toggle('zin', k > 1);
+  e.parentNode.querySelectorAll('[data-zm]').forEach(x => x.disabled = x.dataset.zm == '1' ? k >= ZMAX : x.dataset.zm != 'x' && k <= 1);
+  const X = x => (ox + (x - b[0]) * kx * s) * k + V.x, Y = y => (oy + (b[3] - y) * s) * k + V.y;
   const path = L => { g.beginPath(); for (const r of L) r.forEach((p, i) => i ? g.lineTo(X(p[0]), Y(p[1])) : g.moveTo(X(p[0]), Y(p[1]))); };
   g.fillStyle = '#dcebf7'; g.fillRect(0, 0, W, H);
   if (R) for (const x of A.g) { path(x[1]); g.fillStyle = '#eceff2'; g.fill(); g.lineWidth = .7; g.strokeStyle = '#d3d9e0'; g.stroke(); }
@@ -397,7 +400,7 @@ async function atlas(id, W, H, o) {
   for (const x of M.g) { path(x[1]); g.fillStyle = gu && x != gu ? '#f3f5f7' : '#fffef9'; g.fill(); }
   if (M.t.length) { path(M.t); g.lineWidth = gu ? .8 : .45; g.strokeStyle = '#dfe3da'; g.stroke(); }
   path(all); g.lineWidth = R ? 1 : .8; g.strokeStyle = '#9aabc0'; g.stroke();
-  const rr = o.r || (o.P.length > 1500 ? 1.4 : o.P.length > 400 ? 1.9 : gu ? 5 : o.P.length > 100 ? 2.9 : 3.8);
+  const rr = o.r || (o.P.length > 1500 ? 1.4 : o.P.length > 400 ? 1.9 : gu ? 5 : o.P.length > 100 ? 2.9 : 3.8) * Math.min(2.2, k ** .5);
   for (const p of o.P) { g.globalAlpha = p[3]; g.fillStyle = p[2]; g.beginPath(); g.arc(X(p[1]), Y(p[0]), rr, 0, 7); g.fill(); }
   g.globalAlpha = 1; g.textAlign = 'center'; g.textBaseline = 'middle';
   // 구 이름: 큰 땅부터, 서로 겹치면 작은 쪽을 뺌
@@ -405,6 +408,8 @@ async function atlas(id, W, H, o) {
   const mid = r => { let a = 0, x = 0, y = 0; for (let i = 0; i < r.length; i++) { const [p, q] = [r[i], r[(i + 1) % r.length]], k = p[0] * q[1] - q[0] * p[1]; a += k; x += (p[0] + q[0]) * k; y += (p[1] + q[1]) * k; } return [x / a / 3, y / a / 3, Math.abs(a)]; };
   g.font = `700 ${M.g.length > 24 || !R ? 10 : 11.5}px ${fam}`;
   for (const [nm, m] of M.g.filter(x => x[1].length).map(x => [x[0], mid(x[1][0])]).sort((a, b) => b[1][2] - a[1][2])) { const w2 = g.measureText(nm).width / 2; let ok = null; for (const [dx, dy] of [[0, 0], [0, 12], [0, -12], [14, 0], [-14, 0], [0, 20], [0, -20], [18, 14], [-18, 14], [26, 0], [-26, 0]]) { const x = X(m[0]) + dx, y = Y(m[1]) + dy, q = [x - w2, y - 6, x + w2, y + 6]; if (x - w2 < 1 || x + w2 > W - 1 || y < 7 || y > H - 7 || hit(q)) continue; box.push(q); ok = [x, y]; break; } if (!ok) continue; g.lineWidth = 3; g.strokeStyle = 'rgba(255,255,255,.9)'; g.strokeText(nm, ...ok); g.fillStyle = '#33415c'; g.fillText(nm, ...ok); }
+  // 크게 보면 동네 이름도 적음
+  if (k >= (R ? 2.5 : 7)) { g.font = `600 9.5px ${fam}`; for (const p of o.P.concat(o.T.map(t => [t[0], t[1], 0, 0, { d: [t[4] || ''] }]))) { const nm = p[4].d[0].split(' ').pop(), x = X(p[1]), y = Y(p[0]) + rr + 7, w2 = g.measureText(nm).width / 2, a = [x - w2, y - 5, x + w2, y + 5]; if (!nm || x - w2 < 1 || x + w2 > W - 1 || y < 6 || y > H - 6 || hit(a)) continue; box.push(a); g.lineWidth = 2.5; g.strokeStyle = 'rgba(255,255,255,.9)'; g.strokeText(nm, x, y); g.fillStyle = '#5a6472'; g.fillText(nm, x, y); } }
   g.font = `700 11px ${fam}`;
   [...o.T].reverse().forEach(p => { const x = X(p[1]), y = Y(p[0]); g.beginPath(); g.arc(x, y, 8.5, 0, 7); g.fillStyle = p[3] || '#c92a1e'; g.fill(); g.lineWidth = 2; g.strokeStyle = '#fff'; g.stroke(); g.fillStyle = '#fff'; g.fillText(p[2], x, y + .5); });
   TIP[id] = o.P.map(p => [X(p[1]) / W, Y(p[0]) / H, p[4]]);
@@ -414,14 +419,34 @@ function dots(id, L, top, W, H, x = {}) {
   const best = new Map(); for (const c of L) { const b = best.get(c.d[0]); if (!b || (b.over && !c.over) || (b.over == c.over && c.sc > b.sc)) best.set(c.d[0], c); }
   const ok = a => a[0] > 32 && a[1] < 130.5, sd = $('sido').value, rg = $('region').value, o = { n: sd == 'all' ? 'all' : regNo(sd), gu: rg == 'all' ? '' : rg, ...x };
   o.P = [...best.values()].map(c => [c, judge(c)[0]]).sort((a, b) => b[1] - a[1]).map(([c, j]) => [...posOf(c.d), VC[j], j == 2 ? .5 : .8, c]).filter(ok);
-  o.T = top.map((c, i) => [...posOf(c.d), x.ab?.[i] ?? i + 1, x.co?.[i]]).filter(ok); if (x.fit) o.near = o.T;
+  o.T = top.map((c, i) => [...posOf(c.d), x.ab?.[i] ?? i + 1, x.co?.[i], c.d[0]]).filter(ok); if (x.fit) o.near = o.T;
   TIP[id] = []; if ($(id)) { $(id).o0 = o; atlas(id, W, H, o); }
 }
+// 지도 키우고 줄이기: 휠, 단추, 두 번 누르기, 두 손가락. 키운 지도는 끌어서 옮김
+const ZM = {}, ZMAX = 14, PT = new Map(); let drag = 0, zq = 0;
+const zre = V => { cancelAnimationFrame(zq); zq = requestAnimationFrame(() => V.re()); };
+function zoom(id, m, fx = .5, fy = .5) { const V = ZM[id]; if (!V) return; const k = cl(V.k * m, 1, ZMAX), x = fx * V.W, y = fy * V.H; V.x = x - (x - V.x) * k / V.k; V.y = y - (y - V.y) * k / V.k; V.k = k; zre(V); }
+const fr = (e, c) => { const b = c.getBoundingClientRect(); return [(e.clientX - b.left) / b.width, (e.clientY - b.top) / b.height]; }, isMap = e => e.target.tagName == 'CANVAS' && ZM[e.target.id];
+document.addEventListener('wheel', e => { if (!isMap(e)) return; e.preventDefault(); zoom(e.target.id, Math.exp(-cl(e.deltaY * (e.deltaMode ? 33 : 1), -120, 120) / 400), ...fr(e, e.target)); }, { passive: false });
+document.addEventListener('dblclick', e => { if (isMap(e) && !near1(e)) zoom(e.target.id, 2, ...fr(e, e.target)); });
+document.addEventListener('pointerdown', e => { if (!isMap(e) || e.button) return; if (e.isPrimary) { PT.clear(); drag = 0; } PT.set(e.pointerId, [e.target, ...fr(e, e.target)]); });
+document.addEventListener('pointermove', e => {
+  const a = PT.get(e.pointerId); if (!a) return; const c = a[0], V = ZM[c.id], [x, y] = fr(e, c), L = [...PT.values()].filter(p => p[0] == c);
+  if (L.length == 2) { const o = L.find(p => p != a), d0 = Math.hypot(a[1] - o[1], a[2] - o[2]), d1 = Math.hypot(x - o[1], y - o[2]); drag = 1; if (d0 > .02) zoom(c.id, d1 / d0, (x + o[1]) / 2, (y + o[2]) / 2); }
+  else { if (!drag && Math.hypot(x - a[1], y - a[2]) < .012) return; if (!drag && V.k > 1) try { c.setPointerCapture(e.pointerId); } catch { } drag = 1; if (V.k > 1) { V.x += (x - a[1]) * V.W; V.y += (y - a[2]) * V.H; zre(V); } }
+  a[1] = x; a[2] = y;
+});
+for (const t of ['pointerup', 'pointercancel']) document.addEventListener(t, e => PT.delete(e.pointerId));
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-zm]'); if (!b) return; const id = b.parentNode.dataset.for, z = b.dataset.zm, V = ZM[id]; if (!V) return;
+  if (z == '0') { V.k = 1; V.x = V.y = 0; zre(V); } else if (z != 'x') zoom(id, z == '1' ? 1.7 : 1 / 1.7);
+  else { const [W, H] = phone() ? [340, 420] : [720, Math.round(720 * Math.min(.62, (innerHeight - 170) / Math.min(innerWidth - 80, 1160)))]; delete ZM.cv9; $('hpT').textContent = '지도 크게 보기'; $('hpS').innerHTML = mapBox('cv9', W, H, 1); $('hp').classList.add('wide'); $('hp').showModal(); atlas('cv9', W, H, { ...V.o, r: 0 }); }
+});
 const near1 = e => { const b = e.target.getBoundingClientRect(), x = (e.clientX - b.left) / b.width, y = (e.clientY - b.top) / b.height, h = b.height / b.width; let m = .03, o = null; for (const p of TIP[e.target.id] || []) { const d = Math.hypot(p[0] - x, (p[1] - y) * h); if (d < m) { m = d; o = p[2]; } } return o; };
-document.addEventListener('mousemove', e => { if (e.target.tagName != 'CANVAS') return; const c = near1(e), t = e.target.parentNode.querySelector('.mtip'); e.target.style.cursor = c ? 'pointer' : ''; t.textContent = c ? `${c.d[0]}, ${c.k} ${c.sc}점` : '점을 누르면 그 동네를 자세히 보여 드려요'; });
-document.addEventListener('click', e => { if (e.target.tagName == 'CANVAS') { const c = near1(e); if (c) { LOG('click', '지도: ' + c.d[0]); go('detail', c.id); } } });
+document.addEventListener('mousemove', e => { if (e.target.tagName != 'CANVAS') return; const c = near1(e), t = e.target.parentNode.querySelector('.mtip'); e.target.style.cursor = c ? 'pointer' : ''; if (PT.size) return; t.textContent = c ? `${c.d[0]}, ${c.k} ${c.sc}점` : '점을 누르면 그 동네가 자세히 나와요. 휠로 키우고 끌어서 옮겨요'; });
+document.addEventListener('click', e => { if (e.target.tagName == 'CANVAS' && !drag) { const c = near1(e); if (c) { if ($('hp').open) $('hp').close(); LOG('click', '지도: ' + c.d[0]); go('detail', c.id); } } });
 const lgd = L => { const n = [0, 1, 2].map(g => L.filter(c => judge(c)[0] == g).length); return `<p class="mlg num">${GO.map((x, i) => `<span><i style="background:${VC[i]}"></i>${x[0]} ${f(n[i])}</span>`).join('')}</p>`; };
-const mapBox = (id, W, H) => `<div class="mbx"><canvas id="${id}" style="aspect-ratio:${W}/${H}" role="img" aria-label="후보 동네 지도"></canvas><p class="mtip">점을 누르면 그 동네를 자세히 보여 드려요</p></div>`; // 경계 출처는 '자료와 기준'에 적음
+const mapBox = (id, W, H, big) => `<div class="mbx"><div class="zmb" data-for="${id}"><button data-zm="1" aria-label="지도 키우기" title="키우기">+</button><button data-zm="-1" aria-label="지도 줄이기" title="줄이기">−</button><button data-zm="0" class="zt">처음</button>${big ? '' : '<button data-zm="x" class="zt">크게</button>'}</div><canvas id="${id}" style="aspect-ratio:${W}/${H}" role="img" aria-label="후보 동네 지도"></canvas><p class="mtip">점을 누르면 그 동네가 자세히 나와요. 휠로 키우고 끌어서 옮겨요</p></div>`; // 경계 출처는 '자료와 기준'에 적음
 // 첫 화면 오른쪽: 지도와 지금 조건의 상위 다섯 곳, 아래: 업종 비교
 function homeSide(L, R) {
   if (phone()) return;
