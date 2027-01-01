@@ -79,7 +79,7 @@ function crowd() {
   }
   const L = S.filter(x => x.g), N = S.filter(x => !x.g), X = L.map(x => Math.log(x.s / Math.max(50, x.r))), Y = L.map(x => Math.log(x.g.t)), n = L.length || 1, mx = sum(X, x => x) / n, my = sum(Y, x => x) / n, b = X.reduce((s, x, i) => s + (x - mx) * (Y[i] - my), 0) / (sum(X, x => (x - mx) ** 2) || 1);
   N.forEach(x => { const t = n > 30 ? cl(Math.exp(my + b * (Math.log(x.s / Math.max(50, x.r)) - mx)), .7, 4) : 1; x.g = { m: x.r * t, c: 1, t, r: x.r, s: x.s, k: x.k }; });
-  const put = (Q, T, base, real) => { const am = sum(T, g => g.m), lv = am / (sum(T, g => g.c) || 1), aAll = am / (sum(T, g => g.s) || 1), aPer = KS.map((_, j) => am / (sum(T, g => g.k[j]) || 1)); Q.forEach(x => { const g = x.g; Z.set(x.d, { real, base, aAll, aPer, m: g.m, t: g.t, lab: g.lab, lv: g.m / g.c / lv, all: g.m / g.s, per: g.k.map(k => g.m / (k || 1)) }); }); };
+  const put = (Q, T, base, real) => { const am = sum(T, g => g.m), lv = am / (sum(T, g => g.c) || 1), aAll = am / (sum(T, g => g.s) || 1), aPer = KS.map((_, j) => am / (sum(T, g => g.k[j]) || 1)); Q.forEach(x => { const g = x.g; Z.set(x.d, { real, base, aAll, aPer, m: g.m, t: g.t, s: g.s, lab: g.lab, lv: g.m / g.c / lv, all: g.m / g.s, per: g.k.map(k => g.m / (k || 1)) }); }); };
   for (const r of H) put(L.filter(x => x.g.reg == r), Object.values(G).filter(g => g.reg == r), r + ' 평균', 1);
   put(N, N.map(x => x.g), '그 밖 지역 평균', 0);
 }
@@ -99,7 +99,7 @@ function calc() {
 }
 const find = id => C.find(c => c.id == id);
 const GO = [['Go', '가 볼 만해요', 'v0'], ['Watch', '더 알아보세요', 'v1'], ['Skip', '피하세요', 'v2']];
-const few = c => c.d[1] < 100;  // 가게가 적으면 한두 곳만 닫아도 비율이 크게 바뀜
+const few = c => c.d[1] < 100 && c.z.s < 100;  // 가게가 적으면 한두 곳만 닫아도 비율이 크게 바뀜. 동성로2가처럼 잘게 나뉜 도심 동은 둘레 가게까지 세어 가게가 많으면 뺌
 const late = c => c.over * 2 + few(c);  // 예산을 넘는 곳과 가게가 적은 동네는 목록 뒤쪽으로
 function judge(c) {
   if (c.over) return [2, `예산을 ${w(c.tot - v('budget'))} 넘어요`];
@@ -164,7 +164,7 @@ function draw() {
   L.sort((a, b) => late(a) - late(b) || by(a, b) || b.pf - a.pf);
   homeSide(L, C.filter(c => sd == 'all' && rg == 'all' || (rg == 'all' ? regOf(c.d[0]) == sd : c.d[0] == rg || c.d[0].startsWith(rg + ' '))));
   const n3 = [0, 1, 2].map(g => L.filter(c => judge(c)[0] == g).length);
-  $('lsay').textContent = `후보 ${f(L.length)}곳 가운데 예산 ${w(v('budget'))} 안에서 열 수 있는 곳은 ${f(L.filter(c => !c.over).length)}곳이에요. 음식 가게가 100곳보다 적은 동네는 뒤쪽에 나와요.`;
+  $('lsay').textContent = `후보 ${f(L.length)}곳 가운데 예산 ${w(v('budget'))} 안에서 열 수 있는 곳은 ${f(L.filter(c => !c.over).length)}곳이에요. 둘레까지 세어도 음식 가게가 100곳보다 적은 동네는 뒤쪽에 나와요.`;
   $('flt').innerHTML = `<button data-g="" class="${st.g === '' ? 'on' : ''}">모두</button>` + GO.map((x, i) => `<button data-g="${i}" class="${st.g === i ? 'on' : ''}">${x[0]} ${f(n3[i])}곳</button>`).join('');
   const A0 = L; if (st.g !== '') L = L.filter(c => judge(c)[0] == st.g);
   // 한 쪽이 한 업종이나 한 동네로 몰리지 않게 섞음. 남은 것은 다음 쪽으로
