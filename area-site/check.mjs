@@ -17,7 +17,7 @@ const helps = async (p, n, v) => {
 };
 // 숫자가 깨졌는지, 한 화면을 넘는지. 휴대폰은 조금 넘쳐도 내용 칸만 밀리므로 알리기만 함
 const look = async (p, n, k) => {
-  await p.waitForTimeout(150);
+  await p.waitForTimeout(150); await p.evaluate(() => document.fonts.ready);
   const r = await p.evaluate(() => { const v = document.querySelector('.view:not([hidden])'), b = v.querySelector('.vb'); return { t: v.innerText, down: v.scrollHeight - v.clientHeight, side: Math.max(document.documentElement.scrollWidth - innerWidth, b.scrollWidth - b.clientWidth), z: b.style.zoom }; });
   const m = r.t.match(/.{0,30}(NaN|undefined|Infinity).{0,10}/s); if (m) fail(n, k, '숫자 깨짐', m[0]);
   if (r.side > 1) fail(n, k, '옆으로 넘침', r.side);
