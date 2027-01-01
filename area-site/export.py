@@ -36,7 +36,7 @@ import rent  # noqa: E402
 OUT = os.path.join(HERE, "public", "data")
 SIZE = os.path.join(HERE, "size_cache", "size.db")
 KINDS = ("한식", "중식", "일식", "분식", "치킨", "피자", "카페")  # 화면에서 고르는 업종(app.js KS와 같은 순서)
-ROW_MIN = 150  # 음식 가게가 이만큼은 있어야 후보 동네로 씀
+ROW_MIN = 30  # 음식 가게가 이만큼은 있어야 후보 동네로 씀. 100곳이 안 되면 화면이 '숫자가 흔들린다'고 알림
 CODE_REG = {c[:2]: r for r, c in ow.SIDO_CODE.items()}
 REGS = [CODE_REG[c[:2]] for c in ow.COLLECT_ORDER]  # 보여 주는 지역 순서(사용자가 정한 순서)
 CLAT, CLON = .04, .05  # 가게 위치를 나눠 담는 칸(4.4km쯤). app.js cellOf와 같게
@@ -326,7 +326,7 @@ def main():
             r, n = w[0], sum(cnt[k].values())
             out[r][k.split(" ", 1)[1]] = o
             # 후보 동네: [동, 음식 가게 수, 주민, 영업 중인 음식점, 석 달 동안 닫은 곳, 임대 상권('' 이면 시·도 평균), 1층 평당 월세, 공실률, 업종마다 가게 수, 사장 바뀐 곳, 가게가 든 칸, 한가운데 위치]
-            if n >= ROW_MIN and "ppl" in o and o["open"] and r in ready and a in A:
+            if n >= ROW_MIN and max(cnt[k][x] for x in KINDS) >= 5 and "ppl" in o and o["open"] and r in ready and a in A:
                 own, top = A[a], A.get(a.split(">")[0], {})
                 full = ">" in a and "r" in own and "v" in own
                 v = own if full else top

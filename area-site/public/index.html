@@ -24,14 +24,14 @@
 </div>
 <div id="app" hidden>
 <div id="shell"><header id="top"><nav aria-label="메뉴"><button data-go="home" data-m="home">가게<i> 찾기</i></button><button data-go="brand" data-m="brand">프랜차이즈</button><button data-go="report" data-m="report">자리 이력</button><button data-go="talk" data-m="talk">의견<i> 게시판</i></button><button data-go="data" data-m="data">자료<i>와 기준</i></button></nav><button id="cond" data-go="home" title="조건 바꾸기"></button></header><aside id="side"><button class="logo" data-go="home">상권분석<small>어떤 가게를 어디에 열까</small></button>
-<nav id="steps" aria-label="단계"><button data-go="home"><i>1</i><span><b>조건 정하기</b><em>조건</em><small id="ss-home"></small></span></button><button data-go="list"><i>2</i><span><b>추천 가게</b><em>추천</em><small id="ss-list"></small></span></button><button data-go="detail"><i>3</i><span><b>자세히 보기</b><em>자세히</em><small id="ss-detail"></small></span></button><button data-go="compare"><i>4</i><span><b>후보 비교</b><em>비교</em><small id="ss-compare"></small></span></button><button data-go="sim"><i>5</i><span><b>손익 계산</b><em>손익</em><small id="ss-sim"></small></span></button><button data-go="visit"><i>6</i><span><b>계약 전 확인</b><em>확인</em><small id="ss-visit"></small></span></button></nav><div id="stat"></div>
+<nav id="steps" aria-label="단계"><button data-go="home"><i>1</i><span><b>조건 정하기</b><em>조건</em><small id="ss-home"></small></span></button><button data-go="list"><i>2</i><span><b>추천 가게</b><em>추천</em><small id="ss-list"></small></span></button><button data-go="detail"><i>3</i><span><b>자세히 보기</b><em>자세히</em><small id="ss-detail"></small></span></button><button data-go="compare"><i>4</i><span><b>후보 비교</b><em>비교</em><small id="ss-compare"></small></span></button><button data-go="sim"><i>5</i><span><b>손익 계산</b><em>손익</em><small id="ss-sim"></small></span></button><button data-go="visit"><i>6</i><span><b>계약 전 확인</b><em>확인</em><small id="ss-visit"></small></span></button><button data-go="paper"><i>7</i><span><b>보고서 출력</b><em>보고서</em><small id="ss-paper"></small></span></button></nav><div id="stat"></div>
 </aside>
 <main>
 <div class="view" id="v-home"><div class="vh"><h1>가진 돈으로 어떤 가게를 어디에 열까요</h1><p>예산과 지역을 정하면 열 만한 가게를 점수로 골라 드려요.</p></div><div class="vb"><div class="hm"><div class="finder" id="finder"><div class="tabs" role="tablist" data-tb="hm"><button role="tab" data-t="hm:0" class="on" aria-selected="true">기본 조건</button><button role="tab" data-t="hm:1" aria-selected="false">돈 나누기와 크기</button></div><div class="fl tp" data-tp="hm:0">
     <div class="f-row"><div class="f-label">총예산<small>가게를 여는 데 쓸 돈 모두</small></div><div class="f-body">
       <div class="budget-line num"><input type="number" id="budgetNum" inputmode="numeric" min="3000" max="30000" step="500" value="10000" aria-label="총예산(만원)"><span class="unit">만원</span><span class="conv" id="budgetConv"></span><span class="quick"><button data-budget="5000">5,000만</button><button data-budget="10000">1억</button><button data-budget="15000">1억 5,000만</button><button data-budget="20000">2억</button></span></div>
       <input type="range" id="budget" min="3000" max="30000" step="500" value="10000" aria-label="총예산 막대"><div class="range-ends"><span>3,000만원</span><span>3억원</span></div></div></div>
-    <div class="f-row"><div class="f-label">지역</div><div class="f-body"><div class="regs"><select id="sido" aria-label="시·도"></select><select id="region" aria-label="시·군·구와 동"></select></div></div></div>
+    <div class="f-row"><div class="f-label">지역<small>음식 가게가 30곳 넘는 동네</small></div><div class="f-body"><div class="regs"><select id="sido" aria-label="시·도"></select><select id="region" aria-label="시·군·구와 동"></select></div></div></div>
     <div class="f-row"><div class="f-label">업종</div><div class="f-body"><div class="seg" id="kind"></div></div></div>
     <div class="f-row"><div class="f-label">차리는 방법<small>시설비가 달라져요</small></div><div class="f-body"><div class="seg" id="how"><button data-v="my" class="on">혼자 차리기</button><button data-v="fr">프랜차이즈</button></div></div></div>
 </div>
@@ -71,6 +71,8 @@
 <div class="tp" data-tp="visit:1" hidden><ol class="stp"><li><b>식품위생교육</b><span>음식점을 처음 열면 6시간을 들어요. 온라인으로도 돼요.</span><small>한국외식업중앙회, 카페는 한국휴게음식업중앙회</small></li><li><b>건강진단</b><span>사장과 직원 모두 받고 결과서를 챙겨요.</span><small>가까운 보건소</small></li><li><b>시설 갖추기</b><span>주방과 손님 자리를 나누고 환기, 물, 전기를 갖춰요. 지하나 2층 이상 큰 가게는 소방 확인이 더 필요해요.</span><small>공사 전에 구청 위생과에 물어보세요</small></li><li><b>영업신고</b><span>교육 수료증과 건강진단 결과서, 임대차 계약서를 가져가요.</span><small>구청 위생과, 정부24</small></li><li><b>사업자등록</b><span>장사를 시작한 날부터 20일 안에 해요. 영업신고증이 있어야 해요.</span><small>세무서, 홈택스</small></li></ol>
 <div class="g3 hlp"><div><h4>나온 상가 찾기</h4><p><a href="https://www.nemoapp.kr/store" target="_blank" rel="noopener noreferrer">네모</a>지역과 월세로 상가를 찾아요</p><p><a href="https://www.jumpoline.com/" target="_blank" rel="noopener noreferrer">점포라인</a>권리금이 붙은 가게 매물이 많아요</p></div><div><h4>서류 떼기</h4><p><a href="https://www.iros.go.kr/" target="_blank" rel="noopener noreferrer">인터넷등기소</a>등기부등본을 떼요</p><p><a href="https://www.gov.kr/" target="_blank" rel="noopener noreferrer">정부24</a>건축물대장을 떼고 영업신고를 해요</p><p><a href="https://www.hometax.go.kr/" target="_blank" rel="noopener noreferrer">홈택스</a>사업자등록을 해요</p></div><div><h4>대출과 지원금, 유동인구</h4><p><a href="https://www.sbiz24.kr/" target="_blank" rel="noopener noreferrer">소상공인24</a>정책 자금과 지원 사업을 신청해요</p><p><a href="https://www.bizinfo.go.kr/" target="_blank" rel="noopener noreferrer">기업마당</a>지역마다 나온 지원 공고를 모아 봐요</p><p><a href="https://bigdata.sbiz.or.kr/" target="_blank" rel="noopener noreferrer">소상공인365</a>다른 상권 자료와 견줘 봐요</p></div></div></div></div></div>
 
+<div class="view" id="v-paper" hidden><div class="vh"><h1>보고서 출력</h1><p>지금까지 고른 것을 A4로 모았어요. 인쇄하거나 PDF로 저장해서 가족이나 은행, 부동산과 함께 보세요.</p></div><div class="vb"><div class="ppg"><div id="pcol"></div><div id="pv" aria-label="보고서 미리 보기"></div></div></div></div>
+
 <div class="view" id="v-talk" hidden><div class="vh"><h1>의견 게시판</h1><p>창업을 준비하는 분, 지금 장사하는 사장님, 동네 손님이 한 줄씩 남기고 답하는 곳이에요.</p></div><div class="vb"><div class="tkb"><select id="tr" aria-label="시·도"></select><select id="td" aria-label="동네"></select><select id="tk" aria-label="업종"></select><select id="tw" aria-label="쓴 사람"><option value="">모든 사람</option><option>창업 준비</option><option>사장님</option><option>동네 손님</option></select></div><div class="tkg"><div id="tl" aria-live="polite"></div><div id="tw0" class="opn"></div></div></div></div>
 
 <div class="view" id="v-data" hidden><div class="vh"><h1>자료와 기준</h1><p><span id="dn"></span> <b>어림</b>이 붙은 숫자는 평균으로 셈한 값이에요.</p></div><div class="vb"><div class="tabs" role="tablist" data-tb="data"><button role="tab" data-t="data:0" class="on" aria-selected="true">동네 값</button><button role="tab" data-t="data:1" class="" aria-selected="false">전국 값</button><button role="tab" data-t="data:2" class="" aria-selected="false">어떻게 셈했나요</button></div><div class="tp" data-tp="data:0"><div id="srcs0"></div></div><div class="tp" data-tp="data:1" hidden><div id="srcs1"></div></div><div class="tp" data-tp="data:2" hidden><table class="plain how"><tbody>
@@ -78,7 +80,7 @@
   <tr><th>남는 돈</th><td>재료비 40.7%와 월세, 그 밖의 비용을 빼요. 그 밖의 비용은 외식업 평균 영업이익률 8.7%(2024년)에 맞춰 거꾸로 구했어요. 사장 인건비는 빼지 않았어요.</td></tr>
   <tr><th>3년 생존율</th><td>국세청이 낸 업종별 전국 값(2023년)이에요. 자리나 동네의 생존율이 아니에요.</td></tr>
   <tr><th>100점 점수</th><td>손님 25, 경쟁 15, 월세 20, 창업비 15, 생존 15, 현장 10점이에요. 손님 25점은 주민 수 15점과 점심, 저녁에 사람이 모이는 정도 10점으로 나눠요. 유동인구 자료가 없는 동네는 주민 수로 대신해요. 점수가 높은 가게가 정말 오래갔는지는 아직 확인하지 않았어요.</td></tr>
-  <tr><th>Go, Watch, Skip</th><td>70점부터 Go, 45점부터 Watch, 그 아래는 Skip이에요. 예산을 넘거나 월세가 예상 매출의 15%를 넘으면 점수와 상관없이 Skip이에요. 석 달 동안 문 닫은 비율이 전국 평균의 1.5배를 넘으면 70점이 넘어도 Watch예요.</td></tr>
+  <tr><th>Go, Watch, Skip</th><td>70점부터 Go, 45점부터 Watch, 그 아래는 Skip이에요. 예산을 넘거나 월세가 예상 매출의 15%를 넘으면 점수와 상관없이 Skip이에요. 석 달 동안 문 닫은 비율이 전국 평균의 1.5배를 넘으면 70점이 넘어도 Watch예요. 음식 가게가 100곳보다 적은 동네도 Watch까지만 줘요.</td></tr>
   <tr><th>자리 이력</th><td>2016년부터 문 닫은 음식점의 허가일과 폐업일을 건물 주소로 모았어요. 같은 건물이면 층이 달라도 함께 나와요.</td></tr></tbody></table><p class="note">매출과 생존율은 지난 자료로 셈한 값이고 결과를 약속하지 않아요.</p></div></div></div>
 
 </main>
@@ -87,6 +89,7 @@
 <dialog id="hp" aria-labelledby="hpT"><div class="hpc"><div class="hph"><h2 id="hpT"></h2><button id="hpX" aria-label="창 닫기" title="닫기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div id="hpS"></div></div></dialog>
 <noscript>자바스크립트를 켜야 볼 수 있어요.</noscript>
 <script src="brand.js"></script>
+<script src="paper.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

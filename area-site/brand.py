@@ -54,11 +54,11 @@ def call(path, yr, page):
     raise OSError("%s %s쪽 %s" % (path.split("/")[1], page, err))
 
 
-def extra(path, yr):
+def extra(path, yr, **kw):
     """활용신청이 필요한 자료. 못 받으면 None."""
     key, L, p = os.environ["DATA_GO_KR_KEY"], [], 1
     while True:
-        u = BASE + path + "?" + urllib.parse.urlencode(dict(pageNo=p, numOfRows=1000, jngBizCrtraYr=yr, resultType="json")) + "&serviceKey=" + (key if "%" in key else urllib.parse.quote(key, safe=""))
+        u = BASE + path + "?" + urllib.parse.urlencode(dict(pageNo=p, numOfRows=1000, jngBizCrtraYr=yr, resultType="json", **kw)) + "&serviceKey=" + (key if "%" in key else urllib.parse.quote(key, safe=""))
         d, err = None, ""
         for i in range(4):
             try:
@@ -79,7 +79,8 @@ def extra(path, yr):
         it = it.get("item", []) if isinstance(it, dict) else it
         L += it
         if not it or len(L) >= int(d.get("totalCount") or 0):
-            print("받음:", path.split("/")[0], yr, len(L))
+            if not kw:
+                print("받음:", path.split("/")[0], yr, len(L))
             return L
         p += 1
 
@@ -89,25 +90,37 @@ def office(yr):
     B = extra(LIST, yr)
     if not B:
         return {}
-    F, W = extra(FIN, yr), extra(LAW, yr)
-    fin, law = {}, {}
+    F, fin = extra(FIN, yr), {}
     for x in F or []:
         k = x.get("jnghdqrtrsMnno")
-        if k and str(x.get("acntgYr") or "") >= str(fin.get(k, {}).get("acntgYr") or ""):
+        if k and x.get("fnlttWrtYn") != "N" and x.get("crrncyUnitCdNm") == "KR" and str(x.get("acntgYr") or "") >= str(fin.get(k, {}).get("acntgYr") or ""):
             fin[k] = x
-    for x in W or []:
-        law[x.get("jnghdqrtrsMnno")] = [int(x.get(k) or 0) for k in ("ftcCorecActnCnt", "cvlstFailrCnt", "petyAdjuCnt")]
-    if F:
-        print("재무 본보기:", {k: v for k, v in F[0].items() if k != "jnghdqrtrsMnno"})
+    print("재무 단위:", collections.Counter((x.get("crrncyUnitCdNm"), x.get("fnlttWrtYn")) for x in F or []).most_common(8))
     out = collections.defaultdict(list)
     for x in B:
-        m, o = x.get("jnghdqrtrsMnno"), {"st": str(x.get("jngBizStrtDate") or "")[:10]}
+        m, o = x.get("jnghdqrtrsMnno"), {"st": str(x.get("jngBizStrtDate") or "")[:10], "m": x.get("jnghdqrtrsMnno")}
         if m in fin:
             o["fin"] = [fin[m].get(k) for k in ("acntgYr", "assetsAmtScopeVal", "caplAmtScopeVal", "debtAmtScopeVal", "slsAmtScopeVal", "bsnProfitAmtScopeVal", "thstrmNtpfAmtScopeVal", "crrncyUnitCdNm")]
-        if W is not None:
-            o["law"] = law.get(m, [0, 0, 0])
         out[(x.get("brandNm") or "").strip()].append(o)
     return {k: v[0] for k, v in out.items() if len(v) == 1}
+
+
+def laws(R, yr):
+    """본사마다 한 번씩 물어야 하는 법 위반 횟수를 보여 줄 브랜드의 본사만 받음"""
+    N = {r[16]["m"] for r in R if r[16] and r[16].get("m") and "law" not in r[16]}
+    if not N:
+        return
+    one = lambda m: (m, extra(LAW, yr, jnghdqrtrsMnno=m))
+    L = sorted(N)
+    got = dict([one(L[0])])
+    if got[L[0]] is not None:
+        with concurrent.futures.ThreadPoolExecutor(4) as ex:
+            got.update(ex.map(one, L[1:]))
+    for r in R:
+        x = got.get(r[16].get("m")) if r[16] else None
+        if x:
+            r[16]["law"] = [max(int(y.get(k) or 0) for y in x) for k in ("ftcCorecActnCnt", "cvlstFailrCnt", "petyAdjuCnt")]
+    print("법 위반 횟수를 받은 본사 %d / %d, 기록이 있는 브랜드 %d" % (sum(bool(x) for x in got.values()), len(N), sum(any(r[16].get("law") or []) for r in R if r[16])))
 
 
 def rows(path, yr):
@@ -269,11 +282,12 @@ def main():
                 json.dump(old, f, ensure_ascii=False, separators=(",", ":"))
         except OSError as e:
             print("::warning::프랜차이즈 자료를 못 받음: %s" % e)
-    if old and old.get("ver") == VER and not any(r[16] for r in old["rows"]) and os.environ.get("DATA_GO_KR_KEY"):  # 활용신청이 되면 본사 자료를 채움
+    if old and old.get("ver") == VER and not any(r[16] and "law" in r[16] for r in old["rows"]) and os.environ.get("DATA_GO_KR_KEY"):  # 활용신청이 되면 본사 자료를 채움
         off = office(old["yr"])
         if off:
             for r in old["rows"]:
                 r[16] = off.get(r[0]) or 0
+            laws(old["rows"], old["yr"])
             with open(KEEP, "w", encoding="utf-8") as f:
                 json.dump(old, f, ensure_ascii=False, separators=(",", ":"))
     if not old:
