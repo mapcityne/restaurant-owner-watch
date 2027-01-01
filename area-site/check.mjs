@@ -25,6 +25,7 @@ const look = async (p, n, k) => {
   return r.t.replace(/\s+/g, ' ');
 };
 for (const [n, o] of [['PC', { viewport: { width: 1280, height: 590 } }], ['큰 PC', { viewport: { width: 1920, height: 945 } }], ['휴대폰', { viewport: { width: 360, height: 740 }, isMobile: true, hasTouch: true }]]) {
+  if (n == '휴대폰') await new Promise(r => setTimeout(r, 61000)); // 보고서 32곳을 만들며 1분 240번 한도를 다 쓴 뒤라 한도가 풀릴 때까지 기다림
   const p = await (await b.newContext(o)).newPage();
   p.on('pageerror', e => fail(n, e.message));
   await p.route('**/log', r => r.fulfill({ status: 204 })); // 점검이 방문 기록에 섞이지 않게
