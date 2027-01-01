@@ -90,7 +90,7 @@ jobs:
       - name: 만든 자료 크기 보기
         run: cd area-site/public/data && ls -lS rows.json r c b/0 | head -60 | awk '{print $5,$9}' && gzip -c rows.json | wc -c
       - name: 받아 둔 서비스인구 엑셀 불러오기
-        uses: actions/cache@v4
+        uses: actions/cache/restore@v4
         with:
           path: area-site/people_cache
           key: people-${{ github.run_id }}
@@ -103,6 +103,12 @@ jobs:
         env:
           DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
         run: python area-site/brand.py
+      - name: 서비스인구와 프랜차이즈 자료 저장
+        uses: actions/cache/save@v4
+        continue-on-error: true
+        with:
+          path: area-site/people_cache
+          key: people-${{ github.run_id }}-${{ github.run_attempt }}
       - name: 올리기
         if: ${{ !inputs.dry }}
         working-directory: area-site
