@@ -15,16 +15,29 @@ on:
         description: 자료만 만들어 보고 올리지 않기
         type: boolean
         default: false
+      probe:
+        description: 프랜차이즈 자료를 쓸 수 있는지만 확인
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
 concurrency:
-  group: area-site${{ inputs.dry && '-dry' || '' }}
+  group: area-site${{ inputs.dry && '-dry' || inputs.probe && '-probe' || '' }}
   cancel-in-progress: true
 
 jobs:
+  brand-probe:
+    if: ${{ inputs.probe }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 area-site/brand.py probe
+        env:
+          DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
   deploy:
+    if: ${{ !inputs.probe }}
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 70
     env:
