@@ -113,7 +113,7 @@ def laws(R, yr):
     one = lambda m: (m, extra(LAW, yr, jnghdqrtrsMnno=m))
     L = sorted(N)
     got = dict([one(L[0])])
-    if got[L[0]] is not None:
+    if got[L[0]] is not None or len(L) < 50:
         with concurrent.futures.ThreadPoolExecutor(4) as ex:
             got.update(ex.map(one, L[1:]))
     for r in R:
@@ -287,9 +287,15 @@ def main():
         if off:
             for r in old["rows"]:
                 r[16] = off.get(r[0]) or 0
-            laws(old["rows"], old["yr"])
+    miss = lambda: sum(bool(r[16]) and "law" not in r[16] for r in old["rows"])
+    if old and old.get("ver") == VER and miss() and os.environ.get("DATA_GO_KR_KEY"):  # 지난번에 끊겨서 못 받은 본사만 다시
+        n = miss()
+        laws(old["rows"], old["yr"])
+        if miss() < n:
+            t = os.path.getmtime(KEEP)
             with open(KEEP, "w", encoding="utf-8") as f:
                 json.dump(old, f, ensure_ascii=False, separators=(",", ":"))
+            os.utime(KEEP, (t, t))  # 20일마다 새로 받는 때는 그대로
     if not old:
         old = {"yr": 0, "all": 0, "at": "", "rows": [], "ind": {}}
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
