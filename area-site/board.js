@@ -25,9 +25,12 @@ async function pwh(env, pw, salt = hex(crypto.getRandomValues(new Uint8Array(8))
 // 보이지 않는 글자를 빼고, 길이를 자름
 const text = (v, n, line) => typeof v === "string" ? v.normalize("NFC").replace(line ? /[\p{C}\s]+/gu : /[^\P{C}\n]/gu, line ? " " : "").replace(/\n{3,}/g, "\n\n").trim().slice(0, n) : "";
 
+let ready = null;
 export async function board(req, env, url, json, same) {
   const db = env.DB, bad = (m, c = 400) => json({ error: m }, c), now = Date.now(), act = url.pathname.slice(6), q = url.searchParams;
-  await db.batch(TABLES.map(x => db.prepare(x)));
+  // 표가 없을 때만 만듦(읽을 때마다 쓰기가 겹치지 않게)
+  ready ||= db.prepare("SELECT 1 FROM talk_try LIMIT 1").all().catch(() => db.batch(TABLES.map(x => db.prepare(x)))).catch(e => { ready = null; throw e; });
+  await ready;
   const ip = (await mac(env.SITE_TOKEN, "talk|" + (req.headers.get("CF-Connecting-IP") || "-"))).slice(0, 24);
   const GOOD = "(SELECT COUNT(*) FROM talk_up u WHERE u.id=t.id) good";
   if (req.method === "GET" && act === "") {
