@@ -26,16 +26,17 @@ for (const [n, o] of [['PC', { viewport: { width: 1280, height: 720 } }], ['휴�
   await wide('추천');
   const N = await p.locator('.pick').count(); if (!N) fail(n, '카드 없음');
   for (let i = 0; i < Math.min(N, 3); i++) {
-    await p.locator('.pick').nth(i).click(); await p.waitForSelector('#v-detail:not([hidden])');
+    await p.locator('.pick').nth(i).click(); await p.waitForSelector('#v-detail:not([hidden])'); await p.waitForSelector('#nr .nrt', { timeout: 30000 }).catch(() => fail(n, '근처 가게 안 나옴'));
     const t = await p.textContent('#dt'); if (/NaN|undefined|Infinity/.test(t)) fail(n, '자세히', t.match(/.{30}(NaN|undefined|Infinity).{10}/s)?.[0]);
     if (!i) say(n, '설명 창', await helps(p, n, '#dt'), '개'); if (!/매출 추이\s*자료 없음/.test(t)) fail(n, '카드 매출 칸 없음');
     if (n == 'PC' && !i) say(t.replace(/\s+/g, ' ').slice(0, 420));
     await wide('자세히'); await p.goBack(); await p.waitForSelector('#v-home:not([hidden])');
   }
   await p.click('nav [data-go=report]');
-  for (const a of ['중구 달구벌대로 2077', '중구 동성로2길 50', '수성구 들안로 50', '달서구 상인동 1502']) {
-    await p.fill('#addr', a); await p.click('#af button'); await p.waitForFunction(() => !/찾는 중/.test(document.querySelector('#rp').textContent), null, { timeout: 30000 });
+  for (const a of n == '휴대폰' ? ['서울 강남구 테헤란로 152'] : ['중구 달구벌대로 2077', '중구 동성로2길 50', '수성구 들안로 50', '대구 달서구 상인동 1502', '서울 강남구 테헤란로 152', '경기 수원시 팔달구 인계로 100', '부산 해운대구 구남로 20', '광주 동구 충장로 50', '전남 순천시 중앙로 100', '강원 춘천시 명동길 20', '전북 전주시 완산구 전주객사3길 30', '세종 한누리대로 411', '제주 제주시 중앙로 50']) {
+    await p.fill('#addr', a); await p.click('#af button'); await p.waitForFunction(() => !/찾는 중|기다려/.test(document.querySelector('#rp').textContent), null, { timeout: 30000 });
     const t = (await p.textContent('#rp')).replace(/\s+/g, ' '); if (/NaN|undefined|Infinity/.test(t)) fail(n, a, t.match(/.{30}(NaN|undefined|Infinity).{10}/s)?.[0]);
+    if (/이 건물의 음식점 기록이 없어요/.test(t)) say(n, '주소를 못 찾음', a);
     if (n == 'PC') say(a, '→', t.slice(0, 330)); await wide('자리 이력 ' + a);
   }
   await helps(p, n, '#rp');
