@@ -93,7 +93,10 @@ jobs:
         uses: actions/cache@v4
         with:
           path: area-site/people_cache
-          key: s4u-2025
+          key: people-${{ github.run_id }}
+          restore-keys: |
+            people-
+            s4u-2025
       - name: 동네별 사람 수 만들기
         run: python area-site/people.py
       - name: 올리기
@@ -128,7 +131,7 @@ jobs:
           code() { curl -s -o /tmp/r.txt -w '%{http_code} %{size_download}' "$@"; }
           echo "첫 화면: $(code "$U/")"
           echo "비밀번호 없이: $(code "$U/data/daegu.json") (401이어야 함)"
-          for p in rows.json people.json r/0.json b/0/00.json; do echo "$p: $(code -H "X-Key: $TOKEN" "$U/data/$p")"; done
+          for p in rows.json people.json sale.json r/0.json b/0/00.json; do echo "$p: $(code -H "X-Key: $TOKEN" "$U/data/$p")"; done
       - name: 올린 화면 눌러 보기
         if: ${{ !inputs.dry }}
         working-directory: area-site
