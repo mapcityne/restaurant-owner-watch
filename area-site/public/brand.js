@@ -6,6 +6,7 @@ const grow = x => { const n = x[4] - x[5] - x[6]; return n / Math.max(1, x[3] - 
 const swap = x => x[7] / Math.max(1, x[3]) * 100;
 // 본전 기간(달): 돌려받는 보증금을 뺀 창업비 ÷ (한 달 매출 × 이익률)
 const payb = (x, m = OPM) => x[8] && x[14] ? Math.ceil((x[14] - x[12]) / (x[8] / 12 * m)) : null;
+const years = x => (x[15] || []).filter(h => h[1] > 0); // 본사가 숫자를 안 적어 낸 해는 뺌
 const nmB = x => esc(x[0].replace(/\s*\(.*\)$/, '') || x[0]);
 const NO = '<span class="un">없음</span>', won1 = n => n ? w(n) : NO, mon1 = n => n == null ? NO : mon(n);
 const shopCost = () => v('dep') + v('key') + v('ad') + v('keep');
@@ -57,7 +58,7 @@ function versus() {
   const body = ROWS.map((r, n) => { const V = X.map(x => r[2](x)), ok = V.filter(a => a != null), best = ok.length > 1 && new Set(ok.map(a => r[3](a))).size > 1 ? (r[4] ? Math.max : Math.min)(...ok) : null, mx = Math.max(...ok.map(Math.abs), .01); V.forEach((a, i) => { if (a === best) win[i]++; }); return `<tr>${n == 0 || ROWS[n - 1][0] != r[0] ? `<th class="gp" rowspan="${ROWS.filter(y => y[0] == r[0]).length}">${r[0]}</th>` : ''}<th>${r[1]}</th>${V.map(a => `<td class="${a === best ? 'bst' : ''}">${a == null ? NO : `<b>${r[3](a)}</b><u><i style="width:${Math.abs(a) / mx * 100}%"></i></u>`}</td>`).join('')}</tr>`; }).join('');
   const top = win.indexOf(Math.max(...win));
   $('bl3').innerHTML = `<div class="bcg"><div class="tbl"><table class="plain num bcm"><thead><tr><th colspan="2">비교할 브랜드<small>목록을 눌러 바꿀 수 있어요</small></th>${P.map((i, n) => `<th style="border-top:3px solid ${BCO[n]}"><select data-bi="${n}" aria-label="비교할 브랜드 ${n + 1}">${Object.entries(by).map(([k, L]) => `<optgroup label="${k}">${L.map(j => `<option value="${j}"${j == i ? ' selected' : ''}>${nmB(BR.rows[j])}</option>`).join('')}</optgroup>`).join('')}</select><small>${X[n][2]}, 나은 항목 ${win[n]}개</small></th>`).join('')}</tr></thead><tbody>${body}</tbody></table></div>
-<aside class="opn"><h4>가맹점 수가 어떻게 변했나</h4>${chart(X.map(x => (x[15] || []).map(h => [h[0], h[1]])), BCO, n => f(n) + '곳')}<p class="mlg">${X.map((x, n) => `<span><i style="background:${BCO[n]}"></i>${nmB(x)}</span>`).join('')}</p><h4>한눈에</h4><ul class="why-list"><li>나은 항목이 가장 많은 곳은 <b>${nmB(X[top])}</b>예요. ${ROWS.length}개 가운데 ${win[top]}개예요.</li>${X.every(x => x[2] == X[0][2]) ? '' : '<li>업종이 서로 달라요. 매출과 창업비는 같은 업종끼리 견줘야 정확해요.</li>'}</ul><div class="bbt">${X.map(x => `<button class="btn" data-br="${BR.rows.indexOf(x)}">${nmB(x)} 자세히</button>`).join('')}</div></aside></div>`;
+<aside class="opn"><h4>가맹점 수가 어떻게 변했나</h4>${chart(X.map(x => years(x).map(h => [h[0], h[1]])), BCO, n => f(n) + '곳')}<p class="mlg">${X.map((x, n) => `<span><i style="background:${BCO[n]}"></i>${nmB(x)}</span>`).join('')}</p><h4>한눈에</h4><ul class="why-list"><li>나은 항목이 가장 많은 곳은 <b>${nmB(X[top])}</b>예요. ${ROWS.length}개 가운데 ${win[top]}개예요.</li>${X.every(x => x[2] == X[0][2]) ? '' : '<li>업종이 서로 달라요. 매출과 창업비는 같은 업종끼리 견줘야 정확해요.</li>'}</ul><div class="bbt">${X.map(x => `<button class="btn" data-br="${BR.rows.indexOf(x)}">${nmB(x)} 자세히</button>`).join('')}</div></aside></div>`;
 }
 // 해마다 선 그림. L = [[해, 값] ...] 여러 줄
 function chart(L, CO, fmt) {
@@ -135,9 +136,9 @@ function one1(x, P) {
 <div><h4>본전 뽑는 기간 ${qm('bpay')}</h4>${s ? `<table class="plain num cst"><thead><tr><th>이익률</th><th>한 달에 남는 돈</th><th>본전 기간</th></tr></thead><tbody>${M.map(([l, m]) => `<tr class="${m == OPM ? 'tt' : ''}"><td>${l}<small>${(m * 100).toFixed(1).replace('.0', '')}%</small></td><td>${f(s * m)}만원</td><td>${mon(payb(x, m))}</td></tr>`).join('')}</tbody></table><p class="note">가맹점 평균 매출 ${f(s)}만원에서 어림했어요. 본사 보증금은 돌려받으니 빼고 셈했어요. 브랜드마다 남는 비율은 공개되지 않아요.</p>` : '<p class="note">본사가 평균 매출을 적어 내지 않아 셈할 수 없어요.</p>'}</div></div>`;
 }
 function one2(x) {
-  const H = x[15] || []; if (H.length < 2) return '<p class="note">이 브랜드는 지난해들의 숫자가 아직 없어요.</p>';
+  const H = years(x); if (H.length < 2) return '<p class="note">이 브랜드는 지난해들의 숫자가 아직 없어요.</p>';
   const g = (t, i, fm, hi) => { const V = H.map(h => [h[0], i(h)]), mx = Math.max(...V.map(a => a[1] || 0), .01); return `<div><h4>${t}</h4><div class="bars num">${V.map((a, n) => `<span class="${n == V.length - 1 ? 'hi' : ''}"><em>${a[1] ? fm(a[1]) : a[1] === 0 && hi ? '0' : '없음'}</em><i style="height:${((a[1] || 0) / mx * (phone() ? 50 : 112)).toFixed(0)}px"></i><small>${a[0]}</small></span>`).join('')}</div></div>`; }, a = H[0], z = H[H.length - 1], up = z[1] - a[1];
-  return `<p class="say">${a[0]}년 정보공개서부터 가맹점이 <b>${f(a[1])}곳에서 ${f(z[1])}곳</b>으로 ${up > 0 ? f(up) + '곳 늘었어요' : up < 0 ? f(-up) + '곳 줄었어요' : '그대로예요'}.${a[5] && z[5] ? ` 한 달 매출은 ${f(a[5] / 12)}만원에서 ${f(z[5] / 12)}만원이 됐어요.` : ''} ${src('ftcb')}</p><div class="g4 b5">${g('가맹점 수', h => h[1], f)}${g('한 달 매출(만원)', h => h[5] / 12, f)}${g('폐점률(%)', h => h[3] / Math.max(1, h[1] + h[3]) * 100, n => n.toFixed(1), 1)}${g('주인이 바뀐 곳', h => h[4], f, 1)}${g('창업비(만원)', h => h[6], f)}</div><p class="note">해는 정보공개서를 낸 해예요. 담긴 숫자는 대개 그 앞 해의 것이에요.</p>`;
+  return `<p class="say">${a[0]}년 정보공개서부터 가맹점이 <b>${f(a[1])}곳에서 ${f(z[1])}곳</b>으로 ${up > 0 ? f(up) + '곳 늘었어요' : up < 0 ? f(-up) + '곳 줄었어요' : '그대로예요'}.${a[5] && z[5] ? ` 한 달 매출은 ${f(a[5] / 12)}만원에서 ${f(z[5] / 12)}만원이 됐어요.` : ''} ${src('ftcb')}</p><div class="g4 b5">${g('가맹점 수', h => h[1], f)}${g('한 달 매출(만원)', h => h[5] / 12, f)}${g('폐점률(%)', h => h[3] / Math.max(1, h[1] + h[3]) * 100, n => n.toFixed(1), 1)}${g('주인이 바뀐 곳', h => h[4], f, 1)}${g('창업비(만원)', h => h[6], f)}</div><p class="note">해는 정보공개서를 낸 해예요. 담긴 숫자는 대개 그 앞 해의 것이고, 본사가 적어 내지 않은 해는 빠져 있어요.</p>`;
 }
 async function near3(x) {
   const box = $('bd3'), reg = tReg(), i = st.bd; if (!box) return; if (!box.innerHTML) box.innerHTML = '<p class="note">가게를 세는 중이에요.</p>';
