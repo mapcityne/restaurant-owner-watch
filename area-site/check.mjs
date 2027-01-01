@@ -69,6 +69,9 @@ for (const [n, o] of [['PC', { viewport: { width: 1280, height: 590 } }], ['큰 
   for (const k of ['compare', 'sim', 'visit', 'paper', 'data']) { await go(k); await look(p, n, k); await tabs('#v-' + k, async t => { await look(p, n, t); await helps(p, n, '#v-' + k); }); }
   // 보고서: 지역과 업종을 바꿔 가며 겹치는 쪽이나 깨진 숫자가 없는지
   if (n == '큰 PC') {
+    // 대구에서 사람이 가장 몰리는 동성로의 손님 점수가 낮게 나오면 유동인구가 안 이어진 것
+    const dn = await p.evaluate(() => C.filter(c => /^대구 중구 (동성로2가|공평동)$/.test(c.d[0])).map(c => [c.d[0], c.k, c.pt[0], c.sc, Math.round(c.z.m), +c.z.t.toFixed(2)]));
+    say('동성로', JSON.stringify(dn.slice(0, 4))); if (!dn.length || dn.some(x => x[2] < 15)) fail('동성로 손님 점수가 낮음', JSON.stringify(dn[0] || ''));
     await go('paper');
     const ids = await p.evaluate(() => { const a = []; DB.regs.forEach((r, i) => { const L = C.filter(c => regOf(c.d[0]) == r[0]).sort((x, y) => late(x) - late(y) || y.sc - x.sc); if (L.length) a.push(L[0].id, L[(i * 37 + 11) % L.length].id); }); return a; });
     let w = 1;
