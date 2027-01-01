@@ -34,6 +34,8 @@ EV_MAX, TEXT_MAX = 3000, 300
 SIDO = {"11": "서울", "26": "부산", "27": "대구", "28": "인천", "12": "광주·전남", "30": "대전", "31": "울산", "3611": "세종", "41": "경기",
         "51": "강원", "43": "충북", "44": "충남", "52": "전북", "47": "경북", "48": "경남", "50": "제주"}
 KINDS = {"update.yml": "auto", "screen-now.yml": "screen", "watchdog.yml": "watch", "log-server.yml": "server", "notify-test.yml": "test"}
+# 여러 회차에 나눠 조금씩 받는 자료. 몇 개가 답이 없어도 다음 회차에 이어 받으므로, 하나도 못 받았을 때만 실패로 봄(ljh.html의 LATER도 같이)
+LATER = {"ppl", "apt", "opened"}
 _lock, _tl, _fails, _said = threading.Lock(), threading.local(), {}, set()
 
 
@@ -316,7 +318,8 @@ def unsolved(ev):
     for e in ev:
         if e[0] == "c":
             last[(e[2], e[3])] = e[4]
-    bad = {k[0] for k, ok in last.items() if not ok}
+    got = {k[0] for k, ok in last.items() if ok}
+    bad = {k[0] for k, ok in last.items() if not ok and not (k[0] in LATER and k[0] in got)}
     return bad | {e[2] for e in ev if e[0] == "r" and not e[5]} | {"x" for e in ev if e[0] == "x"}
 
 

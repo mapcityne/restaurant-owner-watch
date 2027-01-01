@@ -523,7 +523,7 @@ function runDraw(keep){if(keep!==true)RP=0;nowDraw();
   if(RT==='svc')return '<tr class="v"><td class="nw w"><b>'+SVC[r.k]+'</b></td><td class="nw">'+WHO(r.k)+'</td><td class="num" data-l="부름">'+num(r.n)+'번</td><td class="num" data-l="실패">'+badN(r.bad)+'</td><td class="num" data-l="회차">'+num(r.runs)+'번</td><td class="nw" data-l="마지막">'+at(r.last)+'</td></tr>';
   if(RT==='al')return '<tr class="a"><td class="nw">'+esc(r.at.slice(0,16))+'</td><td class="nw">'+esc(r.ch)+'</td><td class="nw e"><span class="ev '+(r.ok?'in">보냄':'bad">못 보냄')+'</span></td><td class="w al">'+esc(r.text)+(r.err?'\n<span style="color:var(--bad)">까닭: '+esc(r.err)+'</span>':'')+'</td></tr>';
   const [c,l]=runSt(r),n=svcSum(svcOf(r)),d=runDur(r),o=RO===r.id;
-  return '<tr class="r'+(c==='bad'?' bad':'')+(o?' on':'')+'" data-id="'+esc(r.id)+'" tabindex="0" aria-expanded="'+o+'"><td class="nw go">'+esc(r.at.slice(5,16).replace('-','.'))+'</td><td class="nw"><b>'+(RK[r.kind]||'')+'</b>'+(r.try?'<span class="bt">다시 부름 '+r.try+'번째</span>':'')+'</td><td class="nw e"><span class="ev '+c+'">'+l+'</span></td><td class="w">'+esc(r.note||'')+'</td><td class="num" data-l="부름">'+(n[0]?num(n[0])+'번'+(n[1]?(r.st==='ok'&&!svcSum((r.wait||{}).svc||{})[1]?' <span class="muted">(다시 불러 해결 '+n[1]+')</span>':' <span style="color:var(--bad)">(실패 '+n[1]+')</span>'):''):'-')+'</td><td class="num" data-l="걸림">'+(d==null?'-':dur(d))+'</td><td class="num" data-l="다음">'+(nextOf(r)||'-')+'</td></tr>'+(o?'<tr class="d"><td class="dt" colspan="7">'+(RD[r.id]?runDetail(RD[r.id]):'불러오는 중…')+'</td></tr>':'')}).join('')
+  return '<tr class="r'+(c==='bad'?' bad':'')+(o?' on':'')+'" data-id="'+esc(r.id)+'" tabindex="0" aria-expanded="'+o+'"><td class="nw go">'+esc(r.at.slice(5,16).replace('-','.'))+'</td><td class="nw"><b>'+(RK[r.kind]||'')+'</b>'+(r.try?'<span class="bt">다시 부름 '+r.try+'번째</span>':'')+'</td><td class="nw e"><span class="ev '+c+'">'+l+'</span></td><td class="w">'+esc(r.note||'')+'</td><td class="num" data-l="부름">'+(n[0]?num(n[0])+'번'+(n[1]?(r.st==='ok'&&!svcSum((r.wait||{}).svc||{})[1]?' <span class="muted">(다시 부름 '+n[1]+')</span>':' <span style="color:var(--bad)">(실패 '+n[1]+')</span>'):''):'-')+'</td><td class="num" data-l="걸림">'+(d==null?'-':dur(d))+'</td><td class="num" data-l="다음">'+(nextOf(r)||'-')+'</td></tr>'+(o?'<tr class="d"><td class="dt" colspan="7">'+(RD[r.id]?runDetail(RD[r.id]):'불러오는 중…')+'</td></tr>':'')}).join('')
   ||'<tr><td colspan="7" class="muted">이 조건의 이력이 없어요.</td></tr>';
  let h='';if(pages>1){const b=(p,x,dis,on)=>'<button type="button" data-p="'+p+'"'+(dis?' disabled':'')+(on?' class="on"':'')+'>'+x+'</button>';
   h+=b(RP-1,'‹ 이전',RP===0);let a=Math.max(0,RP-4),z=Math.min(pages,a+9);a=Math.max(0,z-9);for(let p=a;p<z;p++)h+=b(p,p+1,false,p===RP);h+=b(RP+1,'다음 ›',RP>=pages-1)}
@@ -545,7 +545,9 @@ function callBox(c){if(!c.length)return '';const th='<thead><tr><th>부른 시�
  if(c.length<=8)return '<div class="cl">'+tb(c)+'</div>';
  const f=c.filter(e=>!e[4]),ms=c.filter(e=>e[4]&&e[5]!=null).map(e=>e[5]);
  return '<div class="cl"><details><summary>'+num(c.length)+'번 부름 · 실패 '+f.length+'번'+(ms.length?' · 답 온 시간 평균 '+sec(ms.reduce((a,b)=>a+b,0)/ms.length):'')+' (눌러서 모두 보기)</summary>'+tb(c)+'</details>'+(f.length?tb(f):'')+'</div>'}
-const lastBad=c=>{const o={};c.forEach(e=>{o[e[2]+e[3]]=e[4]});return Object.values(o).some(v=>!v)};
+// 여러 회차에 나눠 받는 자료는 몇 개가 답이 없어도 다음에 이어 받으므로 하나도 못 받았을 때만 문제(run_log.py의 LATER와 같게)
+const LATER=['ppl','apt','opened'],later=(k,c)=>LATER.includes(k)&&c.some(e=>e[0]==='c'&&e[2]===k&&e[4]);
+const lastBad=c=>{const o={};c.forEach(e=>{o[e[2]+e[3]]=e});return Object.values(o).some(e=>!e[4]&&!later(e[2],c))};
 function evBox(ev){return callBox(ev.filter(e=>e[0]==='c'))+ev.filter(e=>e[0]==='x').map(e=>'<div class="m" style="color:var(--bad)">프로그램 오류: '+esc(e[2])+(e[3]?' ('+esc(e[3])+')':'')+'</div>').join('')
  +ev.filter(e=>e[0]==='m').map(e=>'<div class="m">'+esc(e[2])+'</div>').join('')+ev.filter(e=>e[0]==='a').map(e=>'<div class="m al">'+esc(e[2])+(e[4]?'로 보냄':'로 못 보냄: '+esc(e[5]))+' ▸ '+esc(e[3])+'</div>').join('')}
 const evBad=ev=>lastBad(ev.filter(e=>e[0]==='c'))||ev.some(e=>e[0]==='x'||e[0]==='r'&&!e[5]);
@@ -564,12 +566,12 @@ function runDetail(r){const D=r.data||{ev:[]},ev=D.ev,W=r.wait,S=((r.steps||{}).
  const errAt=S.map(()=>[]);E.forEach(x=>{let i=S.findIndex(s=>s[3]==='failure'&&x[0]>=s[1]&&x[0]<=s[2]+1);if(i<0)S.forEach((s,j)=>{if(s[3]!=='skipped'&&x[0]>=s[1]&&x[0]<=s[2]+1)i=j});if(i>=0)errAt[i].push(x[1])});
  // 맨 위: 무엇이 왜 안 됐는지
  const all=[...ev,...(W?W.ev:[])],c=all.filter(e=>e[0]==='c'),g={};
- c.forEach((e,i)=>{if(e[4])return;const k=e[2]+e[8],x=g[k]||(g[k]={k:e[2],err:e[8],raw:e[9],n:0,ok:true});x.n++;if(!c.slice(i+1).some(y=>y[2]===e[2]&&(y[3]===e[3]||e[2]==='I2861')&&y[4]))x.ok=false});
- const L=Object.values(g).map(x=>['<b>'+(SVC[x.k]||esc(x.k))+'</b> '+x.n+'번 실패 · '+esc(x.err)+(x.ok?' → <b style="color:var(--acc)">다시 불러서 해결됨</b>':r.st==='retry'&&x.k==='net'?' → 다른 컴퓨터로 다시 부름':'')+'<br>'+cause(x.k,x.err)+(x.raw?'<code>'+esc(x.raw)+'</code>':''),x.ok]);
+ c.forEach((e,i)=>{if(e[4])return;const k=e[2]+e[8],x=g[k]||(g[k]={k:e[2],err:e[8],raw:e[9],n:0,ok:true});x.n++;if(!c.slice(i+1).some(y=>y[2]===e[2]&&(y[3]===e[3]||e[2]==='I2861')&&y[4])){if(later(e[2],c))x.lt=true;else x.ok=false}});
+ const L=Object.values(g).map(x=>['<b>'+(SVC[x.k]||esc(x.k))+'</b> '+x.n+'번 실패 · '+esc(x.err)+(x.ok?' → <b style="color:var(--acc)">'+(x.lt?'다시 불러 대부분 받았고, 못 받은 것은 다음 회차에 이어 받음':'다시 불러서 해결됨')+'</b>':r.st==='retry'&&x.k==='net'?' → 다른 컴퓨터로 다시 부름':'')+'<br>'+cause(x.k,x.err)+(x.raw?'<code>'+esc(x.raw)+'</code>':''),x.ok]);
  all.filter(e=>e[0]==='x').forEach(e=>L.push(['<b>프로그램 오류</b> · 코드를 고쳐야 할 수 있어요. 이 줄을 Claude에게 보내 주세요.<code>'+esc(e[2])+(e[3]?'\n'+esc(e[3]):'')+'</code>',false]));
  S.forEach((s,i)=>{if(!errAt[i].length)return;const ok=s[3]!=='failure'||S.slice(i+1).some(x=>x[0]===s[0]&&x[3]==='success');L.push(['<b>'+esc(SNM[s[0]]||s[0])+'</b> 단계에서 오류'+(ok?' → <b style="color:var(--acc)">다시 해서 해결됨</b>':'')+'<code>'+errAt[i].map(esc).join('\n')+'</code>',ok])});
  const fine=L.every(x=>x[1]),skip=S.filter(s=>s[3]==='skipped').map(s=>SNM[s[0]]||s[0]);
- let h=L.length?'<div class="why'+(fine?' ok':'')+'"><h3>'+(fine?'중간에 안 된 것이 있었지만 해결됐어요':'무엇이 왜 안 됐나')+'</h3><ul>'+L.map(x=>'<li>'+x[0]+'</li>').join('')+'</ul></div>':'';
+ let h=L.length?'<div class="why'+(fine?' ok':'')+'"><h3>'+(fine?'중간에 안 된 것이 있었지만 문제는 없어요':'무엇이 왜 안 됐나')+'</h3><ul>'+L.map(x=>'<li>'+x[0]+'</li>').join('')+'</ul></div>':'';
  h+='<ol class="tl">'+S.map((s,i)=>{if(s[3]==='skipped')return '';const b=s[3]==='failure'||evBad(box[i])||errAt[i].length&&s[3]!=='success',sub=subSteps(box[i],s[2]);
    return li(s[1],SNM[s[0]]||s[0],s[2]-s[1],b?'b':'',(s[0]==='Set up job'&&r.region?'<div class="m">빌린 컴퓨터가 있는 곳: '+esc(r.region)+'</div>':'')+(sub?evBox(box[i].slice(0,box[i].findIndex(e=>e[0]==='s')))+sub:evBox(box[i])),s[3]==='failure'?'실패':b?'문제 있음':'')}).join('')
   +free.map(p=>li(p.t,PROC[p.f]||'알림 보내기',null,evBad(p.ev)?'b':'',evBox(p.ev)+subSteps(p.ev,null))).join('');
