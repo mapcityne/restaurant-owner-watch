@@ -377,25 +377,47 @@ const mini = c => `<span class="mini">${c.pt.map((x, i) => `<span title="${LBL[i
 const VC = ['#1a4fbc', '#e3a72f', '#aab3bf'];
 const posOf = d => d[11] || (c => [(+c[0] + .5) * .04, (+c[1] + .5) * .05])((d[10][0] || '0_0').split('_'));
 const TIP = {}; // 지도마다 [x, y, 후보]
-// 후보 동네를 위치대로 찍은 지도. 동네마다 가장 점수 높은 가게의 색
-function dots(id, L, top, W, H) {
-  const e = $(id), g = e?.getContext('2d'); if (!g) return;
-  e.width = W * 2; e.height = H * 2; g.scale(2, 2);
+const MAP = {}, land0 = n => MAP[n] ||= fetch('/map/' + n + '.json').then(r => r.ok ? r.json() : Promise.reject()).then(m => { const un = a => { const o = []; let x = 0, y = 0; for (let i = 0; i < a.length; i += 2) o.push([(x += a[i]) / 1e4, (y += a[i + 1]) / 1e4]); return o; }; return { g: m.g.map(x => [x[0], x[1].map(un)]), t: m.t.map(un) }; }).catch(() => { delete MAP[n]; return { g: [], t: [] }; });
+// 실제 시·도와 구·군 모양(통계청 경계) 위에 후보 동네를 찍음. o = { n: 지역 번호나 'all', gu: 확대해 볼 구, P: [[위도, 경도, 색, 진하기, 후보]], T: [[위도, 경도, 글자, 색]] }
+async function atlas(id, W, H, o) {
+  const [A, R] = await Promise.all([land0('all'), o.n == 'all' ? null : land0(o.n)]), e = $(id), g = e?.getContext('2d'); if (!g || e.o0 && e.o0 != o) return;
+  const M = R || A, Z = 3; e.width = W * Z; e.height = H * Z; g.scale(Z, Z); g.lineJoin = 'round';
+  const gu = o.gu && M.g.find(x => o.gu.split(' ').includes(x[0])), F = gu ? [gu] : M.g.filter(x => x[0] != '옹진군' || M.g.length < 3);
+  let b = [200, 90, 0, 0]; const inc = (x, y) => { if (x > 125.75) b = [Math.min(b[0], x), Math.min(b[1], y), Math.max(b[2], x), Math.max(b[3], y)]; };
+  F.forEach(x => x[1].forEach(r => r.forEach(p => inc(...p)))); (F.length ? [] : o.P).concat(o.near || []).forEach(p => inc(p[1], p[0])); if (b[2] <= b[0]) return;
+  const kx = Math.cos((b[1] + b[3]) / 2 * Math.PI / 180), s = Math.min((W - 16) / ((b[2] - b[0]) * kx), (H - 16) / (b[3] - b[1])), ox = (W - (b[2] - b[0]) * kx * s) / 2, oy = (H - (b[3] - b[1]) * s) / 2, X = x => ox + (x - b[0]) * kx * s, Y = y => oy + (b[3] - y) * s;
+  const path = L => { g.beginPath(); for (const r of L) r.forEach((p, i) => i ? g.lineTo(X(p[0]), Y(p[1])) : g.moveTo(X(p[0]), Y(p[1]))); };
+  g.fillStyle = '#dcebf7'; g.fillRect(0, 0, W, H);
+  if (R) for (const x of A.g) { path(x[1]); g.fillStyle = '#eceff2'; g.fill(); g.lineWidth = .7; g.strokeStyle = '#d3d9e0'; g.stroke(); }
+  const all = M.g.flatMap(x => x[1]); if (R) { path(all); g.lineWidth = 3; g.strokeStyle = '#7f93ad'; g.stroke(); }
+  for (const x of M.g) { path(x[1]); g.fillStyle = gu && x != gu ? '#f3f5f7' : '#fffef9'; g.fill(); }
+  if (M.t.length) { path(M.t); g.lineWidth = gu ? .8 : .45; g.strokeStyle = '#dfe3da'; g.stroke(); }
+  path(all); g.lineWidth = R ? 1 : .8; g.strokeStyle = '#9aabc0'; g.stroke();
+  const rr = o.r || (o.P.length > 1500 ? 1.4 : o.P.length > 400 ? 1.9 : gu ? 5 : o.P.length > 100 ? 2.9 : 3.8);
+  for (const p of o.P) { g.globalAlpha = p[3]; g.fillStyle = p[2]; g.beginPath(); g.arc(X(p[1]), Y(p[0]), rr, 0, 7); g.fill(); }
+  g.globalAlpha = 1; g.textAlign = 'center'; g.textBaseline = 'middle';
+  // 구 이름: 큰 땅부터, 서로 겹치면 작은 쪽을 뺌
+  const fam = getComputedStyle(document.body).fontFamily, box = o.T.map(p => [X(p[1]) - 7, Y(p[0]) - 6, X(p[1]) + 7, Y(p[0]) + 6]), hit = q => box.some(a => q[0] < a[2] && q[2] > a[0] && q[1] < a[3] && q[3] > a[1]);
+  const mid = r => { let a = 0, x = 0, y = 0; for (let i = 0; i < r.length; i++) { const [p, q] = [r[i], r[(i + 1) % r.length]], k = p[0] * q[1] - q[0] * p[1]; a += k; x += (p[0] + q[0]) * k; y += (p[1] + q[1]) * k; } return [x / a / 3, y / a / 3, Math.abs(a)]; };
+  g.font = `700 ${M.g.length > 24 || !R ? 10 : 11.5}px ${fam}`;
+  for (const [nm, m] of M.g.filter(x => x[1].length).map(x => [x[0], mid(x[1][0])]).sort((a, b) => b[1][2] - a[1][2])) { const w2 = g.measureText(nm).width / 2; let ok = null; for (const [dx, dy] of [[0, 0], [0, 12], [0, -12], [14, 0], [-14, 0], [0, 20], [0, -20], [18, 14], [-18, 14], [26, 0], [-26, 0]]) { const x = X(m[0]) + dx, y = Y(m[1]) + dy, q = [x - w2, y - 6, x + w2, y + 6]; if (x - w2 < 1 || x + w2 > W - 1 || y < 7 || y > H - 7 || hit(q)) continue; box.push(q); ok = [x, y]; break; } if (!ok) continue; g.lineWidth = 3; g.strokeStyle = 'rgba(255,255,255,.9)'; g.strokeText(nm, ...ok); g.fillStyle = '#33415c'; g.fillText(nm, ...ok); }
+  g.font = `700 11px ${fam}`;
+  [...o.T].reverse().forEach(p => { const x = X(p[1]), y = Y(p[0]); g.beginPath(); g.arc(x, y, 8.5, 0, 7); g.fillStyle = p[3] || '#c92a1e'; g.fill(); g.lineWidth = 2; g.strokeStyle = '#fff'; g.stroke(); g.fillStyle = '#fff'; g.fillText(p[2], x, y + .5); });
+  TIP[id] = o.P.map(p => [X(p[1]) / W, Y(p[0]) / H, p[4]]);
+}
+// 후보를 동네마다 하나(가장 점수 높은 가게)로 모아 지도에
+function dots(id, L, top, W, H, x = {}) {
   const best = new Map(); for (const c of L) { const b = best.get(c.d[0]); if (!b || (b.over && !c.over) || (b.over == c.over && c.sc > b.sc)) best.set(c.d[0], c); }
-  const A = [...best.values()].map(c => [...posOf(c.d), c]).filter(a => a[0] > 32 && a[1] < 130.5); TIP[id] = []; if (!A.length) return;
-  const mn = (i, m) => A.reduce((x, a) => m(x, a[i]), A[0][i]); let y0 = mn(0, Math.min), y1 = mn(0, Math.max), x0 = mn(1, Math.min), x1 = mn(1, Math.max);
-  const kx = Math.cos((y0 + y1) / 2 * Math.PI / 180), s = Math.min((W - 24) / Math.max(.03, (x1 - x0) * kx), (H - 24) / Math.max(.03, y1 - y0)), ox = (W - (x1 - x0) * kx * s) / 2, oy = (H - (y1 - y0) * s) / 2, rr = A.length > 1500 ? 1.7 : A.length > 400 ? 2.4 : A.length > 100 ? 4 : 6;
-  const P2 = A.map(a => [ox + (a[1] - x0) * kx * s, oy + (y1 - a[0]) * s, a[2], judge(a[2])[0]]).sort((a, b) => b[3] - a[3]);
-  for (const [x, y, , j] of P2) { g.globalAlpha = j == 2 ? .55 : .85; g.fillStyle = VC[j]; g.beginPath(); g.arc(x, y, j ? rr : rr + .5, 0, 7); g.fill(); }
-  g.globalAlpha = 1; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '700 11px sans-serif';
-  [...top].reverse().forEach((c, k) => { const p = P2.find(p => p[2].d[0] == c.d[0]); if (!p) return; g.beginPath(); g.arc(p[0], p[1], 9, 0, 7); g.fillStyle = '#c92a1e'; g.fill(); g.lineWidth = 2; g.strokeStyle = '#fff'; g.stroke(); g.fillStyle = '#fff'; g.fillText(top.length - k, p[0], p[1] + .5); });
-  TIP[id] = P2.map(p => [p[0] / W, p[1] / H, p[2]]);
+  const ok = a => a[0] > 32 && a[1] < 130.5, sd = $('sido').value, rg = $('region').value, o = { n: sd == 'all' ? 'all' : regNo(sd), gu: rg == 'all' ? '' : rg, ...x };
+  o.P = [...best.values()].map(c => [c, judge(c)[0]]).sort((a, b) => b[1] - a[1]).map(([c, j]) => [...posOf(c.d), VC[j], j == 2 ? .5 : .8, c]).filter(ok);
+  o.T = top.map((c, i) => [...posOf(c.d), x.ab?.[i] ?? i + 1, x.co?.[i]]).filter(ok); if (x.fit) o.near = o.T;
+  TIP[id] = []; if ($(id)) { $(id).o0 = o; atlas(id, W, H, o); }
 }
 const near1 = e => { const b = e.target.getBoundingClientRect(), x = (e.clientX - b.left) / b.width, y = (e.clientY - b.top) / b.height, h = b.height / b.width; let m = .03, o = null; for (const p of TIP[e.target.id] || []) { const d = Math.hypot(p[0] - x, (p[1] - y) * h); if (d < m) { m = d; o = p[2]; } } return o; };
 document.addEventListener('mousemove', e => { if (e.target.tagName != 'CANVAS') return; const c = near1(e), t = e.target.parentNode.querySelector('.mtip'); e.target.style.cursor = c ? 'pointer' : ''; t.textContent = c ? `${c.d[0]}, ${c.k} ${c.sc}점` : '점을 누르면 그 동네를 자세히 보여 드려요'; });
 document.addEventListener('click', e => { if (e.target.tagName == 'CANVAS') { const c = near1(e); if (c) { LOG('click', '지도: ' + c.d[0]); go('detail', c.id); } } });
 const lgd = L => { const n = [0, 1, 2].map(g => L.filter(c => judge(c)[0] == g).length); return `<p class="mlg num">${GO.map((x, i) => `<span><i style="background:${VC[i]}"></i>${x[0]} ${f(n[i])}</span>`).join('')}</p>`; };
-const mapBox = (id, W, H) => `<div class="mbx"><canvas id="${id}" style="aspect-ratio:${W}/${H}" role="img" aria-label="후보 동네 지도"></canvas><p class="mtip">점을 누르면 그 동네를 자세히 보여 드려요</p></div>`;
+const mapBox = (id, W, H) => `<div class="mbx"><canvas id="${id}" style="aspect-ratio:${W}/${H}" role="img" aria-label="후보 동네 지도"></canvas><p class="mtip">점을 누르면 그 동네를 자세히 보여 드려요</p></div>`; // 경계 출처는 '자료와 기준'에 적음
 // 첫 화면 오른쪽: 지도와 지금 조건의 상위 다섯 곳, 아래: 업종 비교
 function homeSide(L, R) {
   if (phone()) return;
@@ -420,11 +442,11 @@ function listSide(L, T) {
 }
 // 비교 화면 오른쪽: 여섯 항목을 겹쳐 그린 그림
 const CC = ['#1a4fbc', '#d9480f', '#2b8a3e'];
-function cmpSide(X) {
+function cmpSide(X, N) {
   const pt = (i, r) => { const a = (i * 60 - 90) * Math.PI / 180; return [120 + Math.cos(a) * r, 104 + Math.sin(a) * r].map(x => x.toFixed(1)).join(','); }, hex6 = r => [0, 1, 2, 3, 4, 5].map(i => pt(i, r)).join(' ');
-  const B = [...X].sort((a, b) => b.sc - a.sc), gap = B.length > 1 ? B[0].sc - B[1].sc : 0, M = [...X].sort((a, b) => b.pf - a.pf)[0];
-  $('cside').innerHTML = `<h4>항목별로 겹쳐 보기 ${qm('score')}</h4><svg viewBox="0 0 240 208" role="img" aria-label="후보 세 곳의 항목별 점수">${[20, 40, 60, 80].map(x => `<polygon points="${hex6(x)}" class="rg"/>`).join('')}${X.map((c, n) => `<polygon points="${c.pt.map((x, i) => pt(i, 8 + x / FULL[i] * 72)).join(' ')}" fill="${CC[n]}" fill-opacity=".1" stroke="${CC[n]}" stroke-width="2"/>`).join('')}${LBL.map((l, i) => { const [x, y] = pt(i, 94).split(','); return `<text x="${x}" y="${+y + 4}" text-anchor="middle">${l}</text>`; }).join('')}</svg>
-<div class="cl">${X.map((c, n) => `<p><i style="background:${CC[n]}"></i>${c.k}, ${c.d[0].split(' ').slice(-2).join(' ')}<b>${c.sc}점</b></p>`).join('')}</div><p class="cv">${gap ? `점수는 <b>${B[0].k}, ${B[0].d[0].split(' ').pop()}</b>이 ${gap}점 앞서요.` : '점수가 가장 높은 두 곳이 같아요.'} 남는 돈은 <b>${M.k}, ${M.d[0].split(' ').pop()}</b>이 가장 많아요.</p>`;
+  $('cside').innerHTML = `<h4>항목별 점수 겹쳐 보기 ${qm('score')}</h4><svg viewBox="0 0 240 208" role="img" aria-label="후보 세 곳의 항목별 점수">${[20, 40, 60, 80].map(x => `<polygon points="${hex6(x)}" class="rg"/>`).join('')}${X.map((c, n) => `<polygon points="${c.pt.map((x, i) => pt(i, 8 + x / FULL[i] * 72)).join(' ')}" fill="${CC[n]}" fill-opacity=".07" stroke="${CC[n]}" stroke-width="2"/>`).join('')}${LBL.map((l, i) => { const [x, y] = pt(i, 94).split(','); return `<text x="${x}" y="${+y + 4}" text-anchor="middle">${l}</text>`; }).join('')}</svg>
+<h4 class="cm">어디에 있나요</h4>${mapBox('cv3', 300, 250)}`;
+  const R = new Set(X.map(c => regOf(c.d[0]))); dots('cv3', [], X, 300, 250, { n: R.size > 1 ? 'all' : regNo([...R][0]), gu: '', ab: ['가', '나', '다'], co: CC, fit: 1 });
 }
 // 손익 화면: 매출이 어디로 나가는지, 매출에 따라 남는 돈
 function flow(S, mat, del, m, fx, N, be) {
@@ -436,8 +458,19 @@ function flow(S, mat, del, m, fx, N, be) {
 // 계약 전 확인: 가 볼 동네의 숫자와 가 볼 시간
 function visitSide(d) {
   const r = D.find(x => x[0] == d), p = PP[d]; if (!r) return $('vside').innerHTML = '';
-  const h = p?.[0], pk = h && [11, 12, 13, 17, 18, 19, 20].reduce((a, b) => h[b] > h[a] ? b : a);
-  $('vside').innerHTML = `<h4>${esc(d.split(' ').slice(-2).join(' '))} 한눈에</h4><div class="vf num">${[['주민', f(r[2]) + '명'], ['음식 가게', f(r[1]) + '곳'], ['석 달 동안 문 닫은 곳', r[4] + '곳'], ['평당 월세', r[6].toFixed(1) + '만원'], ['빈 상가', r[7] + '%'], ['사장 바뀐 곳', r[9] + '곳']].map(x => `<p><span>${x[0]}</span><b>${x[1]}</b></p>`).join('')}</div>${h ? `<h4>사람이 많은 시간 ${src(p[3])}</h4>${bars(h, h.map((_, i) => i + '시'), { u: '천', hi: i => i == pk, lab: i => i == pk, tick: i => i % 6 == 0 })}<p class="note">식사 시간 가운데 <b>${pk}시</b>에 사람이 가장 많아요. 이때 한 번, 가장 한산한 오후에 한 번 가 보세요.</p>` : `<h4>언제 가 볼까요</h4><p class="note">이 동네는 시간대별 사람 수 자료가 없어요. 평일 낮 12시와 저녁 6시, 주말 저녁에 세 번 가 보고 표에 적어 주세요.</p>`}`;
+  const h = p?.[0], pk = h && [11, 12, 13, 17, 18, 19, 20].reduce((a, b) => h[b] > h[a] ? b : a), L = C.filter(c => c.d[0] == d).sort((a, b) => b.sc - a.sc), gu = d.split(' ').slice(0, -1).join(' ');
+  $('vside').innerHTML = `<h4>${esc(d.split(' ').slice(-2).join(' '))} 한눈에</h4><div class="vm">${mapBox('cv4', 300, 170)}</div><div class="vf num">${[['주민', f(r[2]) + '명'], ['음식 가게', f(r[1]) + '곳'], ['석 달 동안 닫은 곳', r[4] + '곳'], ['평당 월세', r[6].toFixed(1) + '만원'], ['빈 상가', r[7] + '%'], ['사장 바뀐 곳', r[9] + '곳']].map(x => `<p><span>${x[0]}</span><b>${x[1]}</b></p>`).join('')}</div>${h ? `<div class="tall"><h4>사람이 많은 시간 ${src(p[3])}</h4>${bars(h, h.map((_, i) => i + '시'), { u: '천', hi: i => i == pk, lab: i => i == pk, tick: i => i % 6 == 0 })}</div>` : ''}<p class="note">${h ? `식사 시간 가운데 <b>${pk}시</b>에 사람이 가장 많아요. 그때 한 번, 한산한 오후에 한 번 가 보세요.` : '시간대별 사람 수 자료가 없는 동네예요. 평일 점심과 저녁, 주말 저녁에 가 보세요.'}</p>`;
+  dots('cv4', C.filter(c => c.d[0].startsWith(gu + ' ')), L.slice(0, 1), 300, 170, { n: regNo(regOf(d)), gu, ab: ['★'], r: 4 });
+  // 이 동네 숫자에서 나온 물어볼 것
+  const cr = r[4] / (r[3] + r[4]), Q = [];
+  if (r[7] > AV.v * 1.2) Q.push(['빈 상가가 왜 많은지', `작은 상가 ${r[7]}%가 비어 있어요. 전국 평균은 ${AV.v}%예요. 월세를 깎아 달라고 해 볼 만해요.`]);
+  if (cr > MC * 1.2) Q.push(['왜 자주 문을 닫는지', `석 달 동안 음식점 ${(cr * 100).toFixed(1)}%가 닫았어요. 전국 평균은 ${(MC * 100).toFixed(1)}%예요.`]);
+  if (r[6] > AV.r * 1.2) Q.push(['월세가 비싼 까닭', `평당 ${r[6].toFixed(1)}만원으로 전국 평균 ${AV.r}만원보다 비싸요. 옆 가게 월세도 물어보세요.`]);
+  if (r[2] / r[1] < AD * .8) Q.push(['손님이 어디서 오는지', `음식 가게 한 곳에 주민이 ${f(r[2] / r[1])}명뿐이에요. 전국 평균은 ${f(AD)}명이에요. 밖에서 오는 손님이 있어야 해요.`]);
+  if (h && Math.max(h[18], h[19], h[20]) < h[12] * .8) Q.push(['저녁에도 손님이 있는지', '점심보다 저녁에 사람이 크게 줄어요. 저녁 장사가 되는지 봐야 해요.']);
+  if (r[9] > 2) Q.push(['사장이 왜 바뀌었는지', `최근에 음식점 ${r[9]}곳의 사장이 바뀌었어요.`]);
+  for (const x of [['앞 가게가 왜 나갔는지', '집주인 말과 옆 가게 말이 같은지 견줘 보세요.'], ['배달이 얼마나 되는지', '배달 오토바이가 얼마나 서는지 저녁 6시에 보세요.'], ['근처에 곧 생길 가게', '공사 중인 상가가 있으면 어떤 가게가 들어오는지 물어보세요.'], ['손님이 줄어드는 달', '방학이나 휴가철에 얼마나 주는지 옆 가게에 물어보세요.']]) if (Q.length < 4) Q.push(x);
+  $('vq').innerHTML = `<h3 class="gh">${esc(d.split(' ').pop())}에서 꼭 물어볼 것</h3><ol class="vq">${Q.slice(0, 4).map(x => `<li><b>${x[0]}</b>${x[1]}</li>`).join('')}</ol>`;
 }
 // 자세히 보기 요약의 아래쪽(큰 화면만)
 function more(c) {
@@ -447,11 +480,17 @@ function more(c) {
 
 // ── 비교 ──
 function compare() {
-  const O = [...C].sort((a, b) => b.sc - a.sc).slice(0, 80);
+  const O = [...C].sort((a, b) => b.sc - a.sc).slice(0, 80), X = cmp.map(find), nm = c => `${c.k}, ${c.d[0].split(' ').pop()}`;
   cmp.forEach(i => { if (!O.some(c => c.id == i)) O.push(find(i)); });
-  $('cs').innerHTML = cmp.map((i, n) => `<select data-c="${n}" aria-label="비교 ${n + 1}">${O.map(c => `<option value="${c.id}" ${c.id == i ? 'selected' : ''}>${c.k}, ${c.d[0]}</option>`).join('')}</select>`).join('');
-  const X = cmp.map(find), R = [['드는 돈', c => c.tot, w, 0], ['월세', c => c.rent, w, 0], ['예상 월매출 (어림)', c => Math.round(c.S), w, 1], ['남는 돈 (어림)', c => Math.round(c.pf), w, 1], ['손해 안 보는 매출 (어림)', c => Math.round(c.be), w, 0], ['3년 생존율 (전국 업종)', c => c.sv, x => x + '%', 1], ['같은 업종 한 곳에 주민', c => Math.round(c.d[2] / c.n), x => f(x) + '명', 1], ['석 달 동안 문 닫은 음식점', c => +(c.cr * 100).toFixed(1), x => x + '%', 0], ['점수', c => c.sc, x => x + '점', 1]];
-  $('ct').innerHTML = `<thead><tr><th>항목</th>${X.map(c => `<th>${c.k}<br>${c.d[0]}</th>`).join('')}</tr></thead><tbody>${R.map(r => { const V = X.map(r[1]), b = r[3] ? Math.max(...V) : Math.min(...V), same = V.every(x => x == b); return `<tr><th>${r[0]}</th>${V.map(x => `<td class="${x == b && !same ? 'win' : ''}">${r[2](x)}</td>`).join('')}</tr>`; }).join('')}</tbody>`;
+  // [묶음, 이름, 값, 적는 법, 클수록 좋은가, 큰 화면에서만]
+  const mo = x => x > 999 ? '못 되찾아요' : mon(x), R = [['돈', '드는 돈', c => c.tot, w, 0], ['돈', '한 달 월세', c => c.rent, w, 0], ['돈', '한 달에 남는 돈', c => Math.round(c.pf), w, 1], ['돈', '들인 돈을 되찾는 기간', back, mo, 0], ['장사', '예상 월매출', c => Math.round(c.S), w, 1], ['장사', '손해 안 보는 매출', c => Math.round(c.be), w, 0], ['장사', '하루에 와야 하는 손님', c => Math.ceil(c.be * 1e4 / 15000 / 26), x => f(x) + '명', 0, 1], ['장사', '3년 생존율', c => c.sv, x => x + '%', 1], ['장사', '프랜차이즈 폐점률', c => BR.ind[c.k]?.[2] ?? 0, x => x ? x + '%' : '자료 없음', 0, 1], ['동네', '같은 업종 가게', c => c.n, x => f(x) + '곳', 0], ['동네', '주민', c => c.d[2], x => f(x) + '명', 1, 1], ['동네', '같은 업종 한 곳에 주민', c => Math.round(c.d[2] / c.n), x => f(x) + '명', 1], ['동네', '석 달 동안 닫은 음식점', c => +(c.cr * 100).toFixed(1), x => x + '%', 0], ['동네', '빈 상가', c => c.d[7], x => x + '%', 0, 1]];
+  const V = R.map(r => X.map(r[2])), B = V.map((a, i) => R[i][4] ? Math.max(...a) : Math.min(...a)), win = X.map((_, n) => V.filter((a, i) => a[n] == B[i] && a.some(x => x != a[n])).length), rank = X.map(c => 1 + X.filter(x => x.sc > c.sc).length), ab = ['가', '나', '다'];
+  const pro = (c, n) => { const a = V.map((a, i) => a[n] == B[i] && a.some(x => x != a[n]) ? R[i][1] : '').filter(Boolean); return a.length ? `가장 나은 항목 ${a.length}개: ${a.slice(0, 2).join(', ')}` : '가장 앞서는 항목은 없어요'; };
+  $('cs').innerHTML = `<div class="cx ch"><b>비교할 곳</b><small>목록을 눌러 바꿀 수 있어요</small></div>` + X.map((c, n) => { const j = judge(c)[0]; return `<div class="cc" style="--c:${CC[n]}"><select data-c="${n}" aria-label="비교 ${n + 1}">${O.map(o => `<option value="${o.id}" ${o.id == c.id ? 'selected' : ''}>${o.k}, ${o.d[0]}</option>`).join('')}</select><div class="cx ct"><em>${ab[n]}</em>${ic(c.k)}<span class="tg"><span class="t${j}">${GO[j][0]}</span><span>${rank[n]}위</span></span><strong class="num">${c.sc}<small>점</small></strong></div><p class="cx">${pro(c, n)}</p></div>`; }).join('');
+  let g = ''; const cnt = k => R.filter(r => r[0] == k);
+  $('ct').innerHTML = `<thead><tr><th colspan="2">항목</th>${X.map(c => `<th>${c.k}<br>${c.d[0]}</th>`).join('')}</tr></thead>` + ['돈', '장사', '동네'].map(k => `<tbody>${cnt(k).map(r => { const i = R.indexOf(r), a = V[i], mx = Math.max(1, ...a.map(x => x > 999 && r[2] == back ? 0 : Math.abs(x))), same = a.every(x => x == a[0]), h = g != k ? `<th class="gp" rowspan="99">${k}</th>` : ''; g = k; return `<tr class="${r[5] ? 'tl' : ''}">${h}<th>${r[1]}</th>${a.map((x, n) => `<td class="${x == B[i] && !same ? 'win' : ''}"><span>${r[3](x)}</span><u><i style="width:${Math.min(100, Math.abs(x) / mx * 100)}%"></i></u></td>`).join('')}</tr>`; }).join('')}</tbody>`).join('');
+  const s0 = [...X].sort((a, b) => b.sc - a.sc), best = s0[0], bi = X.indexOf(best), mny = [...X].sort((a, b) => b.pf - a.pf)[0], chp = [...X].sort((a, b) => a.cr - b.cr)[0], gap = s0.length > 1 ? best.sc - s0[1].sc : 0;
+  $('cend').innerHTML = X.length ? `<div><h4>먼저 가 볼 곳</h4><p><b style="color:${CC[bi]}">${ab[bi]}. ${nm(best)}</b><br>${gap ? `점수가 ${gap}점 앞서고, ` : '점수는 비슷하지만, '}${R.length}개 항목 가운데 ${win[bi]}개에서 가장 나아요.</p></div><div><h4>돈을 많이 남기려면</h4><p><b style="color:${CC[X.indexOf(mny)]}">${ab[X.indexOf(mny)]}. ${nm(mny)}</b><br>한 달에 ${f(mny.pf)}만원쯤 남을 것으로 어림했어요.</p></div><div><h4>오래 버티려면</h4><p><b style="color:${CC[X.indexOf(chp)]}">${ab[X.indexOf(chp)]}. ${nm(chp)}</b><br>석 달 동안 음식점 ${(chp.cr * 100).toFixed(1)}%만 닫아서 셋 가운데 가장 적어요.</p></div><button class="btn btn-point" data-open="${best.id}">${ab[bi]} 자세히 보기</button>` : '';
   cmpSide(X);
 }
 
@@ -554,12 +593,24 @@ function ask() {
 }
 
 // ── 현장 확인 ──
+const DOCS = [['등기부등본', '집주인이 맞는지, 잡힌 빚이 얼마인지 봤어요'], ['건축물대장', '음식점을 할 수 있는 용도이고 위반 건축물이 아니에요'], ['임대차 계약서', '계약 기간, 관리비, 원상 복구 조건을 읽었어요'], ['권리금 계약서', '넘겨받을 시설을 하나씩 적었어요'], ['관리비', '월세 말고 다달이 내는 돈이 얼마인지 물어봤어요'], ['시설', '전기 용량, 가스, 물, 환기구를 직접 봤어요'], ['간판', '어디에 얼마나 크게 달 수 있는지 물어봤어요'], ['앞 가게', '왜 나갔는지 집주인과 옆 가게에 물어봤어요']];
+let pap = store.get('pap') || {};
+const ready = d => sum(vis[d] || [], x => x) + sum(pap[d] || [], x => x);
 function field() {
-  const d = $('vp').value, a = vis[d] || [], s = seen[d] || [], n = visit(d);
-  $('vs').textContent = n == null ? '아직 안 가 봤어요 (5점)' : n + ' / 10점';
+  const d = $('vp').value, a = vis[d] || [], s = seen[d] || [], p = pap[d] || [], n = visit(d), N = CHK.length + DOCS.length, k = ready(d);
+  $('vs').textContent = n == null ? '현장 점수 5점 (아직 안 가 봄)' : `현장 점수 ${n} / 10점`;
+  $('vg').innerHTML = `<u><i style="width:${k / N * 100}%"></i></u><b class="num">${k} / ${N}</b><span>${k == N ? '확인할 것을 모두 봤어요' : `계약 전에 ${N - k}가지를 더 확인하세요`}</span>`;
   visitSide(d);
   $('ck').innerHTML = CHK.map((x, i) => `<label class="ck"><input type="checkbox" class="vk" ${a[i] ? 'checked' : ''}>${x}</label>`).join('');
+  const li = i => `<label class="ck dk"><input type="checkbox" class="vd" data-i="${i}" ${p[i] ? 'checked' : ''}><span><b>${DOCS[i][0]}</b>${DOCS[i][1]}</span></label>`;
+  $('cd').innerHTML = [0, 1, 2, 3].map(li).join(''); $('ce').innerHTML = [4, 5, 6, 7].map(li).join('');
   $('ctb').innerHTML = ['평일', '주말'].map((x, i) => `<tr><th>${x}</th>${[0, 1, 2].map(j => `<td><input type="number" min="0" inputmode="numeric" class="sn" data-i="${i * 3 + j}" value="${esc(s[i * 3 + j] ?? '')}" aria-label="${x} 지나간 사람"></td>`).join('')}</tr>`).join('');
+  count();
+}
+// 3분 동안 센 사람으로 한 시간에 지나가는 사람을 어림
+function count() {
+  const s = seen[$('vp').value] || [], T = ['평일 낮 12시', '평일 오후 3시', '평일 저녁 6시', '주말 낮 12시', '주말 오후 3시', '주말 저녁 6시'], L = T.map((t, i) => [t, (+s[i] || 0) * 20]).filter(x => x[1]).sort((a, b) => b[1] - a[1]);
+  $('cty').innerHTML = L.length ? `한 시간에 지나가는 사람은 <b>${L[0][0]}</b>에 약 <b>${f(L[0][1])}명</b>으로 가장 많아요.${L.length > 1 ? ` ${L.at(-1)[0]}에는 약 ${f(L.at(-1)[1])}명이에요.` : ''}` : '가게 앞에서 3분만 세어 적으면 한 시간에 몇 명이 지나가는지 셈해 드려요.';
 }
 
 const CATS = ['한식', '고기구이', '족발·보쌈', '횟집·해산물', '국수·냉면', '중식', '일식', '양식', '아시아 음식', '분식', '치킨', '피자', '버거·샌드위치', '빵·디저트', '카페', '주점', '기타']; // near.CATS
@@ -590,6 +641,7 @@ function sources() {
     ['rone', '상업용부동산 임대동향조사', '부동산원', '상권별 평당 월세, 빈 상가 비율, 권리금', `${qq.slice(0, 4)}년 ${+qq.slice(4)}분기`, '석 달마다', 'https://www.reb.or.kr/r-one/'],
     ['deal', '상가 실거래가', '국토교통부', '최근 1년 상가 매매가', made, '날마다', 'https://rt.molit.go.kr/']]],
   ['전국 값', [
+    ['sgis', '지도 경계', '통계청', '시·도와 구·군, 동의 모양', '2026년 10월', '행정구역이 바뀔 때', 'https://sgis.kostat.go.kr/'],
     ['ftc', '가맹 정보공개서', '공정위', '업종별 창업비', '2025년', '한 해에 한 번', 'https://franchise.ftc.go.kr/'],
     ['ftcb', '브랜드별 가맹점과 창업 금액', '공정위', '브랜드별 가맹점 수, 폐점률, 평균 매출, 창업비', BR.yr + '년', '한 해에 한 번', 'https://www.data.go.kr/data/15110241/openapi.do'],
     ['mafra', '외식업체 경영실태 조사', '농식품부', '업종별 평균 매출, 재료비 비율', '2024년', '한 해에 한 번', 'https://www.mafra.go.kr/bbs/home/792/577439/artclView.do'],
@@ -600,6 +652,7 @@ function sources() {
     seoul: ["서울시와 KT가 휴대폰 신호로 어림한, 그 시간에 그 동네에 있던 사람 수예요.", "집에 있는 주민도 들어 있어요. 서울시가 2026년 7월까지만 만들어서 그 뒤 자료는 없어요.", "출처: 서울특별시·KT, 서울시 통신데이터"],
     busan: ["부산시가 통신사 자료로 어림한 사람 수예요. 사는 사람, 일하는 사람, 찾아온 사람을 더했어요.", "성별과 나이대를 따로 공개해서 둘을 나눠 보여 드려요."],
     ssale: ["서울신용보증재단이 카드 매출로 어림한 동네 전체 매출을 가게 수로 나눈 값이에요.", "가게 한 곳이 실제로 번 돈이 아니라 그 동네 같은 업종의 평균이에요. 큰 가게가 많으면 높게 나와요."],
+    sgis: ["통계청 통계지리정보서비스(SGIS)가 공공누리 제1유형으로 공개한 경계예요.", "vuski/admdongkor가 가공한 자료(CC BY 4.0)를 다시 단순하게 다듬어서, 땅 넓이나 경계를 재는 데에는 쓸 수 없어요."],
     owner: ["구청에 사장이 바뀌었다고 신고한 날짜와 수예요. 이름은 싣지 않아요.", "2026-12-14부터 모아서 그 전에 바뀐 적이 있는지는 알 수 없어요."],
     closed: ["음식점이 구청에서 허가받은 날과 폐업한 날이에요.", "동을 알 수 없는 폐업 기록은 뺐어요."],
     sbiz: ["소상공인시장진흥공단 상가정보(석 달마다)예요. 그 뒤 문 닫은 가게는 빼고 세요.", "최근에 문을 연 가게는 아직 없을 수 있어요."],
@@ -643,7 +696,7 @@ function fit() {
 addEventListener('resize', () => { if (DB && !$('app').hidden) { fit(); } });
 let cur = 'home';
 function side() {
-  const c = find(st.cur), sd = $('sido').value, rg = $('region').value, kd = st.kind == 'all' ? '모든 업종' : st.kind, V = { home: `${w(v('budget'))}, ${rg == 'all' ? (sd == 'all' ? '전국' : sd) : rg.split(' ').slice(1).join(' ')}, ${kd}`, list: f(st.cnt || 0) + '곳', detail: c ? `${c.k}, ${c.d[0].split(' ').slice(-2).join(' ')}` : '', brand: st.br ? st.br.nm : st.how == 'fr' ? '브랜드를 골라요' : BR.rows.length + '개 브랜드', compare: cmp.length + '곳', report: st.at ? st.at.split(' ').slice(-2).join(' ') : '주소를 넣어요', sim: st.net == null ? '' : st.net < 0 ? f(-st.net) + '만원 모자라요' : '한 달 ' + f(st.net) + '만원', visit: `체크 ${sum(vis[$('vp').value] || [], x => x)} / 5` };
+  const c = find(st.cur), sd = $('sido').value, rg = $('region').value, kd = st.kind == 'all' ? '모든 업종' : st.kind, V = { home: `${w(v('budget'))}, ${rg == 'all' ? (sd == 'all' ? '전국' : sd) : rg.split(' ').slice(1).join(' ')}, ${kd}`, list: f(st.cnt || 0) + '곳', detail: c ? `${c.k}, ${c.d[0].split(' ').slice(-2).join(' ')}` : '', brand: st.br ? st.br.nm : st.how == 'fr' ? '브랜드를 골라요' : BR.rows.length + '개 브랜드', compare: cmp.length + '곳', report: st.at ? st.at.split(' ').slice(-2).join(' ') : '주소를 넣어요', sim: st.net == null ? '' : st.net < 0 ? f(-st.net) + '만원 모자라요' : '한 달 ' + f(st.net) + '만원', visit: `확인 ${ready($('vp').value)} / 13` };
   for (const k in V) if ($('ss-' + k)) $('ss-' + k).textContent = V[k];
   if (STEP.includes(cur)) st.ls = cur;
   const i = STEP.indexOf(cur), at = STEP.indexOf(st.ls || 'home');
@@ -714,7 +767,8 @@ document.addEventListener('input', e => {
   if (t.id == 'vp') return field();
   if (t.id == 'sido') { areas(t.value); st.pg = 0; return draw(); }
   if (t.classList.contains('vk')) { vis[$('vp').value] = q('.vk').map(x => +x.checked); store.set('vis', vis); field(); return draw(); }
-  if (t.classList.contains('sn')) { (seen[$('vp').value] ||= [])[+t.dataset.i] = t.value; return store.set('seen', seen); }
+  if (t.classList.contains('vd')) { const k = $('vp').value, a = pap[k] ||= DOCS.map(() => 0); a[+t.dataset.i] = +t.checked; store.set('pap', pap); field(); return side(); }
+  if (t.classList.contains('sn')) { (seen[$('vp').value] ||= [])[+t.dataset.i] = t.value; store.set('seen', seen); return count(); }
   if (t.id == 'ask' || t.id == 'askp') return ask();
   if (['tr', 'td', 'tk', 'tw'].includes(t.id)) { if (t.id == 'tr') tdong(); st.tp = 0; return talk(); }
   if (t.id == 'rs') { $('v-report').classList.remove('has', 'q'); $('rp').innerHTML = ''; return land(); }
