@@ -70,8 +70,8 @@ def read():
 
 
 def main():
-    with open(os.path.join(OUT, "daegu.json"), encoding="utf-8") as f:
-        dongs = [r[0] for r in json.load(f)["rows"]]
+    with open(os.path.join(OUT, "rows.json"), encoding="utf-8") as f:
+        dongs = [r[0] for r in json.load(f)["rows"] if r[0].startswith("대구 ")]
     out = {}
     if get():
         H, A, M = read()

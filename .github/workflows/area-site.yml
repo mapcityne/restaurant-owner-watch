@@ -10,6 +10,11 @@ on:
     branches: [main]
     paths: ["area-site/**", ".github/workflows/area-site.yml"]
   workflow_dispatch:
+    inputs:
+      dry:
+        description: 자료만 만들어 보고 올리지 않기
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -21,7 +26,7 @@ concurrency:
 jobs:
   deploy:
     runs-on: ubuntu-24.04-arm
-    timeout-minutes: 20
+    timeout-minutes: 45
     env:
       TZ: Asia/Seoul
       DATA_DIR: ${{ github.workspace }}/state
@@ -51,6 +56,8 @@ jobs:
         env:
           REB_KEY: ${{ secrets.REB_KEY }}
         run: python area-site/export.py
+      - name: 만든 자료 크기 보기
+        run: cd area-site/public/data && ls -lS rows.json r c b/0 | head -60 | awk '{print $5,$9}' && gzip -c rows.json | wc -c
       - name: 받아 둔 서비스인구 엑셀 불러오기
         uses: actions/cache@v4
         with:
@@ -59,6 +66,7 @@ jobs:
       - name: 동네별 사람 수 만들기
         run: python area-site/people.py
       - name: 올리기
+        if: ${{ !inputs.dry }}
         working-directory: area-site
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -79,8 +87,9 @@ jobs:
           code() { curl -s -o /tmp/r.txt -w '%{http_code} %{size_download}' "$@"; }
           echo "첫 화면: $(code "$U/")"
           echo "비밀번호 없이: $(code "$U/data/daegu.json") (401이어야 함)"
-          for p in daegu.json people.json food.json b/00.json; do echo "$p: $(code -H "X-Key: $TOKEN" "$U/data/$p")"; done
+          for p in rows.json people.json r/0.json b/0/00.json; do echo "$p: $(code -H "X-Key: $TOKEN" "$U/data/$p")"; done
       - name: 올린 화면 눌러 보기
+        if: ${{ !inputs.dry }}
         working-directory: area-site
         env:
           APP_PASSWORD: ${{ secrets.APP_PASSWORD }}
