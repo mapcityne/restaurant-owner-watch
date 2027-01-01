@@ -28,7 +28,7 @@ for (const [n, o] of [['PC', { viewport: { width: 1280, height: 590 } }], ['큰 
   const p = await (await b.newContext(o)).newPage();
   p.on('pageerror', e => fail(n, e.message));
   await p.route('**/log', r => r.fulfill({ status: 204 })); // 점검이 방문 기록에 섞이지 않게
-  const go = k => p.locator(`#steps [data-go=${k}], #top [data-m=${k}]`).locator('visible=true').last().click(), tabs = async (v, f) => { const T = await p.locator(`${v} [data-t]`).evaluateAll(L => L.filter(x => x.offsetParent).map(x => x.dataset.t)); for (const t of T) { await p.click(`[data-t="${t}"]`); await f(t); } };
+  const go = async k => { await p.locator(`#steps [data-go=${k}], #top [data-m=${k}]`).locator('visible=true').last().click(); await p.waitForSelector(`#v-${k}:not([hidden])`); }, tabs = async (v, f) => { const T = await p.locator(`${v} [data-t]`).evaluateAll(L => L.filter(x => x.offsetParent).map(x => x.dataset.t)); for (const t of T) { await p.click(`[data-t="${t}"]`); await f(t); } };
   await p.goto(U); await p.fill('#pw', process.env.APP_PASSWORD); await p.click('#gf button');
   await p.waitForSelector('#app:not([hidden])', { timeout: 30000 });
   await p.evaluate(() => document.fonts.ready); await p.evaluate(() => fit());

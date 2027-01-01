@@ -423,3 +423,4 @@ main{min-width:0;min-height:0;overflow:hidden}.view{height:100%;display:flex;fle
  .sum{grid-template-columns:1fr}.sum>aside{display:none}.op .sum>aside{display:block}.op .sum>div{display:none}}
 @media(max-width:900px){#v-list .vh,#v-sim .vh,#v-visit .vh,#v-brand .vh,#v-data .vh,#v-talk .vh,#v-report .vh{display:none}.sum>aside .tno{margin:0}.op .kp{display:none}}
 @media(max-width:900px) and (max-height:699px){#top nav button{min-height:36px}#dt .dh{gap:0 10px!important;margin-bottom:3px}}
+#top nav i{font-style:normal}@media(max-width:900px){#top nav button:hover{color:#fff}#top nav i{display:none}#top nav button{font-size:13.5px;letter-spacing:-.02em}}
