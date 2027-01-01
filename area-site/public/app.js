@@ -112,6 +112,8 @@ const HELP = {
   foot: ['유동인구', ['그 시간에 그 동네에 있던 사람 수예요. 통신사 자료로 지방자치단체가 어림해서 공개해요.', '지금은 대구, 서울, 부산이 나와요. 공개하는 방식이 시·도마다 달라서 다른 지역의 사람 수와 바로 견주지는 마세요.'], ['s4u', 'seoul', 'busan']],
   key: ['권리금', ['대구 음식점의 평균 권리금이에요. 이 자리의 권리금이 아니에요.'], ['rone']],
   bclose: ['프랜차이즈 폐점률', ['한 해 동안 계약이 끝나거나 해지된 가맹점을, 연말에 남은 가맹점과 더한 수로 나눴어요.', '공정거래위원회가 발표하는 폐점률과 셈하는 방법이 조금 달라 숫자가 다를 수 있어요.', '본사가 적어 낸 숫자예요. 주인만 바뀐 가게는 폐점에 넣지 않았어요.'], ['ftcb']],
+  bpay: ['본전 기간', ['본사에 내는 창업비에서 돌려받는 보증금을 빼고, 한 달에 남는 돈으로 나눈 기간이에요.', '한 달에 남는 돈은 그 브랜드 가맹점의 평균 매출에 외식업 평균 영업이익률 8.7%(2024년)를 곱한 어림이에요.', '브랜드마다 남는 비율은 공개된 자료가 없어요. 로열티가 높거나 월세가 비싸면 더 오래 걸려요.'], ['ftcb', 'mafra']],
+  bcount: ['동네마다 센 가게', ['상가정보에 적힌 가게 이름이 브랜드 이름으로 시작하는 곳을 셌어요.', '본사가 적어 낸 가맹점 수와 40% 넘게 차이 나는 브랜드는 이름이 겹치거나 다르게 적힌 것이라 뺐어요.', '직영점도 함께 세고, 최근에 열거나 닫은 가게는 아직 다를 수 있어요.'], ['sbiz', 'ftcb']],
   bcost: ['창업비 합계', ['가맹비, 교육비, 보증금, 인테리어 같은 그 밖의 비용을 더한 금액이에요. 본사가 정보공개서에 적은 기준 크기의 값이에요.', '가게 보증금, 권리금, 월세는 들어 있지 않아요.'], ['ftcb']],
   shut: ['문 닫은 비율', ['최근 석 달 동안 문 닫은 음식점을, 영업 중인 곳과 문 닫은 곳을 더한 수로 나눴어요.', '평균의 1.5배를 넘으면 점수가 높아도 Watch로 내려요.'], ['closed']],
 };
@@ -291,21 +293,6 @@ function sim() {
   q('input[type=range]').forEach(paint); st.net = N; flow(S, S * v('sC') / 100, S * v('sD') / 1000, m, fx, N, be); side();
 }
 
-// ── 프랜차이즈(공정위 정보공개서) ──
-const clo = x => (x[5] + x[6]) / Math.max(1, x[3] + x[5] + x[6]) * 100;
-function brands() {
-  const k = $('bk').value, PN = phone() ? (innerHeight < 700 ? 6 : 9) : innerHeight < 700 ? 9 : 12, by = { n: (a, b) => b[3] - a[3], cl: (a, b) => clo(a) - clo(b) || b[3] - a[3], sal: (a, b) => b[8] - a[8], cost: (a, b) => (a[14] || 1e9) - (b[14] || 1e9) }[st.bs || 'n'];
-  const L = BR.rows.filter(x => k == 'all' || x[2] == k).sort(by), n = Math.ceil(L.length / PN); st.bp = cl(st.bp || 0, 0, Math.max(0, n - 1));
-  const no = '<span class="un">없음</span>';
-  $('bn').textContent = BR.rows.length ? `${BR.yr}년 공정거래위원회 가맹정보에서 가맹점이 많은 음식 브랜드 ${BR.rows.length}개를 골랐어요. 브랜드를 누르면 그 창업비로 추천을 다시 셈해요.` : '프랜차이즈 자료를 아직 받지 못했어요.';
-  $('bt').innerHTML = `<table class="plain num brt"><thead><tr><th>브랜드</th><th class="pc">업종</th><th>가맹점</th><th class="pc">새로 연 곳</th><th>폐점률 ${qm('bclose')}</th><th>한 달 매출</th><th class="pc">가맹비와 교육비</th><th>창업비 합계 ${qm('bcost')}</th></tr></thead><tbody>${L.slice(st.bp * PN, st.bp * PN + PN).map(x => { const i = BR.rows.indexOf(x), c = clo(x); return `<tr class="${st.br?.i == i ? 'mine' : ''}"><td><button class="bb" data-br="${i}" aria-pressed="${st.br?.i == i}">${esc(x[0])}</button></td><td class="pc">${x[2]}</td><td>${f(x[3])}곳</td><td class="pc">${f(x[4])}곳</td><td class="${c > 15 ? 'bad' : ''}">${c.toFixed(1)}%</td><td>${x[8] ? f(x[8] / 12) + '만원' : no}</td><td class="pc">${x[14] ? f(x[10] + x[11]) + '만원' : no}</td><td>${x[14] ? w(x[14]) : no}</td></tr>`; }).join('')}</tbody></table>`;
-  $('bp').innerHTML = (n > 1 ? `<button class="btn" data-bpg="-1"${st.bp ? '' : ' disabled'}>앞 쪽</button><span class="num">${st.bp + 1} / ${n}쪽</span><button class="btn" data-bpg="1"${st.bp < n - 1 ? '' : ' disabled'}>다음 쪽</button>` : '') + `<span>${src('ftcb')}</span>`;
-  const I = Object.entries(BR.ind).filter(x => x[1][1] >= 300).sort((a, b) => b[1][2] - a[1][2]), mx = Math.max(1, ...I.map(x => x[1][2]));
-  $('bi').innerHTML = `<h4>업종별 폐점률 ${qm('bclose')} ${src('ftcb')}</h4><div class="ibr num">${I.map(([k, x]) => `<span>${k}</span><u><i style="width:${x[2] / mx * 100}%"></i></u><b>${x[2]}%</b><small>가맹점 ${f(x[1])}곳</small>`).join('')}</div><p class="note">혼자 차리는 가게는 이 숫자 대신 "자세히 보기"의 동네 폐업 비율을 보세요.</p>`;
-  pen(); side(); fit();
-}
-function pen() { $('pO').textContent = w(v('pR') * v('pM') + v('pF') + v('pW')); }
-
 // ── 의견 게시판(한 줄 의견과 답글) ──
 const TW = { '창업 준비': 'tw1', '사장님': 'tw2', '동네 손님': 'tw3' }, ASK = ['이 동네 월세는 얼마쯤 하나요?', '점심과 저녁 가운데 언제 손님이 많나요?', '권리금은 얼마가 적당할까요?', '이 동네에 없어서 아쉬운 가게가 있나요?'];
 // 내가 쓴 글을 이 기기에서 지울 수 있게 하는 값과 내 글 번호
@@ -443,10 +430,10 @@ document.addEventListener('click', e => {
   else { const [W, H] = phone() ? [340, 420] : [720, Math.round(720 * Math.min(.62, (innerHeight - 170) / Math.min(innerWidth - 80, 1160)))]; delete ZM.cv9; $('hpT').textContent = '지도 크게 보기'; $('hpS').innerHTML = mapBox('cv9', W, H, 1); $('hp').classList.add('wide'); $('hp').showModal(); atlas('cv9', W, H, { ...V.o, r: 0 }); }
 });
 const near1 = e => { const b = e.target.getBoundingClientRect(), x = (e.clientX - b.left) / b.width, y = (e.clientY - b.top) / b.height, h = b.height / b.width; let m = .03, o = null; for (const p of TIP[e.target.id] || []) { const d = Math.hypot(p[0] - x, (p[1] - y) * h); if (d < m) { m = d; o = p[2]; } } return o; };
-document.addEventListener('mousemove', e => { if (e.target.tagName != 'CANVAS') return; const c = near1(e), t = e.target.parentNode.querySelector('.mtip'); e.target.style.cursor = c ? 'pointer' : ''; if (PT.size) return; t.textContent = c ? `${c.d[0]}, ${c.k} ${c.sc}점` : '점을 누르면 그 동네가 자세히 나와요. 휠로 키우고 끌어서 옮겨요'; });
-document.addEventListener('click', e => { if (e.target.tagName == 'CANVAS' && !drag) { const c = near1(e); if (c) { if ($('hp').open) $('hp').close(); LOG('click', '지도: ' + c.d[0]); go('detail', c.id); } } });
+document.addEventListener('mousemove', e => { if (e.target.tagName != 'CANVAS') return; const c = near1(e), t = e.target.parentNode.querySelector('.mtip'); e.target.style.cursor = c ? 'pointer' : ''; if (PT.size) return; t.textContent = c ? c.t || `${c.d[0]}, ${c.k} ${c.sc}점` : '휠로 키우고, 끌어서 옮겨요'; });
+document.addEventListener('click', e => { if (e.target.tagName == 'CANVAS' && !drag) { const c = near1(e); if (c?.id) { if ($('hp').open) $('hp').close(); LOG('click', '지도: ' + c.d[0]); go('detail', c.id); } } });
 const lgd = L => { const n = [0, 1, 2].map(g => L.filter(c => judge(c)[0] == g).length); return `<p class="mlg num">${GO.map((x, i) => `<span><i style="background:${VC[i]}"></i>${x[0]} ${f(n[i])}</span>`).join('')}</p>`; };
-const mapBox = (id, W, H, big) => `<div class="mbx"><div class="zmb" data-for="${id}"><button data-zm="1" aria-label="지도 키우기" title="키우기">+</button><button data-zm="-1" aria-label="지도 줄이기" title="줄이기">−</button><button data-zm="0" class="zt">처음</button>${big ? '' : '<button data-zm="x" class="zt">크게</button>'}</div><canvas id="${id}" style="aspect-ratio:${W}/${H}" role="img" aria-label="후보 동네 지도"></canvas><p class="mtip">점을 누르면 그 동네가 자세히 나와요. 휠로 키우고 끌어서 옮겨요</p></div>`; // 경계 출처는 '자료와 기준'에 적음
+const mapBox = (id, W, H, big) => `<div class="mbx"><div class="zmb" data-for="${id}"><button data-zm="1" aria-label="지도 키우기" title="키우기">+</button><button data-zm="-1" aria-label="지도 줄이기" title="줄이기">−</button><button data-zm="0" class="zt">처음</button>${big ? '' : '<button data-zm="x" class="zt">크게</button>'}</div><canvas id="${id}" style="aspect-ratio:${W}/${H}" role="img" aria-label="후보 동네 지도"></canvas><p class="mtip">휠로 키우고, 끌어서 옮겨요</p></div>`; // 경계 출처는 '자료와 기준'에 적음
 // 첫 화면 오른쪽: 지도와 지금 조건의 상위 다섯 곳, 아래: 업종 비교
 function homeSide(L, R) {
   if (phone()) return;
@@ -711,6 +698,7 @@ function tab(n, i) {
   st.tab[n] = i;
   q(`[data-t^="${n}:"]`).forEach(b => { const on = b.dataset.t == n + ':' + s; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); if (on) b.parentNode.scrollLeft = b.offsetLeft - 40; });
   q(`[data-tp^="${n}:"]`).forEach(e => e.hidden = e.dataset.tp != n + ':' + i);
+  if (n == 'br') return brands(); if (n == 'bd' && i == 3) near3(BR.rows[st.bd]);
   fit();
 }
 // 한 화면에 다 들어오게 내용 크기를 맞춤. 휴대폰에서 그래도 넘치면 내용 칸만 밀어서 봄
@@ -733,7 +721,7 @@ function side() {
   q('#top [data-m]').forEach(b => { const on = b.dataset.m == (i < 0 ? cur : 'home'); b.classList.toggle('on', on); b.toggleAttribute('aria-current', on); });
   q('#steps button').forEach((b, n) => { b.classList.toggle('on', n == i); b.classList.toggle('done', at > n || (i < 0 && at == n)); b.toggleAttribute('aria-current', n == i); });
   $('prev').hidden = i == 0; $('prev').textContent = i < 0 ? '돌아가기: ' + SNAME[STEP[at]] : phone() ? '이전' : '이전: ' + SNAME[STEP[i - 1]];
-  const br = cur == 'brand' && st.br; $('next').hidden = !br && (i < 0 || i == STEP.length - 1); $('next').textContent = br ? '이 브랜드로 추천 보기' : '다음: ' + SNAME[STEP[i + 1]];
+  $('next').hidden = i < 0 || i == STEP.length - 1; $('next').textContent = '다음: ' + SNAME[STEP[i + 1]];
   $('fact').innerHTML = cur == 'detail' && c ? `<button class="btn" data-cmp="${c.id}">비교에 넣기</button>` : '';
 }
 function step(n) { if (!STEP.includes(cur)) return go(n > 0 ? 'list' : st.ls || 'home'); go(STEP[STEP.indexOf(cur) + n]); }
@@ -767,9 +755,7 @@ document.addEventListener('click', e => {
   if (d.budget) { $('budget').value = $('budgetNum').value = d.budget; draw(); return sim(); }
   if (d.v) { st[b.parentNode.id] = d.v; st.pg = 0; [...b.parentNode.children].forEach(x => x.classList.toggle('on', x == b)); return draw(); }
   if (d.t) { const [n, i] = d.t.split(':'); return tab(n, +i); }
-  if (d.bs) { st.bs = d.bs; st.bp = 0; q('[data-bs]').forEach(x => x.classList.toggle('on', x == b)); return brands(); }
-  if (d.bpg) { st.bp += +d.bpg; return brands(); }
-  if (d.br) { const x = BR.rows[d.br], on = st.br?.i == d.br; st.br = on ? null : { i: d.br, nm: x[0], k: x[2], cost: x[14] }; if (!on) { st.how = 'fr'; [...$('how').children].forEach(y => y.classList.toggle('on', y.dataset.v == 'fr')); } draw(); return brands(); }
+  if (brandClick(d)) return;
   if (d.kk) { st.kind = st.kind == d.kk ? 'all' : d.kk; [...$('kind').children].forEach(x => x.classList.toggle('on', x.dataset.v == st.kind)); st.pg = 0; return draw(); }
   if (d.ta) { const a = $('tw0').querySelector('textarea'); a.value = d.ta; return a.focus(); }
   if (d.to) return topen(+d.to);
@@ -802,7 +788,7 @@ document.addEventListener('input', e => {
   if (['tr', 'td', 'tk', 'tw'].includes(t.id)) { if (t.id == 'tr') tdong(); st.tp = 0; return talk(); }
   if (t.id == 'rs') { $('v-report').classList.remove('has', 'q'); $('rp').innerHTML = ''; return land(); }
   if (t.id == 'ld') { st.ld = t.value; return land(); }
-  if (t.id == 'bk') { st.bp = 0; return brands(); }
+  if (brandInput(t)) return;
   if (/^p[RMFW]$/.test(t.id)) return pen();
   if (/^s[A-Z]$/.test(t.id)) return sim();
   if (t.closest('.finder')) { st.pg = 0; draw(); sim(); }
@@ -826,7 +812,6 @@ function init() {
   for (const k in vis) if (!D.some(d => d[0] == k) && D.some(d => d[0] == '대구 ' + k)) { vis['대구 ' + k] = vis[k]; delete vis[k]; } // 대구만 있던 때 적은 것
   for (const k in seen) if (D.some(d => d[0] == '대구 ' + k)) { seen['대구 ' + k] = seen[k]; delete seen[k]; }
   $('kind').innerHTML = ['all', ...KS].map(k => `<button data-v="${k}">${k == 'all' ? '전체' : k}</button>`).join('');
-  const bk = [...new Set(BR.rows.map(x => x[2]))]; $('bk').innerHTML = '<option value="all">모든 업종</option>' + bk.map(x => `<option>${x}</option>`).join('');
   $('ak').innerHTML = KS.map(k => `<option>${k}</option>`).join('');
   $('ctl').innerHTML = CTL.map(c => `<div class="ctl"><div class="ctl-label"><span>${c[1]}</span><output id="${c[0]}O"></output></div><input type="range" id="${c[0]}" min="${c[2]}" max="${c[3]}" step="${c[4]}" value="${c[5]}" aria-label="${c[1]}">${c[6] ? `<p class="note">${c[6]}</p>` : ''}</div>`).join('');
   const s = store.get('set') || {};
