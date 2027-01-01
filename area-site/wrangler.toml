@@ -9,13 +9,19 @@ directory = "./public"
 binding = "ASSETS"
 run_worker_first = ["/data/*"]
 
-# 한 사람이 1분에 150번까지(자리 이력은 가까운 번호를 함께 찾느라 한 번에 열 몇 번 부름)
+# 한 사람이 1분에 240번까지(자리 이력은 가까운 번호를 함께 찾느라 한 번에 열 몇 번 부름)
 [[ratelimits]]
 name = "RL"
 namespace_id = "7301"
-simple = { limit = 150, period = 60 }
+simple = { limit = 240, period = 60 }
 
 # 접속 기록(log.toml). /log, /admin/* 을 넘김
 [[services]]
 binding = "LOG"
 service = "store-log"
+
+# 게시판 글(board.js). area-site.yml이 번호를 채움
+[[d1_databases]]
+binding = "DB"
+database_name = "store-log"
+database_id = "__D1_ID__"

@@ -214,16 +214,17 @@ function detail() {
   const LB = ['손님', '경쟁', '월세', '창업비', '생존', '현장'], MX = [25, 15, 20, 15, 15, 10], SS = ['jumin', 'sbiz', 'rone', 'ftc', 'nts', 'visit'];
   const SP = [[st.how == 'fr' ? '시설비와 가맹비' : '시설과 집기', c.fac, '#1a4fbc'], ['보증금', v('dep'), '#4c78c9'], ['권리금', v('key'), '#8a5a00'], ['홍보와 허가', v('ad'), '#3f7f78'], ['예비비', Math.max(0, left), '#8b95a5']].filter(x => x[1]), tb = sum(SP, x => x[1]) || 1;
   const oc = c.cr / MC, chg = c.d[9], from = DB.chg_from;
+  $('dt').classList.remove('op');
   $('dt').innerHTML = `<div class="dh"><div><h1>${c.k}, ${c.d[0]}</h1><p>${st.how == 'fr' ? '프랜차이즈' : '혼자 차리기'}, ${v('py')}평 기준이에요. ${V[1]}.</p></div>${badge(c, 1)}<div class="dsc num"><b>${c.sc}</b>점</div></div>
-${tabs('dt', ['요약', '예산 배분', '근처 가게', '유동인구', '매출', '폐업과 사장 변경', '점수'])}<div class="vb">`
-    + tp('dt', 0, `<div class="kp num"><div><span>예상 월매출 ${est('sales')}</span><b>${f(c.S * .8)}~${f(c.S * 1.2)}만원</b>${src('mafra')}</div><div><span>한 달에 남는 돈 ${est('profit')}</span><b>${c.pf < 0 ? f(-c.pf) + '만원 모자라요' : f(c.pf) + '만원'}</b><small>내 인건비를 빼기 전이에요</small></div><div><span>손해 안 보는 매출 ${est('even')}</span><b>${f(c.be)}만원</b><small>${pb ? `시설비 회수 ${pb > 11 ? Math.floor(pb / 12) + '년 ' : ''}${pb % 12 ? pb % 12 + '개월' : ''}` : '시설비를 되찾지 못해요'}</small></div><div><span>3년 생존율 ${qm('live')}</span><b>${c.sv}%</b>${src('nts')}<small>전국 ${c.k} 값이에요</small></div></div><div class="two s1"><div><h4>항목별 점수 ${qm('score')}</h4><div class="pts num">${LB.map((l, j) => `<span>${l}</span><u><i style="width:${c.pt[j] / MX[j] * 100}%"></i></u><span><b>${c.pt[j]}</b> / ${MX[j]}</span><span>${src(SS[j])}${j || !PP[c.d[0]] ? '' : src(PP[c.d[0]][3])}</span>`).join('')}</div><p class="note">70점부터 Go, 45점부터 Watch, 그 아래는 Skip이에요. 예산이나 월세 기준을 넘으면 점수와 상관없이 Skip이에요.</p></div><div><h4>좋은 점과 걸리는 점</h4><ul class="why-list">${pros(c)}</ul><p class="note">낼 만한 월세는 <b>${f(c.S * .1)}만원</b>까지예요. 이 동네 ${v('py')}평 월세는 약 ${f(c.rent)}만원이에요. ${src('rone')}</p></div></div>`)
+${tabs('dt', ['요약', '예산 배분', '근처 가게', '유동인구', '매출', '폐업과 사장 변경', '점수', '의견'])}<div class="vb">`
+    + tp('dt', 0, `<div class="sum"><div><div class="kp num"><div><span>예상 월매출 ${est('sales')}</span><b>${f(c.S * .8)}~${f(c.S * 1.2)}만원</b>${src('mafra')}</div><div><span>한 달에 남는 돈 ${est('profit')}</span><b>${c.pf < 0 ? f(-c.pf) + '만원 모자라요' : f(c.pf) + '만원'}</b><small>내 인건비를 빼기 전이에요</small></div><div><span>손해 안 보는 매출 ${est('even')}</span><b>${f(c.be)}만원</b><small>${pb ? `시설비 회수 ${pb > 11 ? Math.floor(pb / 12) + '년 ' : ''}${pb % 12 ? pb % 12 + '개월' : ''}` : '시설비를 되찾지 못해요'}</small></div><div><span>3년 생존율 ${qm('live')}</span><b>${c.sv}%</b>${src('nts')}<small>전국 ${c.k} 값이에요</small></div></div><div class="two s1"><div><h4>항목별 점수 ${qm('score')}</h4><div class="pts num">${LB.map((l, j) => `<span>${l}</span><u><i style="width:${c.pt[j] / MX[j] * 100}%"></i></u><span><b>${c.pt[j]}</b> / ${MX[j]}</span><span>${src(SS[j])}${j || !PP[c.d[0]] ? '' : src(PP[c.d[0]][3])}</span>`).join('')}</div><p class="note">70점부터 Go, 45점부터 Watch, 그 아래는 Skip이에요. 예산이나 월세 기준을 넘으면 점수와 상관없이 Skip이에요.</p></div><div><h4>좋은 점과 걸리는 점</h4><ul class="why-list">${pros(c)}</ul><p class="note">낼 만한 월세는 <b>${f(c.S * .1)}만원</b>까지예요. 이 동네 ${v('py')}평 월세는 약 ${f(c.rent)}만원이에요. ${src('rone')}</p></div></div></div><aside class="opn"><h4>${eul(c.d[0].split(' ').pop())} 아는 분들의 말</h4><div id="dtk"></div></aside></div>`)
     + tp('dt', 1, `<h4>예산 배분 ${qm('cost')} ${src('ftc')}</h4><div class="al num"><div class="al1" style="flex:${Math.max(22, kp / B * 100)}"><span>남겨 둘 돈</span><b>${w(kp)}</b></div><div class="al2" style="flex:${Math.min(78, inv / B * 100)}"><span>실투자</span><b>${w(B - kp)}</b></div></div><div class="split">${SP.map(x => `<i style="width:${x[1] / tb * 100}%;background:${x[2]}"></i>`).join('')}</div><table class="plain num al3"><tbody>${SP.map(x => `<tr><td><i class="dot" style="background:${x[2]}"></i>${x[0]}</td><td>${w(x[1])}</td><td>실투자의 ${Math.round(x[1] / inv * 100)}%</td></tr>`).join('')}<tr class="sum"><td>드는 돈(남겨 둘 돈 포함)</td><td>${w(c.tot)}</td><td>${left < 0 ? `<span class="bad">${w(-left)} 모자라요</span>` : '예산 안이에요'}</td></tr></tbody></table>`)
     + tp('dt', 2, `<h4>근처 ${c.k} 가게와 견주기 ${qm('near')}</h4><div id="nr" class="nrb"></div>`)
     + tp('dt', 3, people(c.d[0]))
     + tp('dt', 4, `<h4>이 동네 ${c.k} 매출 ${qm('card')}</h4><div id="sl"><p class="note">매출 자료를 찾는 중이에요.</p></div>`)
     + tp('dt', 5, `<div class="oc"><div><h4>사장이 바뀐 음식점 ${src('owner')}</h4><p class="ocn num">${f(chg)}곳</p><p class="note">${+from.slice(4, 6)}월 ${+from.slice(6)}일부터 센 수예요. 최근 12개월 동안 바뀐 비율이 지수인데, 기록이 2026년 12월 14일부터라 1년 치는 2027년 12월에 차요.</p></div><div><h4>그때까지는 문 닫은 비율로 봐요 ${qm('shut')} ${src('closed')}</h4><p class="ocn num ${oc > 1.5 ? 'bad' : ''}">평균의 ${oc.toFixed(1)}배</p><div class="ocb"><i style="width:${Math.min(100, oc / 2 * 100)}%" class="${oc > 1.5 ? 'w' : ''}"></i><s></s></div><p class="note">${oc > 1.5 ? '경고 기준 1.5배를 넘었어요. 왜 자주 닫는지 먼저 알아보세요.' : '선이 경고 기준 1.5배예요. 넘으면 점수가 높아도 Watch로 내려요.'}</p></div></div>`)
     + tp('dt', 6, `<div><h4>항목별 점수 ${qm('score')}</h4><div class="pts num">${LB.map((l, j) => `<span>${l}</span><u><i style="width:${c.pt[j] / MX[j] * 100}%"></i></u><span><b>${c.pt[j]}</b> / ${MX[j]}</span><span>${src(SS[j])}${j || !PP[c.d[0]] ? '' : src(PP[c.d[0]][3])}</span>`).join('')}</div><p class="note">70점부터 Go, 45점부터 Watch, 그 아래는 Skip이에요. 예산이나 월세 기준을 넘으면 점수와 상관없이 Skip이에요.</p></div>`) + `</div>`;
-  salesBox(c.d[0], c.k); side(); fit();
+  salesBox(c.d[0], c.k); dongTalk(c); side(); fit();
   if (st.sim != c.id) { load(c); $('rs').value = regOf(c.d[0]); }
   spot(c);
 }
@@ -254,7 +255,7 @@ async function spot(c) {
 let NR = null;
 async function rivals(box, o) { const sl = regOf(o.dong || '') == '서울' ? await load1('sale.json').catch(() => null) : null; NR = { ...o, box, R: o.R || 500, p: 0, av: sl?.d[o.dong]?.[o.k] }; await rdraw(); }
 async function rdraw() {
-  const o = NR, PN = innerHeight < 700 ? (phone() ? 3 : o.box.id == 'nr2' ? 4 : 5) : 7, all = await within(o.la, o.lo, o.R), c = K[o.k][3], L = all.filter(x => x[0] == c), has = L.some(x => x[5]);
+  const o = NR, PN = phone() ? (innerHeight < 700 ? 2 : o.box.id == 'nr2' ? 4 : 6) : innerHeight < 700 ? ( o.box.id == 'nr2' ? 4 : 5) : 7, all = await within(o.la, o.lo, o.R), c = K[o.k][3], L = all.filter(x => x[0] == c), has = L.some(x => x[5]);
   if (o != NR || !o.box.isConnected) return;
   const yr = L.filter(x => x[4]), now = +DB.made.slice(0, 4), my = Math.round(o.rent * o.py), old = yr.filter(x => now - x[4] >= 5).length, sz = L.filter(x => x[5]).map(x => x[5] / PY);
   const z = all.length > 600 ? 1.5 : o.R == 1000 ? 1.9 : o.R == 500 ? 2.5 : 3.2, dot = x => { const dx = (x[2] - o.lo) * 111320 * Math.cos(o.la * Math.PI / 180), dy = (x[1] - o.la) * 110950, m = x[0] == c; return `<circle cx="${(115 + dx / o.R * 108).toFixed(1)}" cy="${(115 - dy / o.R * 108).toFixed(1)}" r="${m ? z + 1.2 : z}" class="${m ? 'dm' : 'do'}"/>`; };
@@ -297,6 +298,66 @@ function brands() {
   pen(); side(); fit();
 }
 function pen() { $('pO').textContent = w(v('pR') * v('pM') + v('pF') + v('pW')); }
+
+// ── 의견 게시판(한 줄 의견과 답글) ──
+const TW = { '창업 준비': 'tw1', '사장님': 'tw2', '동네 손님': 'tw3' }, ASK = ['이 동네 월세는 얼마쯤 하나요?', '점심과 저녁 가운데 언제 손님이 많나요?', '권리금은 얼마가 적당할까요?', '이 동네에 없어서 아쉬운 가게가 있나요?'];
+// 내가 쓴 글을 이 기기에서 지울 수 있게 하는 값과 내 글 번호
+const tkey = () => { let k = store.get('tkey'); if (!k) store.set('tkey', k = hex(crypto.getRandomValues(new Uint8Array(16)))); return k; }, mineT = id => (store.get('tmy') || []).includes(id);
+async function bd(path, body) {
+  const r = await fetch('/board' + path, { method: body ? 'POST' : 'GET', headers: { 'X-Key': KEY, ...(body ? { 'Content-Type': 'application/json' } : {}) }, body: body && JSON.stringify(body) }), j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || '게시판에 닿지 못했어요. 잠시 뒤 다시 해 주세요.');
+  return j;
+}
+const eul = s => s + ((s.charCodeAt(s.length - 1) - 0xAC00) % 28 ? '을' : '를');
+const ago = t => { const m = (Date.now() - t) / 6e4, d = new Date(t); return m < 1 ? '방금' : m < 60 ? Math.floor(m) + '분 전' : m < 1440 ? Math.floor(m / 60) + '시간 전' : `${d.getMonth() + 1}월 ${d.getDate()}일`; };
+const tag = (x, dong) => `<small class="tmt"><i class="tw ${TW[x.who] || 'tw1'}">${esc(x.who)}</i><span>${[dong && (x.dong || x.reg), x.k, x.name != '이름 없음' && x.name].filter(Boolean).map(esc).join(', ')}</span><time>${ago(x.ts)}</time></small>`;
+const tdel0 = id => mineT(id) || store.get('boss') ? `<button class="tdl" data-td="${id}">지우기</button>` : '';
+const tform = (o, ph) => `<form class="tf" data-o="${esc(JSON.stringify(o))}"><textarea name="body" maxlength="300" rows="2" placeholder="${ph}" aria-label="${ph}" required></textarea><div class="twr">${Object.entries(TW).map(([x, c], i) => `<label class="tw ${c}"><input type="radio" name="who" value="${x}"${(store.get('tw') || '창업 준비') == x ? ' checked' : ''}>${x}</label>`).join('')}<button class="btn btn-point">남기기</button></div><p class="bad" role="alert"></p></form>`;
+function tdong(n) { const r = $('tr').value; $('td').innerHTML = '<option value="">모든 동네</option>' + (r ? DB.rows.filter(x => regOf(x[0]) == r).map(x => x[0]).sort((a, b) => a.localeCompare(b, 'ko')).map(x => `<option value="${esc(x)}">${esc(x.split(' ').slice(1).join(' '))}</option>`).join('') : ''); $('td').disabled = !r; if (n) $('td').value = n; }
+async function talk() {
+  if (!$('tr').options.length) { $('tr').innerHTML = '<option value="">전국</option>' + $('rs').innerHTML; $('tr').value = ''; $('tk').innerHTML = '<option value="">모든 업종</option>' + $('ak').innerHTML; $('tk').value = ''; tdong(); }
+  const s = st.tq = {}, V = { reg: $('tr').value, dong: $('td').value, k: $('tk').value }, nm = (V.dong || V.reg || '전국').split(' ').pop();
+  const o = JSON.stringify(V); if ($('tw0').dataset.o != o) { const b = $('tw0').querySelector('textarea')?.value || ''; $('tw0').dataset.o = o; $('tw0').innerHTML = `<h4>${V.reg ? esc(nm) + '에' : '전국에'} 한 줄 남기기</h4>` + tform(V, V.reg ? '이 동네에서 장사하거나 살아 봤다면 한 줄 남겨 주세요' : '궁금한 것이나 알려 주고 싶은 것을 적어 주세요') + `<h4>이런 걸 물어보면 어때요?</h4>${ASK.map(x => `<button class="btn" data-ta="${x}">${x}</button>`).join('')}`; $('tw0').querySelector('textarea').value = b; }
+  if (!$('tl').innerHTML) $('tl').innerHTML = '<p class="note">의견을 불러오는 중이에요.</p>';
+  let r; try { r = await bd('?' + new URLSearchParams({ ...V, who: $('tw').value, p: st.tp || 0 })); } catch (e) { $('tl').innerHTML = `<p class="note">${esc(e.message)}</p>`; return fit(); }
+  if (s != st.tq) return;
+  const n = Math.ceil(r.n / r.per);
+  $('tl').innerHTML = (r.list.length ? `<div class="tll">${r.list.map(x => card(x, 1)).join('')}</div>` : `<div class="tle"><b>${esc(nm)}에는 아직 의견이 없어요</b><p>첫 의견을 남겨 주세요. 실제로 쓴 글만 보여 드려요.</p></div>`) + (n > 1 ? `<div class="pgr"><button class="btn" data-tp2="-1"${st.tp ? '' : ' disabled'}>앞</button><span class="num">${(st.tp || 0) + 1} / ${n}쪽</span><button class="btn" data-tp2="1"${(st.tp || 0) < n - 1 ? '' : ' disabled'}>다음</button></div>` : '');
+  fit();
+}
+const card = (x, dong) => `<article class="tc">${tag(x, dong)}<p>${esc(x.body)}</p><div class="tca"><button data-to="${x.id}">답글${x.re ? ' ' + x.re : ''}</button><button data-tg="${x.id}">도움돼요 <b>${x.good || ''}</b></button>${tdel0(x.id)}</div></article>`;
+// 의견 하나와 답글은 창으로 열어 배경 화면을 그대로 둠
+async function topen(id) {
+  let x; try { x = await bd('/one?id=' + id); } catch (e) { x = { err: e.message, re: [] }; }
+  st.to = id; $('hpT').textContent = '의견과 답글';
+  $('hpS').innerHTML = x.err ? `<p>${esc(x.err)}</p>` : `<div class="tone"><article class="tc">${tag(x, 1)}<p>${esc(x.body)}</p>${tdel0(x.id) && `<div class="tca">${tdel0(x.id)}</div>`}</article>${x.re.map(r => `<article class="tc re">${tag(r)}<p>${esc(r.body)}</p>${tdel0(r.id) && `<div class="tca">${tdel0(r.id)}</div>`}</article>`).join('') || '<p class="note">아직 답글이 없어요. 아는 것이 있으면 적어 주세요.</p>'}${tform({ up: x.id }, '답글을 적어 주세요')}</div>`;
+  if (!$('hp').open) $('hp').showModal();
+}
+const tnew = async () => { if (cur == 'talk') await talk(); else if (cur == 'detail') await dongTalk(find(st.cur)); };
+async function tsend(e) {
+  e.preventDefault();
+  const F = e.target, o = JSON.parse(F.dataset.o), d = { ...o, body: F.body.value, who: F.who.value, pw: tkey() }, b = F.querySelector('.btn-point'), er = F.querySelector('.bad'); b.disabled = true; er.textContent = '';
+  store.set('tw', d.who);
+  try { const r = await bd('', d); store.set('tmy', [...(store.get('tmy') || []), r.id].slice(-300)); LOG('click', d.up ? '의견: 답글 씀' : '의견: 한 줄 남김'); F.body.value = ''; st.tp = 0; if (d.up) await topen(d.up); await tnew(); } catch (x) { er.textContent = x.message; fit(); }
+  b.disabled = false;
+}
+async function tdel(id, b) {
+  const own = mineT(id), o = b.parentNode.querySelector('input');
+  if (!b.dataset.ok) { b.dataset.ok = 1; b.textContent = '정말 지울까요?'; if (!own) b.insertAdjacentHTML('beforebegin', '<input type="password" placeholder="관리자 비밀번호" aria-label="관리자 비밀번호" autocomplete="off">'); return; }
+  try { await bd('/del', { id, pw: own ? tkey() : o.value }); } catch (x) { b.textContent = x.message; delete b.dataset.ok; o?.remove(); return; }
+  if ($('hp').open) { if (id == st.to) $('hp').close(); else await topen(st.to); }
+  await tnew();
+}
+// 추천 가게를 자세히 보는 화면 옆의 '이 동네를 아는 분들의 말'
+async function dongTalk(c) {
+  const box = $('dtk'), dong = c?.d[0]; if (!box) return;
+  if (!box.innerHTML) box.innerHTML = tform({ reg: regOf(dong), dong, k: c.k }, '이 동네에서 장사하거나 살아 봤다면 한 줄 남겨 주세요') + '<div id="dtl"></div>';
+  const L = $('dtl'); let r; try { r = await bd('?' + new URLSearchParams({ dong })); } catch (e) { L.innerHTML = `<p class="note">${esc(e.message)}</p>`; return; }
+  if (!L.isConnected) return;
+  const n = phone() ? 2 : innerHeight < 700 ? 2 : 4;
+  L.innerHTML = (r.list.slice(0, n).map(x => card(x)).join('') || '<p class="tno">아직 이 동네 의견이 없어요. 첫 한 줄을 남겨 주세요.</p>') + `<button class="tal" data-tw2="${esc(dong)}">${r.n ? `의견 ${r.n}개 모두 보기` : '다른 동네 의견 보기'}</button>`;
+  fit();
+}
 
 // ── 비교 ──
 function compare() {
@@ -467,13 +528,15 @@ function sources() {
 }
 
 // ── 화면 옮기기: 주소 뒤 #으로 기억해 뒤로 가기가 됨 ──
-const STEP = ['home', 'list', 'detail', 'brand', 'compare', 'report', 'sim', 'visit'], VIEWS = [...STEP, 'data'], SNAME = { home: '조건 정하기', list: '추천 가게', detail: '자세히 보기', brand: '프랜차이즈', compare: '후보 비교', report: '자리 이력', sim: '손익 계산', visit: '계약 전 확인' };
+const STEP = ['home', 'list', 'detail', 'compare', 'sim', 'visit'], VIEWS = [...STEP, 'brand', 'report', 'talk', 'data'], SNAME = { talk: '의견 게시판', data: '자료와 기준', home: '조건 정하기', list: '추천 가게', detail: '자세히 보기', brand: '프랜차이즈', compare: '후보 비교', report: '자리 이력', sim: '손익 계산', visit: '계약 전 확인' };
 const phone = () => innerWidth < 900;
 const tabs = (n, L) => `<div class="tabs" role="tablist" data-tb="${n}">${L.map((x, i) => `<button role="tab" data-t="${n}:${i}" class="${i == (st.tab[n] || 0) ? 'on' : ''}" aria-selected="${i == (st.tab[n] || 0)}">${x}</button>`).join('')}</div>`;
 const tp = (n, i, h) => `<div class="tp" data-tp="${n}:${i}"${i == (st.tab[n] || 0) ? '' : ' hidden'}>${h}</div>`;
 function tab(n, i) {
+  const s = i; // 휴대폰의 '의견' 탭은 요약 칸의 오른쪽 부분을 보여 줌
+  if (n == 'dt') { $('dt').classList.toggle('op', i == 7); if (i == 7) i = 0; }
   st.tab[n] = i;
-  q(`[data-t^="${n}:"]`).forEach(b => { const on = b.dataset.t == n + ':' + i; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); if (on) b.parentNode.scrollLeft = b.offsetLeft - 40; });
+  q(`[data-t^="${n}:"]`).forEach(b => { const on = b.dataset.t == n + ':' + s; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); if (on) b.parentNode.scrollLeft = b.offsetLeft - 40; });
   q(`[data-tp^="${n}:"]`).forEach(e => e.hidden = e.dataset.tp != n + ':' + i);
   fit();
 }
@@ -490,15 +553,17 @@ addEventListener('resize', () => { if (DB && !$('app').hidden) { fit(); } });
 let cur = 'home';
 function side() {
   const c = find(st.cur), sd = $('sido').value, rg = $('region').value, kd = st.kind == 'all' ? '모든 업종' : st.kind, V = { home: `${w(v('budget'))}, ${rg == 'all' ? (sd == 'all' ? '전국' : sd) : rg.split(' ').slice(1).join(' ')}, ${kd}`, list: f(st.cnt || 0) + '곳', detail: c ? `${c.k}, ${c.d[0].split(' ').slice(-2).join(' ')}` : '', brand: st.br ? st.br.nm : st.how == 'fr' ? '브랜드를 골라요' : BR.rows.length + '개 브랜드', compare: cmp.length + '곳', report: st.at ? st.at.split(' ').slice(-2).join(' ') : '주소를 넣어요', sim: st.net == null ? '' : st.net < 0 ? f(-st.net) + '만원 모자라요' : '한 달 ' + f(st.net) + '만원', visit: `체크 ${sum(vis[$('vp').value] || [], x => x)} / 5` };
-  for (const k in V) $('ss-' + k).textContent = V[k];
-  const i = STEP.indexOf(cur);
-  q('#steps button').forEach((b, n) => { b.classList.toggle('on', n == i); b.classList.toggle('done', i > n); b.toggleAttribute('aria-current', n == i); });
-  document.querySelector('.dlk').classList.toggle('on', cur == 'data');
-  $('prev').hidden = i < 1 && cur != 'data'; $('prev').textContent = cur == 'data' ? '돌아가기' : phone() ? '이전' : '이전: ' + SNAME[STEP[i - 1]];
-  $('next').hidden = i < 0 || i == STEP.length - 1; $('next').textContent = '다음: ' + SNAME[STEP[i + 1]];
+  for (const k in V) if ($('ss-' + k)) $('ss-' + k).textContent = V[k];
+  if (STEP.includes(cur)) st.ls = cur;
+  const i = STEP.indexOf(cur), at = STEP.indexOf(st.ls || 'home');
+  $('cond').innerHTML = `<span>내 조건</span><b>${esc(V.home)}</b>`;
+  q('#top [data-m]').forEach(b => { const on = b.dataset.m == (i < 0 ? cur : 'home'); b.classList.toggle('on', on); b.toggleAttribute('aria-current', on); });
+  q('#steps button').forEach((b, n) => { b.classList.toggle('on', n == i); b.classList.toggle('done', at > n || (i < 0 && at == n)); b.toggleAttribute('aria-current', n == i); });
+  $('prev').hidden = i == 0; $('prev').textContent = i < 0 ? '돌아가기: ' + SNAME[STEP[at]] : phone() ? '이전' : '이전: ' + SNAME[STEP[i - 1]];
+  const br = cur == 'brand' && st.br; $('next').hidden = !br && (i < 0 || i == STEP.length - 1); $('next').textContent = br ? '이 브랜드로 추천 보기' : '다음: ' + SNAME[STEP[i + 1]];
   $('fact').innerHTML = cur == 'detail' && c ? `<button class="btn" data-cmp="${c.id}">비교에 넣기</button>` : '';
 }
-function step(n) { if (cur == 'data') return history.back(); go(STEP[STEP.indexOf(cur) + n]); }
+function step(n) { if (!STEP.includes(cur)) return go(n > 0 ? 'list' : st.ls || 'home'); go(STEP[STEP.indexOf(cur) + n]); }
 function go(x, id) { if (x == 'detail' && !id) id = find(st.cur) ? st.cur : st.top; const h = '#' + (id ? 'detail/' + encodeURIComponent(id) : x); if (location.hash == h || (x == 'home' && !location.hash)) route(); else location.hash = h; }
 function route() {
   if (!DB) return;
@@ -507,10 +572,11 @@ function route() {
   const d = h.startsWith('detail/') && find(h.slice(7)), x = d ? 'detail' : VIEWS.includes(h) && h != 'detail' ? h : 'home';
   q('.view').forEach(e => e.hidden = e.id != 'v-' + x);
   cur = x;
-  if (d) { if (st.cur != d.id) st.tab.dt = 0; st.cur = d.id; detail(); } else if (x == 'visit') { const c = find(st.cur); if (c && st.vd != c.d[0]) { st.vd = c.d[0]; $('vr').value = regOf(st.vd); dongs('vp', regOf(st.vd)); $('vp').value = st.vd; } field(); } else if (x == 'report' && !$('v-report').classList.contains('q')) land(); else if (x == 'list') draw(); else if (x == 'brand') brands();
+  if (d) { if (st.cur != d.id) st.tab.dt = 0; st.cur = d.id; detail(); } else if (x == 'visit') { const c = find(st.cur); if (c && st.vd != c.d[0]) { st.vd = c.d[0]; $('vr').value = regOf(st.vd); dongs('vp', regOf(st.vd)); $('vp').value = st.vd; } field(); } else if (x == 'report' && !$('v-report').classList.contains('q')) land(); else if (x == 'list') draw(); else if (x == 'brand') brands(); else if (x == 'talk') talk();
   side(); fit();
 }
 addEventListener('hashchange', route);
+document.addEventListener('submit', e => { if (e.target.classList.contains('tf')) tsend(e); });
 
 document.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b || !DB) return;
@@ -530,6 +596,12 @@ document.addEventListener('click', e => {
   if (d.bs) { st.bs = d.bs; st.bp = 0; q('[data-bs]').forEach(x => x.classList.toggle('on', x == b)); return brands(); }
   if (d.bpg) { st.bp += +d.bpg; return brands(); }
   if (d.br) { const x = BR.rows[d.br], on = st.br?.i == d.br; st.br = on ? null : { i: d.br, nm: x[0], k: x[2], cost: x[14] }; if (!on) { st.how = 'fr'; [...$('how').children].forEach(y => y.classList.toggle('on', y.dataset.v == 'fr')); } draw(); return brands(); }
+  if (d.ta) { const a = $('tw0').querySelector('textarea'); a.value = d.ta; return a.focus(); }
+  if (d.to) return topen(+d.to);
+  if (d.tp2) { st.tp = (st.tp || 0) + +d.tp2; return talk(); }
+  if (d.tg) { bd('/good', { id: +d.tg }).then(r => b.querySelector('b').textContent = r.good).catch(() => {}); return; }
+  if (d.td) return tdel(+d.td, b);
+  if (d.tw2) { const dg = d.tw2, no = b.textContent.startsWith('다른'); go('talk'); setTimeout(async () => { await talk(); $('tr').value = no ? '' : regOf(dg); tdong(no ? '' : dg); st.tp = 0; talk(); }); return; }
   if (d.ad) { $('addr').value = d.ad; return report(); }
   if (d.rb) { $('v-report').classList.remove('has', 'q'); $('rp').innerHTML = ''; $('addr').value = ''; st.at = ''; side(); return land(); }
   if (d.og) { b.parentNode.nextElementSibling.dataset.i = d.og; [...b.parentNode.children].forEach(x => x.classList.toggle('on', x == b)); return fit(); }
@@ -551,6 +623,7 @@ document.addEventListener('input', e => {
   if (t.classList.contains('vk')) { vis[$('vp').value] = q('.vk').map(x => +x.checked); store.set('vis', vis); field(); return draw(); }
   if (t.classList.contains('sn')) { (seen[$('vp').value] ||= [])[+t.dataset.i] = t.value; return store.set('seen', seen); }
   if (t.id == 'ask' || t.id == 'askp') return ask();
+  if (['tr', 'td', 'tk', 'tw'].includes(t.id)) { if (t.id == 'tr') tdong(); st.tp = 0; return talk(); }
   if (t.id == 'rs') { $('v-report').classList.remove('has', 'q'); $('rp').innerHTML = ''; return land(); }
   if (t.id == 'ld') { st.ld = t.value; return land(); }
   if (t.id == 'bk') { st.bp = 0; return brands(); }

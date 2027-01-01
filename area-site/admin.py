@@ -19,7 +19,7 @@ def main():
         raise SystemExit("관리자 페이지 모양이 달라져서 만들지 못함(site/ljh.html을 확인)")
     h = h[:m.start()] + '<script src="ljh.js"></script>' + h[m.end():]
     h = h.replace("</head>", '<meta name="robots" content="noindex,nofollow">' + HIDE + "</head>", 1)
-    for name, v in (("ljh.html", h), ("ljh.js", "window.LOG_URL=location.origin;\n" + m.group(1))):
+    for name, v in (("ljh.html", h), ("ljh.js", "window.LOG_URL=location.origin;\nlocalStorage.setItem('jrg-boss','1');\n" + m.group(1))):
         with open(os.path.join(HERE, "public", name), "w", encoding="utf-8") as f:
             f.write(v)
     print("관리자 페이지 만듦")

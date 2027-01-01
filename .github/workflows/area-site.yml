@@ -123,11 +123,11 @@ jobs:
           ID=$($W d1 list --json | jq -r '.[] | select(.name=="store-log") | .uuid' | head -1)
           if [ -z "$ID" ]; then $W d1 create store-log > /dev/null; ID=$($W d1 list --json | jq -r '.[] | select(.name=="store-log") | .uuid' | head -1); fi
           [ -n "$ID" ] || { echo "::error::접속 기록 저장소를 만들지 못했어요."; exit 1; }
-          sed -i "s/__D1_ID__/$ID/" log.toml
+          sed -i "s/__D1_ID__/$ID/" log.toml wrangler.toml
           jq -n '{ADMIN_PASSWORD:env.ADMIN_PASSWORD}' > /tmp/log.json
           $W deploy -c log.toml --secrets-file /tmp/log.json; rm -f /tmp/log.json
           python3 admin.py
-          jq -n --arg t "$TOKEN" '{SITE_TOKEN:$t}' > /tmp/secrets.json
+          jq -n --arg t "$TOKEN" '{SITE_TOKEN:$t,ADMIN_PASSWORD:env.ADMIN_PASSWORD}' > /tmp/secrets.json
           npx --yes wrangler@4 deploy --secrets-file /tmp/secrets.json
           rm -f /tmp/secrets.json
           U="https://gagejari-test.$SUB.workers.dev"

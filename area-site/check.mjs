@@ -28,7 +28,7 @@ for (const [n, o] of [['PC', { viewport: { width: 1280, height: 590 } }], ['큰 
   const p = await (await b.newContext(o)).newPage();
   p.on('pageerror', e => fail(n, e.message));
   await p.route('**/log', r => r.fulfill({ status: 204 })); // 점검이 방문 기록에 섞이지 않게
-  const go = k => p.click(`#side [data-go=${k}]`), tabs = async (v, f) => { const T = await p.locator(`${v} [data-t]`).evaluateAll(L => L.filter(x => x.offsetParent).map(x => x.dataset.t)); for (const t of T) { await p.click(`[data-t="${t}"]`); await f(t); } };
+  const go = k => p.locator(`#steps [data-go=${k}], #top [data-m=${k}]`).locator('visible=true').last().click(), tabs = async (v, f) => { const T = await p.locator(`${v} [data-t]`).evaluateAll(L => L.filter(x => x.offsetParent).map(x => x.dataset.t)); for (const t of T) { await p.click(`[data-t="${t}"]`); await f(t); } };
   await p.goto(U); await p.fill('#pw', process.env.APP_PASSWORD); await p.click('#gf button');
   await p.waitForSelector('#app:not([hidden])', { timeout: 30000 });
   await p.evaluate(() => document.fonts.ready); await p.evaluate(() => fit());
@@ -54,6 +54,14 @@ for (const [n, o] of [['PC', { viewport: { width: 1280, height: 590 } }], ['큰 
     await p.click('[data-t="rp:0"]'); const t = await look(p, n, a); if (n == 'PC') say(a, '→', t.slice(0, 260));
     if (/테헤란로/.test(a)) await tabs('#v-report', async t => { if (t == 'rp:2') await p.waitForSelector('#nr2 .nrt', { timeout: 30000 }); await look(p, n, '자리 이력 ' + t); await helps(p, n, '#v-report'); });
   }
+  // 의견 게시판: 한 줄 쓰고, 답글을 달고, 바로 지움
+  await go('talk'); await p.waitForSelector('#tl .tll, #tl .tle', { timeout: 20000 }).catch(() => fail(n, '의견 게시판이 안 열림')); say(n, (await look(p, n, '의견 게시판')).slice(0, 200));
+  if (n == 'PC') try {
+    await p.selectOption('#tr', '세종'); await p.fill('#tw0 textarea', '올린 뒤 자동 점검 글이에요. 곧 지워져요.'); await p.click('#tw0 .btn-point');
+    await p.locator('#tl .tc', { hasText: '자동 점검 글' }).first().locator('[data-to]').click(); await p.fill('#hpS textarea', '점검 답글이에요'); await p.click('#hpS .btn-point'); await p.waitForSelector('#hpS .re');
+    for (let i = 0; i < 2; i++) await p.locator('#hpS .tone > .tc').first().locator('.tdl').click();
+    await p.waitForFunction(() => !document.querySelector('#hp').open && !/자동 점검 글/.test(document.querySelector('#tl').innerText), null, { timeout: 15000 }); say('의견 쓰기, 답글, 지우기 됨');
+  } catch (e) { fail('의견 게시판', e.message.split('\n')[0]); await p.evaluate(() => document.querySelector('#hp').close()); }
   for (const k of ['compare', 'sim', 'visit', 'data']) { await go(k); await look(p, n, k); await tabs('#v-' + k, async t => { await look(p, n, t); await helps(p, n, '#v-' + k); }); }
 }
 // 관리자 페이지: 기록이 보이는지. 기록에는 IP가 있어 내용은 찍지 않음
