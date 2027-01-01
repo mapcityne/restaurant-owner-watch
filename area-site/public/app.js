@@ -138,7 +138,7 @@ function draw() {
   $('msg').innerHTML = `예산 <b>${w(B)}</b>으로 ${st.how == 'fr' ? '프랜차이즈' : '혼자 차리는 가게'} ${all.size}개 업종 가운데 <b>${ok.size}개 업종</b>을 열 수 있어요. 남겨 둘 돈 ${w(v('keep'))}을 빼고 ${w(B - v('keep'))}으로 셈했어요.${ok.size && ok.size < all.size ? ' 열 수 있는 업종은 ' + [...ok].join(', ') + '이에요.' : ''}`;
   const by = { sc: (a, b) => b.sc - a.sc, pf: (a, b) => b.pf - a.pf, tot: (a, b) => a.tot - b.tot || b.sc - a.sc, sv: (a, b) => b.sv - a.sv || b.sc - a.sc, S: (a, b) => b.S - a.S, be: (a, b) => back(a) - back(b) }[st.sort];
   L.sort((a, b) => a.over - b.over || by(a, b) || b.pf - a.pf);
-  homeSide(L); 
+  homeSide(L, C.filter(c => sd == 'all' && rg == 'all' || (rg == 'all' ? regOf(c.d[0]) == sd : c.d[0] == rg || c.d[0].startsWith(rg + ' '))));
   const n3 = [0, 1, 2].map(g => L.filter(c => judge(c)[0] == g).length);
   $('lsay').textContent = `후보 ${f(L.length)}곳 가운데 예산 ${w(v('budget'))} 안에서 열 수 있는 곳은 ${f(L.filter(c => !c.over).length)}곳이에요. 이름을 누르면 자세히 나와요.`;
   $('flt').innerHTML = `<button data-g="" class="${st.g === '' ? 'on' : ''}">모두</button>` + GO.map((x, i) => `<button data-g="${i}" class="${st.g === i ? 'on' : ''}">${x[0]} ${f(n3[i])}곳</button>`).join('');
@@ -397,13 +397,13 @@ document.addEventListener('click', e => { if (e.target.tagName == 'CANVAS') { co
 const lgd = L => { const n = [0, 1, 2].map(g => L.filter(c => judge(c)[0] == g).length); return `<p class="mlg num">${GO.map((x, i) => `<span><i style="background:${VC[i]}"></i>${x[0]} ${f(n[i])}</span>`).join('')}</p>`; };
 const mapBox = (id, W, H) => `<div class="mbx"><canvas id="${id}" style="aspect-ratio:${W}/${H}" role="img" aria-label="후보 동네 지도"></canvas><p class="mtip">점을 누르면 그 동네를 자세히 보여 드려요</p></div>`;
 // 첫 화면 오른쪽: 지도와 지금 조건의 상위 다섯 곳, 아래: 업종 비교
-function homeSide(L) {
+function homeSide(L, R) {
   if (phone()) return;
   const T = [], s = new Set(); for (const c of L) { if (c.over || s.has(c.d[0])) continue; s.add(c.d[0]); T.push(c); if (T.length == 5) break; }
   const where = $('region').value != 'all' ? $('region').value : $('sido').value != 'all' ? $('sido').value : '전국';
   $('hmap').innerHTML = `${mapBox('cv1', 330, 400)}<div class="htop"><h4>${esc(where)}에서 점수가 높은 곳</h4>${lgd(L)}${T.map((c, i) => `<button data-open="${c.id}"><em>${i + 1}</em>${ic(c.k)}<span><b>${c.k}</b><small>${c.d[0]}</small></span><strong class="num">${c.sc}<small>점</small></strong></button>`).join('') || '<p class="note">예산 안에서 열 수 있는 곳이 없어요.</p>'}</div>`;
   dots('cv1', L, T, 330, 400);
-  $('kstrip').innerHTML = `<h4>업종마다 견주기 <small>지금 조건으로 셈했어요</small></h4><div class="ks">${KS.map(k => { const X = L.filter(c => c.k == k), g = X.filter(c => !judge(c)[0]).length, b = BR.ind[k]; return `<button data-kk="${k}" class="${st.kind == k ? 'on' : ''}">${ic(k)}<b>${k}</b><p><span>한 달 평균 매출</span><i>${f(K[k][1] / 12)}만원</i></p><p><span>3년 생존율</span><i>${K[k][2]}%</i></p>${b ? `<p><span>프랜차이즈 폐점률</span><i>${b[2]}%</i></p>` : ''}<p><span>Go를 받은 동네</span><i>${f(g)}곳</i></p></button>`; }).join('')}</div>`;
+  $('kstrip').innerHTML = `<h4>업종마다 견주기 <small>지금 조건으로 셈했어요</small></h4><div class="ks">${KS.map(k => { const X = R.filter(c => c.k == k), g = X.filter(c => !judge(c)[0]).length, b = BR.ind[k]; return `<button data-kk="${k}" class="${st.kind == k ? 'on' : ''}">${ic(k)}<b>${k}</b><p><span>한 달 평균 매출</span><i>${f(K[k][1] / 12)}만원</i></p><p><span>3년 생존율</span><i>${K[k][2]}%</i></p>${b ? `<p><span>프랜차이즈 폐점률</span><i>${b[2]}%</i></p>` : ''}${X.length ? `<p><span>Go를 받은 동네</span><i>${f(g)}곳</i></p>` : ''}</button>`; }).join('')}</div>`;
 }
 // 추천 표: 한 줄에 한 곳. '상세 보기'를 누르면 투자금 내역과 점수 근거가 펼쳐짐
 const back = c => c.pf > 0 ? Math.ceil((c.fac + v('ad')) / c.pf) : 9999, mon = n => n > 999 ? '되찾지 못해요' : (n > 11 ? Math.floor(n / 12) + '년 ' : '') + (n % 12 ? n % 12 + '개월' : '');
@@ -509,7 +509,7 @@ async function land() {
 <div class="r-stats num"><div><span>지금 영업하는 음식점</span><b>${f(O[0])}곳</b></div><div><span>석 달 동안 문 닫은 곳 ${qm('shut')}</span><b>${f(O[1])}곳</b></div><div><span>문 닫은 가게가 버틴 기간 ${qm('held')}</span><b>${all ? span(avg) : '기록 없음'}</b></div><div><span>3년을 못 채운 가게</span><b>${all ? Math.round((H[0] + H[1]) / all * 100) + '%' : '기록 없음'}</b></div></div>
 <div class="g3 num"><div><h4>음식점이 자주 바뀐 건물</h4>${mv.length ? `<table class="plain"><thead><tr><th>주소</th><th>마지막에 닫은 가게</th><th>문 닫은 곳</th><th>평균 기간</th></tr></thead><tbody>${mv.slice(0, PN).map(x => `<tr><td>${a(x[0])}</td><td>${esc(x[5])}</td><td>${x[1]}곳</td><td>${span(x[2])}</td></tr>`).join('')}</tbody></table>` : '<p class="note">세 번 넘게 문 닫은 건물이 없어요.</p>'}</div>
 <div class="pc"><h4>오래된 가게가 있는 건물</h4>${old.length ? `<table class="plain"><thead><tr><th>주소</th><th>가게 이름</th><th>허가받은 해</th></tr></thead><tbody>${old.slice(0, PN).map(x => `<tr><td>${a(x[0])}</td><td>${esc(x[4])}</td><td>${x[1]}년</td></tr>`).join('')}</tbody></table>` : '<p class="note">15년 넘은 가게를 찾지 못했어요.</p>'}</div>
-<div class="pc"><h4>해마다 문 닫은 음식점 ${src('closed')}</h4>${bars(Y, Y.map((_, i) => (y0 + i) % 100 + '년'), { hi: i => i == mx, lab: i => i == mx || i == Y.length - 1, tick: i => i % 2 == 0 })}<p class="note">${y0 + mx}년에 ${f(Y[mx])}곳으로 가장 많았어요. ${Y == Y0 ? `${y0 + Y.length - 1}년은 지금까지의 수예요.` : ''}</p></div></div><p class="note">주소를 누르면 그 자리의 이력을 바로 보여 드려요. 2016년부터의 기록이고, 여러 가게가 든 큰 건물은 뺐어요.</p>`;
+<div class="pc"><h4>해마다 문 닫은 음식점 ${src('closed')}</h4>${bars(Y, Y.map((_, i) => (y0 + i) % 100 + '년'), { hi: i => i == mx, lab: i => i == mx || i == Y.length - 1, tick: i => i % 2 == 0 })}<p class="note">${y0 + mx}년에 ${f(Y[mx])}곳으로 가장 많았어요. ${Y == Y0 ? `${y0 + Y.length - 1}년은 지금까지의 수예요.` : ''}</p></div></div><p class="note">주소를 누르면 그 자리의 이력을 바로 보여 드려요. 2016년부터의 기록이고, 여러 가게가 든 큰 건물은 뺐어요. 허가를 이어받은 가게는 앞 가게가 허가받은 해로 나와요.</p>`;
   fit();
 }
 async function report(e) {
