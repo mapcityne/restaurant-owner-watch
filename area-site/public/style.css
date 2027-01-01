@@ -456,3 +456,4 @@ main{min-width:0;min-height:0;overflow:hidden}.view{height:100%;display:flex;fle
 @media(max-width:900px){#lgo{display:none}.rs2{display:block}.nms{display:none}#hs td,#hs th{padding:4px 5px!important;font-size:12.5px}}
 @media(max-width:900px){#rl .g3 td:nth-child(4),#rl .g3 th:nth-child(4){display:none}#rl .g3 td{white-space:nowrap}#rl .g3 td:nth-child(2){max-width:110px;overflow:hidden;text-overflow:ellipsis}#rl .bb{white-space:nowrap}}
 #rl .g3>div{overflow:hidden}#rl .g3>div:last-child{padding:0 8px}@media(max-width:900px){.finder .f-body{padding:5px 12px!important}.finder .f-label{padding:5px 12px!important}}
+@media(max-width:900px){#hs td:first-child{max-width:120px;overflow:hidden;text-overflow:ellipsis}#hs td,#hs th{white-space:nowrap}}
