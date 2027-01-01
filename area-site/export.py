@@ -16,6 +16,7 @@ import math
 import os
 import re
 import shutil
+import sqlite3
 import statistics
 import sys
 import time
@@ -32,6 +33,7 @@ import past  # noqa: E402
 import rent  # noqa: E402
 
 OUT = os.path.join(HERE, "public", "data")
+SIZE = os.path.join(HERE, "size_cache", "size.db")
 KINDS = ("한식", "중식", "일식", "분식", "치킨", "피자", "카페")  # 화면에서 고르는 업종(app.js KS와 같은 순서)
 ROW_MIN = 150  # 음식 가게가 이만큼은 있어야 후보 동네로 씀
 CODE_REG = {c[:2]: r for r, c in ow.SIDO_CODE.items()}
@@ -225,6 +227,19 @@ def main():
                     if y > s[4] and near.same_name(nm, s[3]):
                         hit += not s[4]
                         s[4] = y
+        # ── 크기(size.py가 받아 둔 인허가 자료). 같은 건물·같은 상호에 붙임
+        n_sz = 0
+        if os.path.exists(SIZE):
+            sc = sqlite3.connect(SIZE)
+            for rk, lk, nm, m2 in sc.execute("SELECT rk, lk, name, m2 FROM size"):
+                for i in inb.get(rk if rk in inb else same.get(lk, lk), ()):
+                    s = shops[i]
+                    if not s[5] and near.same_name(nm, s[3]):
+                        s[5] = m2
+                        n_sz += 1
+                        break
+            sc.close()
+        say("크기를 붙인 가게", n_sz)
         chg, o_from = collections.defaultdict(set), max(since, area.OWNER_FROM)
         for lc, d_, ad in con.execute("SELECT DISTINCT lcns_no, chng_dt, addr FROM events WHERE chng_dt BETWEEN ? AND ?", (area.OWNER_FROM, t)):
             d = dong(ad)
