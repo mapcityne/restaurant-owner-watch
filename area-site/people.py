@@ -235,18 +235,17 @@ def main():
     def daegu_all():
         if not get():
             raise OSError("대구 자료를 못 받음")
-        H, A, M = read()
-        by = collections.defaultdict(list)
-        for n in H:
-            by[name_of(n)].append(n)
+        H, A0, M = read()
+        # 대구 자료는 행정동 이름만 있어 행정동 번호로 바꿔 이음. 나뉘기 전 이름으로 낸 동은 합친 동으로
+        plain = lambda n: re.sub(r"제(?=\d)|[.,·]", "", n)
+        old = {"안심3동": "안심34동", "안심4동": "안심34동", "혁신동": "안심34동", "유천동": "진천동"}
+        N = {plain(n): n for n in H}
         for d in of("대구"):
-            k = d.split()[-1]
-            g = re.fullmatch(r"(.+)동(\d)가", k)
-            L = by.get(k)
-            if g:  # 수성동4가 = 수성4가동. 없으면 칠성동2가 = 칠성동
-                L = [n for n in H if re.fullmatch(re.escape(g[1]) + r"[\d·.,]*" + g[2] + r"[\d·.,]*가동", n)] or by.get(g[1] + "동")
+            gu = d.rpartition(" ")[0]
+            A = match(HD, d)
+            L = {n: c for c in A for n in [N.get(plain(HD[gu][c][0])) or N.get(old.get(plain(HD[gu][c][0])))] if n}
             if L:
-                out[d] = [k1(add([H[a] for a in L])), pct(add([A[a] for a in L])), k1(add([M[a] for a in L])), "s4u", "202501", ""]
+                out[d] = [k1(add([H[a] for a in L])), pct(add([A0[a] for a in L])), k1(add([M[a] for a in L])), "s4u", "202501", "" if [d.split()[-1]] == list(L) else "·".join(L).replace(".", "·")]
 
     def seoul_all():
         S = seoul()
