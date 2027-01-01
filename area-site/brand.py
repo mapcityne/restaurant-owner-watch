@@ -62,7 +62,7 @@ def make():
     w = lambda v: round((v or 0) / 10)  # 천원 → 만원
     A, ind = [], collections.defaultdict(list)
     for x in {(x["brandNm"], x["corpNm"]): x for x in S}.values():
-        c, k = C.get((x["brandNm"], x["corpNm"]), {}), NAME.get(x["indutyMlsfcNm"], x["indutyMlsfcNm"])
+        c, k = C.get((x["brandNm"], x["corpNm"]), {}), NAME.get(x["indutyMlsfcNm"].strip(), x["indutyMlsfcNm"].strip())
         r = [x["brandNm"].strip(), x["corpNm"].strip(), k, x["frcsCnt"], x["newFrcsRgsCnt"], x["ctrtEndCnt"], x["ctrtCncltnCnt"], x["nmChgCnt"], w(x["avrgSlsAmt"]), w(x["arUnitAvrgSlsAmt"])]
         r += [w(c.get(i)) for i in ("jngBzmnJngAmt", "jngBzmnEduAmt", "jngBzmnAssrncAmt", "jngBzmnEtcAmt", "smtnAmt")]
         A.append(r)
