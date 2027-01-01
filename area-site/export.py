@@ -133,14 +133,14 @@ def tops_of(B, lab, t):
         if b[6] not in REGS or not b[1]:
             continue
         n, L, got = REGS.index(b[6]), sorted(b[2].values(), key=lambda x: x[1]), []
-        ms = [(int(z[:4]) - int(a[:4])) * 12 + int(z[4:6]) - int(a[4:6]) for a, z in L]
+        ms = [(int(z[:4]) - int(a[:4])) * 12 + int(z[4:6]) - int(a[4:6]) for a, z, _ in L]
         if k in lab and max(b[5], len(b[4])) <= 4 and 3 <= len(L) <= 15:
-            got.append((3, (-len(L), sum(ms)), [lab[k], len(L), round(sum(ms) / len(ms)), L[-1][1][:6], len(b[4])]))
-        if k in lab and b[4] and max(b[5], len(b[4])) <= 4 and min(b[4]) <= yr - 15:
-            got.append((4, (min(b[4]), len(L)), [lab[k], min(b[4]), len(L), len(b[4])]))
+            got.append((3, (-len(L), sum(ms)), [lab[k], len(L), round(sum(ms) / len(ms)), L[-1][1][:6], len(b[4]), L[-1][2]]))
+        if k in lab and b[4] and max(b[5], len(b[4])) <= 4 and min(b[4])[0] <= yr - 15:
+            got.append((4, (min(b[4])[0], len(L)), [lab[k], min(b[4])[0], len(L), len(b[4]), min(b[4])[1]]))
         for d in ("", b[1].split(" ", 1)[-1]):
             g = G[n, d]
-            for (a, z), m in zip(L, ms):
+            for (a, z, _), m in zip(L, ms):
                 if z >= "2016":
                     g[0][int(z[:4])] += 1
                 g[1][sum(m >= x for x in (12, 36, 60, 120))] += 1
@@ -175,7 +175,7 @@ def main():
 
         # ── 음식점(상가정보와 그 뒤 새로 연 곳)
         B, same, shops, cnt, xy = {}, {}, {}, collections.defaultdict(collections.Counter), collections.defaultdict(list)
-        new = lambda: [None, "", {}, set(), [], 0, ""]  # 위치, 동, 문 닫은 가게, 사장 바뀐 날, 지금 가게의 허가 연도, 음식 가게 수, 지역
+        new = lambda: [None, "", {}, set(), [], 0, ""]  # 위치, 동, 문 닫은 가게, 사장 바뀐 날, 지금 가게 [허가 연도, 상호, 업종], 음식 가게 수, 지역
         off = {r[0] for r in nc.execute("SELECT DISTINCT id FROM off WHERE id IS NOT NULL")}
         inb = collections.defaultdict(list)  # 건물 → 그 안 가게 번호
         newest = {}
@@ -226,14 +226,14 @@ def main():
 
         # ── 문 닫은 곳(음식점만)
         closed, extra, shut = collections.defaultdict(set), [], set()
-        gone = [(lc, a, z, k, key(d) if d and d != "?" else "") for lc, a, z, k, d in pc.execute("SELECT lcns, prms, dt, bldg, dong FROM gone")]
-        for c in con.execute("SELECT lcns_no, closed_dt, induty, addr, prms_dt FROM closures WHERE closed_dt<=?", (t,)):
+        gone = [(lc, a, z, k, key(d) if d and d != "?" else "", nm) for lc, a, z, k, d, nm in pc.execute("SELECT lcns, prms, dt, bldg, dong, name FROM gone")]
+        for c in con.execute("SELECT lcns_no, closed_dt, induty, addr, prms_dt, bssh_nm FROM closures WHERE closed_dt<=?", (t,)):
             if eats(c["induty"]):
                 d, a = dong(c["addr"]), area.digits(c["prms_dt"])
                 extra.append((c["lcns_no"], a, c["closed_dt"], d))
-                gone.append((c["lcns_no"], a, c["closed_dt"], near.addr_key(c["addr"]), d))
+                gone.append((c["lcns_no"], a, c["closed_dt"], near.addr_key(c["addr"]), d, c["bssh_nm"]))
                 label(gone[-1][3], c["addr"])
-        for lc, a, z, k, d in gone:
+        for lc, a, z, k, d, nm in gone:
             if not z or z > t:
                 continue
             shut.add(lc)
@@ -241,7 +241,7 @@ def main():
                 closed[d].add(lc)
             b = at(k, d)
             if b and a and a <= z:
-                b[2][lc] = [a, z]
+                b[2][lc] = [a, z, (nm or "").strip()]
         life = past.life(want, key, extra, t)
         say("폐업 기록", len(gone), "버틴 기간을 낸 동", sum(x[1] is not None for x in life.values()))
 
@@ -261,9 +261,12 @@ def main():
             label(k, ad)
             if b and "1950" <= lc[:4] <= t[:4]:
                 y = int(lc[:4])
-                b[4].append(y)
+                me = [y, (nm or "").strip(), -1]  # 허가받은 해, 상호, 업종(상가정보에서 찾으면)
+                b[4].append(me)
                 for i in inb.get(same.get(k, k), ()):
                     s = shops[i]
+                    if near.same_name(nm, s[3]):
+                        me[2] = s[0]
                     if y > s[4] and near.same_name(nm, s[3]):
                         hit += not s[4]
                         s[4] = y
@@ -322,7 +325,7 @@ def main():
                     break
             r, n = w[0], sum(cnt[k].values())
             out[r][k.split(" ", 1)[1]] = o
-            # 후보 동네: [동, 음식 가게 수, 주민, 영업 중인 음식점, 석 달 동안 닫은 곳, 임대 상권('' 이면 시·도 평균), 1층 평당 월세, 공실률, 업종마다 가게 수, 사장 바뀐 곳, 가게가 든 칸]
+            # 후보 동네: [동, 음식 가게 수, 주민, 영업 중인 음식점, 석 달 동안 닫은 곳, 임대 상권('' 이면 시·도 평균), 1층 평당 월세, 공실률, 업종마다 가게 수, 사장 바뀐 곳, 가게가 든 칸, 한가운데 위치]
             if n >= ROW_MIN and "ppl" in o and o["open"] and r in ready and a in A:
                 own, top = A[a], A.get(a.split(">")[0], {})
                 full = ">" in a and "r" in own and "v" in own
@@ -330,7 +333,7 @@ def main():
                 if "r" in v and "v" in v:
                     cs = collections.Counter(cell(*p) for p in xy[k])
                     rows.append([k, n, sum(o["ppl"][1]), o["open"], o["closed"], a.split(">")[-1] if full else "", v["r"], v["v"],
-                                 [cnt[k][x] for x in KINDS], o["chg"], sorted(x for x, m in cs.items() if m >= 3)])
+                                 [cnt[k][x] for x in KINDS], o["chg"], sorted(x for x, m in cs.items() if m >= 3), [round(x, 3) for x in o["xy"]]])
         rows.sort(key=lambda r: (REGS.index(reg(r[0])), -r[1]))
         school = nc.execute("SELECT name, lat, lon FROM school").fetchall()
     finally:

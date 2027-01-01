@@ -36,7 +36,7 @@ for (const [n, o] of [['PC', { viewport: { width: 1280, height: 590 } }], ['큰 
   for (const s of n == '큰 PC' ? ['서울'] : ['all', '서울', '부산', '대구', '경기']) {
     await go('home'); await p.selectOption('#sido', s); await p.click('#next'); await p.waitForSelector('#v-list:not([hidden])');
     say(n, s, await look(p, n, '추천 ' + s));
-    await p.locator('.pick').first().click(); await p.waitForSelector('#v-detail:not([hidden])'); await p.waitForSelector('#nr .nrt', { state: 'attached', timeout: 30000 }).catch(() => fail(n, s, '근처 가게 안 나옴'));
+    await p.locator('.pick, .rkn').first().click(); await p.waitForSelector('#v-detail:not([hidden])'); await p.waitForSelector('#nr .nrt', { state: 'attached', timeout: 30000 }).catch(() => fail(n, s, '근처 가게 안 나옴'));
     await p.waitForFunction(() => !/찾는 중/.test(document.querySelector('#sl').textContent), null, { timeout: 30000 }).catch(() => fail(n, s, '매출 안 나옴'));
     await tabs('#v-detail', async t => { const x = await look(p, n, s + ' ' + t); if (n == 'PC' && (s == '서울' || t == 'dt:3')) say(s, t, x.slice(0, 430)); if (t == 'dt:3' && ['서울', '부산'].includes(s) && /자료 없음/.test(x)) fail(s, '유동인구가 비었음'); await helps(p, n, '#v-detail'); });
   }
