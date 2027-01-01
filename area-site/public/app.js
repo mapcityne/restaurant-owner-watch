@@ -15,7 +15,7 @@ const FIELDS = ['budget', 'keep', 'dep', 'key', 'ad', 'fac', 'loan', 'rate', 'py
 const CHK = ['낮 12시에 지나는 사람이 많아요', '저녁 6시에 지나는 사람이 많아요', '1층이고 간판이 잘 보여요', '역이나 버스 정류장에서 가까워요', '차를 댈 곳이 있어요'];
 const SIDO = { 대구: '대구광역시', 경기: '경기도', 서울: '서울특별시', 경남: '경상남도', 부산: '부산광역시', 경북: '경상북도', 인천: '인천광역시', 강원: '강원특별자치도', 전북: '전북특별자치도', 충남: '충청남도', 충북: '충청북도', 제주: '제주특별자치도', 대전: '대전광역시', 울산: '울산광역시', 세종: '세종특별자치시', '광주·전남': '광주와 전남' };
 const st = { kind: 'all', how: 'my', sort: 'sc', k: 1, cur: null, g: '', pg: 0, tab: {}, rent: null };
-let KEY = '', BR = { rows: [], ind: {} }, DB, D, PP, SRC, C = [], cmp = [], vis = store.get('vis') || {}, seen = store.get('seen') || {}, P, AD, MC, AK, AM, AV;
+let KEY = '', BR = { rows: [], ind: {} }, DB, D, PP, SRC, C = [], cmp = [], cmpU = [], vis = store.get('vis') || {}, seen = store.get('seen') || {}, P, AD, MC, AK, AM, AV;
 
 // ── 접속 기록(관리자 페이지 ljh.html에서 봄). 기기 번호는 모두의 점빵과 같은 방식 ──
 const LOG = (() => {
@@ -144,7 +144,7 @@ function draw() {
   $('flt').innerHTML = `<button data-g="" class="${st.g === '' ? 'on' : ''}">모두</button>` + GO.map((x, i) => `<button data-g="${i}" class="${st.g === i ? 'on' : ''}">${x[0]} ${f(n3[i])}곳</button>`).join('');
   const A0 = L; if (st.g !== '') L = L.filter(c => judge(c)[0] == st.g);
   // 한 쪽이 한 업종이나 한 동네로 몰리지 않게 섞음. 남은 것은 다음 쪽으로
-  const PN = phone() ? (innerHeight < 700 ? 3 : 4) : innerHeight > 849 ? 7 : 5, nk = st.kind == 'all' ? 2 : 9, nd = D.some(d => d[0] == rg) ? 9 : sd == 'all' ? 1 : 3, T = [];
+  const PN = phone() ? (innerHeight < 700 ? 3 : 4) : innerHeight > 1000 ? 9 : innerHeight > 849 ? 7 : 5, nk = st.kind == 'all' ? 2 : 9, nd = D.some(d => d[0] == rg) ? 9 : sd == 'all' ? 1 : 3, T = [];
   st.pg = cl(st.pg, 0, Math.max(0, Math.ceil(L.length / PN) - 1));
   let rest = L;
   for (let g = 0; g <= st.pg; g++) {
@@ -159,11 +159,15 @@ function draw() {
   const np = Math.ceil(L.length / PN);
   $('pgr').innerHTML = np > 1 ? `<button class="btn" data-pg="-1"${st.pg ? '' : ' disabled'}>앞 쪽</button><span class="num">${f(st.pg + 1)} / ${f(np)}쪽</span><button class="btn" data-pg="1"${rest.length ? '' : ' disabled'}>다음 쪽</button>` : '';
   st.cnt = L.length;
-  cmp = cmp.filter(find);
-  for (const c of [...C].sort((a, b) => a.over - b.over || b.sc - a.sc)) { if (cmp.length >= 3) break; if (!cmp.some(i => find(i).d[0] == c.d[0])) cmp.push(c.id); }
-  compare();
+  // 직접 고른 곳은 그대로 두고, 나머지는 지금 조건에서 점수 높은 곳으로. 지역이나 업종을 바꾸면 거기에 없는 곳은 뺌
+  const sg = [sd, rg, st.kind].join(); if (sg != st.sg) { st.sg = sg; cmpU = cmpU.filter(i => A0.some(c => c.id == i)); }
+  cmp = cmp.filter(i => cmpU.includes(i) && find(i)); cmpU.forEach(i => { if (find(i) && !cmp.includes(i) && cmp.length < 3) cmp.push(i); });
+  const S0 = [...A0].sort((a, b) => a.over - b.over || b.sc - a.sc); st.best = S0[0];
+  for (const c of [...S0, ...[...C].sort((a, b) => a.over - b.over || b.sc - a.sc)]) { if (cmp.length >= 3) break; if (!cmp.some(i => find(i).d[0] == c.d[0])) cmp.push(c.id); }
+  compare(S0);
+  if (!st.cur && cmp[0] && cmp[0] != st.sim) load(find(cmp[0]));
   side(); fit();
-  store.set('set', Object.fromEntries([...FIELDS.map(i => [i, $(i).value]), ['sido', $('sido').value], ['region', rg], ['kind', st.kind], ['how', st.how], ['cmp', cmp]]));
+  store.set('set', Object.fromEntries([...FIELDS.map(i => [i, $(i).value]), ['sido', $('sido').value], ['region', rg], ['kind', st.kind], ['how', st.how], ['cmpU', cmpU]]));
 }
 
 // ── 자세히 ──
@@ -479,8 +483,8 @@ function more(c) {
 }
 
 // ── 비교 ──
-function compare() {
-  const O = [...C].sort((a, b) => b.sc - a.sc).slice(0, 80), X = cmp.map(find), nm = c => `${c.k}, ${c.d[0].split(' ').pop()}`;
+function compare(S0) {
+  const O = S0.slice(0, 80), X = cmp.map(find), nm = c => `${c.k}, ${c.d[0].split(' ').pop()}`;
   cmp.forEach(i => { if (!O.some(c => c.id == i)) O.push(find(i)); });
   // [묶음, 이름, 값, 적는 법, 클수록 좋은가, 큰 화면에서만]
   const mo = x => x > 999 ? '못 되찾아요' : mon(x), R = [['돈', '드는 돈', c => c.tot, w, 0], ['돈', '한 달 월세', c => c.rent, w, 0], ['돈', '한 달에 남는 돈', c => Math.round(c.pf), w, 1], ['돈', '들인 돈을 되찾는 기간', back, mo, 0], ['장사', '예상 월매출', c => Math.round(c.S), w, 1], ['장사', '손해 안 보는 매출', c => Math.round(c.be), w, 0], ['장사', '하루에 와야 하는 손님', c => Math.ceil(c.be * 1e4 / 15000 / 26), x => f(x) + '명', 0, 1], ['장사', '3년 생존율', c => c.sv, x => x + '%', 1], ['장사', '프랜차이즈 폐점률', c => BR.ind[c.k]?.[2] ?? 0, x => x ? x + '%' : '자료 없음', 0, 1], ['동네', '같은 업종 가게', c => c.n, x => f(x) + '곳', 0], ['동네', '주민', c => c.d[2], x => f(x) + '명', 1, 1], ['동네', '같은 업종 한 곳에 주민', c => Math.round(c.d[2] / c.n), x => f(x) + '명', 1], ['동네', '석 달 동안 닫은 음식점', c => +(c.cr * 100).toFixed(1), x => x + '%', 0], ['동네', '빈 상가', c => c.d[7], x => x + '%', 0, 1]];
@@ -489,7 +493,7 @@ function compare() {
   $('cs').innerHTML = `<div class="cx ch"><b>비교할 곳</b><small>목록을 눌러 바꿀 수 있어요</small></div>` + X.map((c, n) => { const j = judge(c)[0]; return `<div class="cc" style="--c:${CC[n]}"><select data-c="${n}" aria-label="비교 ${n + 1}">${O.map(o => `<option value="${o.id}" ${o.id == c.id ? 'selected' : ''}>${o.k}, ${o.d[0]}</option>`).join('')}</select><div class="cx ct"><em>${ab[n]}</em>${ic(c.k)}<span class="tg"><span class="t${j}">${GO[j][0]}</span><span>${rank[n]}위</span></span><strong class="num">${c.sc}<small>점</small></strong></div><p class="cx">${pro(c, n)}</p></div>`; }).join('');
   let g = ''; const cnt = k => R.filter(r => r[0] == k);
   $('ct').innerHTML = `<thead><tr><th colspan="2">항목</th>${X.map(c => `<th>${c.k}<br>${c.d[0]}</th>`).join('')}</tr></thead>` + ['돈', '장사', '동네'].map(k => `<tbody>${cnt(k).map(r => { const i = R.indexOf(r), a = V[i], mx = Math.max(1, ...a.map(x => x > 999 && r[2] == back ? 0 : Math.abs(x))), same = a.every(x => x == a[0]), h = g != k ? `<th class="gp" rowspan="99">${k}</th>` : ''; g = k; return `<tr class="${r[5] ? 'tl' : ''}">${h}<th>${r[1]}</th>${a.map((x, n) => `<td class="${x == B[i] && !same ? 'win' : ''}"><span>${r[3](x)}</span><u><i style="width:${Math.min(100, Math.abs(x) / mx * 100)}%"></i></u></td>`).join('')}</tr>`; }).join('')}</tbody>`).join('');
-  const s0 = [...X].sort((a, b) => b.sc - a.sc), best = s0[0], bi = X.indexOf(best), mny = [...X].sort((a, b) => b.pf - a.pf)[0], chp = [...X].sort((a, b) => a.cr - b.cr)[0], gap = s0.length > 1 ? best.sc - s0[1].sc : 0;
+  const s0 = [...X].sort((a, b) => b.sc - a.sc || win[X.indexOf(b)] - win[X.indexOf(a)]), best = s0[0], bi = X.indexOf(best), mny = [...X].sort((a, b) => b.pf - a.pf)[0], chp = [...X].sort((a, b) => a.cr - b.cr)[0], gap = s0.length > 1 ? best.sc - s0[1].sc : 0;
   $('cend').innerHTML = X.length ? `<div><h4>먼저 가 볼 곳</h4><p><b style="color:${CC[bi]}">${ab[bi]}. ${nm(best)}</b><br>${gap ? `점수가 ${gap}점 앞서고, ` : '점수는 비슷하지만, '}${R.length}개 항목 가운데 ${win[bi]}개에서 가장 나아요.</p></div><div><h4>돈을 많이 남기려면</h4><p><b style="color:${CC[X.indexOf(mny)]}">${ab[X.indexOf(mny)]}. ${nm(mny)}</b><br>한 달에 ${f(mny.pf)}만원쯤 남을 것으로 어림했어요.</p></div><div><h4>오래 버티려면</h4><p><b style="color:${CC[X.indexOf(chp)]}">${ab[X.indexOf(chp)]}. ${nm(chp)}</b><br>석 달 동안 음식점 ${(chp.cr * 100).toFixed(1)}%만 닫아서 셋 가운데 가장 적어요.</p></div><button class="btn btn-point" data-open="${best.id}">${ab[bi]} 자세히 보기</button>` : '';
   cmpSide(X);
 }
@@ -689,7 +693,7 @@ function fit() {
   const e = document.querySelector('.view:not([hidden]) .vb'); if (!e) return;
   const box = e.parentNode.closest('#dt') || e.parentNode, room = () => box.getBoundingClientRect().bottom - e.getBoundingClientRect().top;
   e.style.zoom = 1;
-  let z = phone() ? 1 : Math.min(1.3, Math.max(1, innerHeight / 760));
+  let z = phone() ? 1 : Math.min(1.5, Math.max(1, innerHeight / 700));
   const ok = x => { e.style.zoom = x; return e.scrollHeight * (e.currentCSSZoom ? x : 1) <= room() + 1 && e.scrollWidth <= e.clientWidth + 1; };
   const lo = phone() ? .84 : .72; while (!ok(z) && z > lo) z = Math.max(lo, z - .04);
 }
@@ -716,7 +720,7 @@ function route() {
   const d = h.startsWith('detail/') && find(h.slice(7)), x = d ? 'detail' : VIEWS.includes(h) && h != 'detail' ? h : 'home';
   q('.view').forEach(e => e.hidden = e.id != 'v-' + x);
   cur = x;
-  if (d) { if (st.cur != d.id) st.tab.dt = 0; st.cur = d.id; detail(); } else if (x == 'visit') { const c = find(st.cur); if (c && st.vd != c.d[0]) { st.vd = c.d[0]; $('vr').value = regOf(st.vd); dongs('vp', regOf(st.vd)); $('vp').value = st.vd; } field(); } else if (x == 'report' && !$('v-report').classList.contains('q')) land(); else if (x == 'list') draw(); else if (x == 'brand') brands(); else if (x == 'talk') talk();
+  if (d) { if (st.cur != d.id) st.tab.dt = 0; st.cur = d.id; detail(); } else if (x == 'visit') { const c = find(st.cur) || st.best; if (c && st.vd != c.d[0]) { st.vd = c.d[0]; $('vr').value = regOf(st.vd); dongs('vp', regOf(st.vd)); $('vp').value = st.vd; } field(); } else if (x == 'report' && !$('v-report').classList.contains('q')) land(); else if (x == 'list') draw(); else if (x == 'brand') brands(); else if (x == 'talk') talk();
   side(); fit();
 }
 addEventListener('hashchange', route);
@@ -732,7 +736,7 @@ document.addEventListener('click', e => {
   if (d.open) return go('', d.open);
   if (d.h) return help(d.h, b);
   if ('g' in d) { st.g = d.g === '' ? '' : +d.g; st.pg = 0; return draw(); }
-  if (d.cmp) { if (!cmp.includes(d.cmp)) cmp = [d.cmp, ...cmp].slice(0, 3); draw(); return go('compare'); }
+  if (d.cmp) { if (!cmpU.includes(d.cmp)) cmpU = [d.cmp, ...cmpU].slice(0, 3); cmp = [...cmpU]; draw(); return go('compare'); }
   if (d.sim) { load(find(d.sim)); return go('sim'); }
   if (d.vis) { $('vr').value = regOf(d.vis); dongs('vp', regOf(d.vis)); $('vp').value = d.vis; return go('visit'); }
   if (d.budget) { $('budget').value = $('budgetNum').value = d.budget; draw(); return sim(); }
@@ -762,7 +766,7 @@ document.addEventListener('input', e => {
   const t = e.target; if (!DB) return;
   if (t.id == 'budget') $('budgetNum').value = t.value;
   if (t.id == 'budgetNum') { if (+t.value < 3000 || +t.value > 30000) return; $('budget').value = t.value; }
-  if (t.dataset.c) { cmp[+t.dataset.c] = t.value; return draw(); }
+  if (t.dataset.c) { cmp[+t.dataset.c] = t.value; cmpU = [...cmp]; return draw(); }
   if (t.id == 'vr') { dongs('vp', t.value); return field(); }
   if (t.id == 'vp') return field();
   if (t.id == 'sido') { areas(t.value); st.pg = 0; return draw(); }
@@ -808,7 +812,7 @@ function init() {
   const r0 = $('sido').value == 'all' ? '대구' : $('sido').value; $('rs').value = $('vr').value = r0; dongs('vp', r0);
   if (KS.includes(s.kind)) st.kind = s.kind;
   if (s.how == 'fr') st.how = 'fr';
-  if (Array.isArray(s.cmp)) cmp = s.cmp.slice(0, 3);
+  if (Array.isArray(s.cmpU)) cmpU = s.cmpU.slice(0, 3);
   for (const i of ['kind', 'how']) [...$(i).children].forEach(b => b.classList.toggle('on', b.dataset.v == st[i]));
   $('stat').innerHTML = `<b>모은 자료</b><p><span>음식 가게</span><i>${f(sum(D, d => d[1]))}곳</i></p><p><span>살펴본 동네</span><i>${f(D.length)}곳</i></p><p><span>프랜차이즈</span><i>${f(BR.all || BR.rows.length)}개</i></p><small>${+DB.made.slice(5, 7)}월 ${+DB.made.slice(8, 10)}일에 새로 고쳤어요</small>`;
   sources(); draw(); load(find(cmp[0]));
