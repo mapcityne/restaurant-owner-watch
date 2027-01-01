@@ -72,6 +72,8 @@ for (const [n, o] of [['PC', { viewport: { width: 1280, height: 590 } }], ['큰 
     // 대구에서 사람이 가장 몰리는 동성로의 손님 점수가 낮게 나오면 유동인구가 안 이어진 것
     const dn = await p.evaluate(() => C.filter(c => /^대구 중구 (동성로2가|공평동)$/.test(c.d[0])).map(c => [c.d[0], c.k, c.pt[0], c.sc, Math.round(c.z.m), +c.z.t.toFixed(2)]));
     say('동성로', JSON.stringify(dn.slice(0, 4))); if (!dn.length || dn.some(x => x[2] < 15)) fail('동성로 손님 점수가 낮음', JSON.stringify(dn[0] || ''));
+    const gone = await p.evaluate(() => [D.filter(d => /^(서울 중구 명동|부산 중구 (남포동|광복동))/.test(d[0])).map(d => { const z = Z.get(d); return [d[0], z.real || 0, Math.round(z.m), +z.t.toFixed(2), C.find(c => c.d == d)?.pt[0]]; }), D.filter(d => /^(대구|서울|부산) /.test(d[0]) && !Z.get(d).real).map(d => d[0])]);
+    say('명동·남포동', JSON.stringify(gone[0]), '유동인구가 안 이어진 동', gone[1].length, gone[1].join(', ')); if (gone[0].some(x => !x[1])) fail('중심 상권에 유동인구가 안 이어짐', JSON.stringify(gone[0]));
     await go('paper');
     const ids = await p.evaluate(() => { const a = []; DB.regs.forEach((r, i) => { const L = C.filter(c => regOf(c.d[0]) == r[0]).sort((x, y) => late(x) - late(y) || y.sc - x.sc); if (L.length) a.push(L[0].id, L[(i * 37 + 11) % L.length].id); }); return a; });
     let w = 1;
