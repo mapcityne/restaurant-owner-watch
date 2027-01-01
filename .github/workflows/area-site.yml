@@ -33,7 +33,7 @@ jobs:
     runs-on: ubuntu-24.04-arm
     steps:
       - uses: actions/checkout@v4
-      - run: python3 area-site/brand.py probe
+      - run: python3 area-site/brand.py && echo BRAND && cat area-site/public/data/brand.json
         env:
           DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
   deploy:
@@ -99,6 +99,10 @@ jobs:
             s4u-2025
       - name: 동네별 사람 수 만들기
         run: python area-site/people.py
+      - name: 프랜차이즈 브랜드 자료 만들기
+        env:
+          DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
+        run: python area-site/brand.py
       - name: 올리기
         if: ${{ !inputs.dry }}
         working-directory: area-site
@@ -131,7 +135,7 @@ jobs:
           code() { curl -s -o /tmp/r.txt -w '%{http_code} %{size_download}' "$@"; }
           echo "첫 화면: $(code "$U/")"
           echo "비밀번호 없이: $(code "$U/data/daegu.json") (401이어야 함)"
-          for p in rows.json people.json sale.json r/0.json b/0/00.json; do echo "$p: $(code -H "X-Key: $TOKEN" "$U/data/$p")"; done
+          for p in rows.json people.json sale.json brand.json r/0.json b/0/00.json; do echo "$p: $(code -H "X-Key: $TOKEN" "$U/data/$p")"; done
       - name: 올린 화면 눌러 보기
         if: ${{ !inputs.dry }}
         working-directory: area-site
