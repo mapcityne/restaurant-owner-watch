@@ -8,6 +8,8 @@ const store = { get(k) { try { return JSON.parse(localStorage.getItem('jrg-' + k
 
 // 업종: 가맹 창업비(공정위 2025, 만원), 전국 평균 매출(농식품부 2024, 만원/년), 3년 생존율(국세청 2023, %), 상가정보 업종 번호(near.CATS)
 const KS = ['한식', '중식', '일식', '분식', '치킨', '피자', '카페'];
+// 손님 한 명이 한 번에 쓰는 돈의 처음 값(가정)
+const EAT = { 한식: 11000, 중식: 12000, 일식: 14000, 분식: 8000, 치킨: 20000, 피자: 20000, 카페: 6500 };
 const K = { 한식: [9481, 29106, 50.1, 0], 중식: [10296, 25824, 49.4, 5], 일식: [10331, 33924, 53.8, 6], 분식: [6758, 19017, 46.6, 9], 치킨: [5898, 25473, 45.4, 10], 피자: [6992, 30267, 51, 11], 카페: [10599, 19033, 53.2, 14] };
 const PY = 3.305785;
 const MAT = .407, OPM = .087;  // 재료비 비율, 평균 영업이익률(농식품부 2024)
@@ -71,10 +73,10 @@ function calc() {
   KS.forEach((k, j) => D.forEach((d, i) => {
     const n = d[8][j]; if (n < 5) return;
     const [c0, s0, sv] = K[k], fac = st.how == 'fr' ? (st.br?.k == k ? st.br.cost : c0) : v('fac'), ix = d[2] / n / AK[j], dx = d[2] / d[1] / AD, cr = d[4] / (d[3] + d[4]), rent = Math.round(d[6] * py);
-    const S = s0 / 12 * (1 + .2 * cl(Math.log2(ix), -1, 1)), F = s0 / 12 * (1 - MAT - OPM) - AV.r * 15, pf = S * (1 - MAT) - rent - F - I, be = (F + rent + I) / (1 - MAT), tot = fac + v('dep') + v('key') + v('ad') + v('keep');
+    const S = Math.round(s0 / 12 * (1 + .2 * cl(Math.log2(ix), -1, 1))), F = Math.round(s0 / 12 * (1 - MAT - OPM) - AV.r * 15 + I), pf = S * (1 - MAT) - rent - F, be = (F + rent) / (1 - MAT), tot = fac + v('dep') + v('key') + v('ad') + v('keep');
     const px = meal(d) ? meal(d) / AM : dx;
     const pt = [cl(7.5 * dx, 0, 15) + cl(5 * px, 0, 10), cl(7.5 * ix, 0, 15), cl(20 * (1 - (rent / S - .05) / .1), 0, 20), tot > B ? 0 : cl(15 - (tot / B - .6) / .4 * 10, 0, 15), cl((sv - 40) / 15 * 8, 0, 8) + cl(3.5 * (2 - cr / MC), 0, 7), visit(d[0]) ?? 5].map(Math.round);
-    out.push({ id: k + '|' + d[0], k, d, n, ix, cr, rent, S, F: F + I, pf, be, tot, fac, sv, pt, sc: pt.reduce((a, b) => a + b), over: tot > B });
+    out.push({ id: k + '|' + d[0], k, d, n, ix, cr, rent, S, F, pf, be, tot, fac, sv, pt, sc: pt.reduce((a, b) => a + b), over: tot > B });
   }));
   C = out;
 }
@@ -283,9 +285,9 @@ ${o.av ? `<tr><td><b>이 동네 평균</b></td><td></td><td></td>${has ? '<td></
 }
 
 // ── 손익 ──
-const CTL = [['sS', '한 달 매출', 200, 6000, 10, 2100], ['sC', '재료비 비율', 20, 60, 1, 41], ['sR', '월세', 30, 1000, 1, 102], ['sF', '그 밖의 비용', 100, 2500, 10, 970], ['sM', '내 인건비', 0, 500, 10, 0, '0으로 두면 남는 돈이 모두 내 몫이에요.'], ['sW', '직원 월급', 0, 1000, 10, 0, '그 밖의 비용에 이미 평균 인건비가 들어 있어요. 더 쓸 때만 올리세요.'], ['sD', '배달 비율', 0, 100, 5, 0, '배달 매출의 10%를 수수료로 뺀다고 어림했어요.'], ['sU', '손님 한 명이 쓰는 돈', 3000, 40000, 500, 15000, '처음 값 15,000원은 예시예요.']];
+const CTL = [['sS', '한 달 매출', 200, 6000, 10, 2100], ['sC', '재료비 비율', 20, 60, 1, 41], ['sR', '월세', 30, 1000, 1, 102], ['sF', '그 밖의 비용', 100, 2500, 10, 970], ['sM', '내 인건비', 0, 500, 10, 0, '0으로 두면 남는 돈이 모두 내 몫이에요.'], ['sW', '직원 월급', 0, 1000, 10, 0, '그 밖의 비용에 이미 평균 인건비가 들어 있어요. 더 쓸 때만 올리세요.'], ['sD', '배달 비율', 0, 100, 5, 0, '배달 매출의 10%를 수수료로 뺀다고 어림했어요.'], ['sU', '손님 한 명이 쓰는 돈', 3000, 40000, 500, 15000, '처음 값은 업종마다 저희가 가정한 돈이에요.']];
 const paint = e => e.style.setProperty('--fill', (e.value - e.min) / (e.max - e.min) * 100 + '%');
-function load(c) { st.sim = c.id; $('sS').value = c.S; $('sC').value = 41; $('sR').value = c.rent; $('sF').value = c.F; $('simT').textContent = `${c.k}, ${c.d[0]} 값을 넣었어요. 막대를 움직이면 남는 돈이 바로 바뀌어요.`; sim(); }
+function load(c) { st.sim = c.id; $('sS').value = c.S; $('sC').value = 41; $('sR').value = c.rent; $('sF').value = c.F; $('sU').value = EAT[c.k]; $('simT').textContent = `${c.k}, ${c.d[0]} 값을 넣었어요. 막대를 움직이면 남는 돈이 바로 바뀌어요.`; sim(); }
 function sim() {
   const s0 = v('sS'), S = s0 * st.k, m = 1 - v('sC') / 100 - v('sD') / 100 * .1, fx = v('sR') + v('sF') + v('sM') + v('sW'), N = S * m - fx, be = fx / m, won = i => f(v(i)) + '만원';
   for (const i of ['sS', 'sR', 'sF', 'sM', 'sW']) $(i + 'O').textContent = won(i);
@@ -506,7 +508,7 @@ function more(c) {
 // [묶음, 이름, 값, 적는 법, 클수록 좋은가, 큰 화면에서만]
 function cmpRows() {
   const mo = x => x > 999 ? '못 되찾아요' : mon(x);
-  return [['돈', '드는 돈', c => c.tot, w, 0], ['돈', '한 달 월세', c => c.rent, w, 0], ['돈', '한 달에 남는 돈', c => Math.round(c.pf), w, 1], ['돈', '들인 돈을 되찾는 기간', back, mo, 0], ['장사', '예상 월매출', c => Math.round(c.S), w, 1], ['장사', '손해 안 보는 매출', c => Math.round(c.be), w, 0], ['장사', '하루에 와야 하는 손님', c => Math.ceil(c.be * 1e4 / 15000 / 26), x => f(x) + '명', 0, 1], ['장사', '3년 생존율', c => c.sv, x => x + '%', 1], ['장사', '프랜차이즈 폐점률', c => BR.ind[c.k]?.[2] ?? 0, x => x ? x + '%' : '자료 없음', 0, 1], ['동네', '같은 업종 가게', c => c.n, x => f(x) + '곳', 0], ['동네', '주민', c => c.d[2], x => f(x) + '명', 1, 1], ['동네', '같은 업종 한 곳에 주민', c => Math.round(c.d[2] / c.n), x => f(x) + '명', 1], ['동네', '석 달 동안 닫은 음식점', c => +(c.cr * 100).toFixed(1), x => x + '%', 0], ['동네', '빈 상가', c => c.d[7], x => x + '%', 0, 1]];
+  return [['돈', '드는 돈', c => c.tot, w, 0], ['돈', '한 달 월세', c => c.rent, w, 0], ['돈', '한 달에 남는 돈', c => Math.round(c.pf), w, 1], ['돈', '들인 돈을 되찾는 기간', back, mo, 0], ['장사', '예상 월매출', c => Math.round(c.S), w, 1], ['장사', '손해 안 보는 매출', c => Math.round(c.be), w, 0], ['장사', '하루에 와야 하는 손님', c => Math.ceil(c.be * 1e4 / EAT[c.k] / 26), x => f(x) + '명', 0, 1], ['장사', '3년 생존율', c => c.sv, x => x + '%', 1], ['장사', '프랜차이즈 폐점률', c => BR.ind[c.k]?.[2] ?? 0, x => x ? x + '%' : '자료 없음', 0, 1], ['동네', '같은 업종 가게', c => c.n, x => f(x) + '곳', 0], ['동네', '주민', c => c.d[2], x => f(x) + '명', 1, 1], ['동네', '같은 업종 한 곳에 주민', c => Math.round(c.d[2] / c.n), x => f(x) + '명', 1], ['동네', '석 달 동안 닫은 음식점', c => +(c.cr * 100).toFixed(1), x => x + '%', 0], ['동네', '빈 상가', c => c.d[7], x => x + '%', 0, 1]];
 }
 function compare(S0) {
   const O = S0.slice(0, 80), X = cmp.map(find), nm = c => `${c.k}, ${c.d[0].split(' ').pop()}`;

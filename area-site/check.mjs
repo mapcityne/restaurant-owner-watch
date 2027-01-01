@@ -76,7 +76,7 @@ for (const [n, o] of [['PC', { viewport: { width: 1280, height: 590 } }], ['큰 
       const r = await p.evaluate(async i => { st.ppL = null; st.pp = i; st.ppX = ''; paper(); for (let t = 0; t < 250 && !st.ppL; t++) await new Promise(r => setTimeout(r, 100)); if (!st.ppL) return null; const e = document.createElement('div'); e.innerHTML = st.ppL.join(''); document.body.append(e); const t = [...e.children].map(x => x.innerText); e.remove(); return { n: st.ppn, o: st.ppo, t }; }, id);
       if (!r) { fail('보고서', id, '안 만들어짐'); continue; }
       const m = r.t.join(' ').match(/.{0,30}(NaN|undefined|Infinity|§|\[object).{0,10}/s), z = Math.min(...r.o.map(x => x[1])), ov = r.o.filter(x => x[2] < 0 || x[1] < .86); w = Math.min(w, z);
-      if (m) fail('보고서', id, '숫자 깨짐', m[0]); if (ov.length) fail('보고서', id, '넘치는 쪽', JSON.stringify(ov)); if (r.n < 17) say('보고서', id, '쪽이 적음', r.n);
+      if (m) fail('보고서', id, '숫자 깨짐', m[0]); if (ov.length) fail('보고서', id, '넘치는 쪽', JSON.stringify(ov)); if (r.n < 17) fail('보고서', id, '쪽이 적음', r.n);
       if (id == ids[0]) { say('보고서', id, r.n + '쪽, 쪽마다 남은 높이', r.o.map(x => x[2]).join(',')); r.t.forEach((x, i) => { if (i > 1 && i < 20) say('보고서', i + 1, x.replace(/\s+/g, ' ').slice(0, 2200)); }); }
     }
     say('보고서', ids.length + '곳 만들어 봄, 가장 많이 줄인 비율', w);
