@@ -1,0 +1,19 @@
+# 상권분석 사이트(store.k-apts.co.kr)의 접속 기록 서버. 코드는 모두의 점빵 것(worker/index.js)을 그대로 쓰고 저장소만 따로 둠
+# area-site.yml이 데이터베이스 번호를 채워 올림. 바깥 주소는 없고 gagejari-test Worker만 부를 수 있음
+name = "store-log"
+main = "../worker/index.js"
+compatibility_date = "2025-01-01"
+workers_dev = false
+preview_urls = false
+
+[vars]
+ALLOWED_ORIGINS = "https://store.k-apts.co.kr"
+RETENTION_DAYS = "180"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "store-log"
+database_id = "__D1_ID__"
+
+[triggers]
+crons = ["10 18 * * *"]  # 매일 한국 시간 새벽 3시 10분: 오래된 기록 삭제

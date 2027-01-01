@@ -1,27 +1,45 @@
 name: 상권분석 사이트 올리기 (Cloudflare)
 
 # 창업용 상권분석(area-site)을 Cloudflare에 올림. 지금 사이트(res)와 그 기록은 읽기만 하고 바꾸지 않음. 도중에 실패하면 어제 올린 사이트가 그대로 남음.
-# 필요한 시크릿: CLOUDFLARE_API_TOKEN, REB_KEY, 기록을 푸는 키들, APP_PASSWORD(시험판을 여는 비밀번호로 함께 씀)
+# 필요한 시크릿: CLOUDFLARE_API_TOKEN, REB_KEY, 기록을 푸는 키들, APP_PASSWORD(시험판을 여는 비밀번호로 함께 씀), ADMIN_PASSWORD(관리자 페이지)
 # 주소 store.k-apts.co.kr은 Cloudflare Pages(area-site/pages/_worker.js)가 이 Worker로 넘김
 on:
   schedule:
     - cron: "40 20 * * *"   # 날마다 한국 시각 새벽 5시 40분. 전날 저녁 정부 자료까지 들어간 기록으로 만듦
   push:
     branches: [main]
-    paths: ["area-site/**", ".github/workflows/area-site.yml"]
+    paths: ["area-site/**", "site/ljh.html", "worker/index.js", ".github/workflows/area-site.yml"]
   workflow_dispatch:
+    inputs:
+      dry:
+        description: 자료만 만들어 보고 올리지 않기
+        type: boolean
+        default: false
+      probe:
+        description: 프랜차이즈 자료를 쓸 수 있는지만 확인
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
 concurrency:
-  group: area-site
+  group: area-site${{ inputs.dry && '-dry' || inputs.probe && '-probe' || '' }}
   cancel-in-progress: true
 
 jobs:
-  deploy:
+  brand-probe:
+    if: ${{ inputs.probe }}
     runs-on: ubuntu-24.04-arm
-    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 area-site/brand.py && echo BRAND && cat area-site/public/data/brand.json
+        env:
+          DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
+  deploy:
+    if: ${{ !inputs.probe }}
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 70
     env:
       TZ: Asia/Seoul
       DATA_DIR: ${{ github.workspace }}/state
@@ -47,22 +65,57 @@ jobs:
           DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
           REB_KEY: ${{ secrets.REB_KEY }}
         run: python seal_state.py open && rm -f state.enc
+      - name: 받아 둔 가게 크기 불러오기
+        uses: actions/cache/restore@v4
+        with:
+          path: area-site/size_cache
+          key: size-none
+          restore-keys: size-
+      - name: 가게 크기 받기(하루 한도가 있어 며칠에 걸쳐 채움)
+        continue-on-error: true
+        env:
+          DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
+          SIZE_BUDGET_S: ${{ github.event_name == 'schedule' && '1500' || '200' }}
+        run: python area-site/size.py
+      - name: 가게 크기 저장
+        uses: actions/cache/save@v4
+        continue-on-error: true
+        with:
+          path: area-site/size_cache
+          key: size-${{ github.run_id }}-${{ github.run_attempt }}
       - name: 동네별 숫자 만들기
         env:
           REB_KEY: ${{ secrets.REB_KEY }}
         run: python area-site/export.py
+      - name: 만든 자료 크기 보기
+        run: cd area-site/public/data && ls -lS rows.json r c b/0 | head -60 | awk '{print $5,$9}' && gzip -c rows.json | wc -c
       - name: 받아 둔 서비스인구 엑셀 불러오기
-        uses: actions/cache@v4
+        uses: actions/cache/restore@v4
         with:
           path: area-site/people_cache
-          key: s4u-2025
+          key: people-${{ github.run_id }}
+          restore-keys: |
+            people-
+            s4u-2025
       - name: 동네별 사람 수 만들기
         run: python area-site/people.py
+      - name: 프랜차이즈 브랜드 자료 만들기
+        env:
+          DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
+        run: python area-site/brand.py
+      - name: 서비스인구와 프랜차이즈 자료 저장
+        uses: actions/cache/save@v4
+        continue-on-error: true
+        with:
+          path: area-site/people_cache
+          key: people-${{ github.run_id }}-${{ github.run_attempt }}
       - name: 올리기
+        if: ${{ !inputs.dry }}
         working-directory: area-site
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           APP_PASSWORD: ${{ secrets.APP_PASSWORD }}
+          ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
         run: |
           api() { curl -sS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "$@"; }
           ACC=$(api https://api.cloudflare.com/client/v4/accounts | jq -r '.result[0].id // empty')
@@ -71,7 +124,16 @@ jobs:
           SUB=$(api "https://api.cloudflare.com/client/v4/accounts/$ACC/workers/subdomain" | jq -r '.result.subdomain')
           TOKEN=$(python3 -c "import hashlib,os;print(hashlib.pbkdf2_hmac('sha256',os.environ['APP_PASSWORD'].encode(),b'gagejari-v1',200000).hex(),end='')")
           echo "::add-mask::$TOKEN"
-          jq -n --arg t "$TOKEN" '{SITE_TOKEN:$t}' > /tmp/secrets.json
+          # 접속 기록 서버(따로 둔 저장소)
+          W="npx --yes wrangler@4"
+          ID=$($W d1 list --json | jq -r '.[] | select(.name=="store-log") | .uuid' | head -1)
+          if [ -z "$ID" ]; then $W d1 create store-log > /dev/null; ID=$($W d1 list --json | jq -r '.[] | select(.name=="store-log") | .uuid' | head -1); fi
+          [ -n "$ID" ] || { echo "::error::접속 기록 저장소를 만들지 못했어요."; exit 1; }
+          sed -i "s/__D1_ID__/$ID/" log.toml wrangler.toml
+          jq -n '{ADMIN_PASSWORD:env.ADMIN_PASSWORD}' > /tmp/log.json
+          $W deploy -c log.toml --secrets-file /tmp/log.json; rm -f /tmp/log.json
+          python3 admin.py
+          jq -n --arg t "$TOKEN" '{SITE_TOKEN:$t,ADMIN_PASSWORD:env.ADMIN_PASSWORD}' > /tmp/secrets.json
           npx --yes wrangler@4 deploy --secrets-file /tmp/secrets.json
           rm -f /tmp/secrets.json
           U="https://gagejari-test.$SUB.workers.dev"
@@ -79,10 +141,12 @@ jobs:
           code() { curl -s -o /tmp/r.txt -w '%{http_code} %{size_download}' "$@"; }
           echo "첫 화면: $(code "$U/")"
           echo "비밀번호 없이: $(code "$U/data/daegu.json") (401이어야 함)"
-          for p in daegu.json people.json food.json b/00.json; do echo "$p: $(code -H "X-Key: $TOKEN" "$U/data/$p")"; done
+          for p in rows.json people.json sale.json brand.json r/0.json b/0/00.json; do echo "$p: $(code -H "X-Key: $TOKEN" "$U/data/$p")"; done
       - name: 올린 화면 눌러 보기
+        if: ${{ !inputs.dry }}
         working-directory: area-site
         env:
+          ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
           APP_PASSWORD: ${{ secrets.APP_PASSWORD }}
         run: |
           npm i --no-save --silent playwright@1 && npx playwright install --with-deps chromium > /dev/null 2>&1
