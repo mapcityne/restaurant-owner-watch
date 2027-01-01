@@ -66,7 +66,7 @@ for (const [n, o] of [['PC', { viewport: { width: 1280, height: 590 } }], ['큰 
     for (let i = 0; i < 2; i++) await p.locator('#hpS .tone > .tc').first().locator('.tdl').click();
     await p.waitForFunction(() => !document.querySelector('#hp').open && !/자동 점검 글/.test(document.querySelector('#tl').innerText), null, { timeout: 15000 }); say('의견 쓰기, 답글, 지우기 됨');
   } catch (e) { fail('의견 게시판', e.message.split('\n')[0]); await p.evaluate(() => document.querySelector('#hp').close()); }
-  for (const k of ['compare', 'sim', 'visit', 'data']) { await go(k); await look(p, n, k); await tabs('#v-' + k, async t => { await look(p, n, t); await helps(p, n, '#v-' + k); }); }
+  for (const k of ['compare', 'sim', 'visit', 'paper', 'data']) { await go(k); await look(p, n, k); await tabs('#v-' + k, async t => { await look(p, n, t); await helps(p, n, '#v-' + k); }); }
 }
 // 관리자 페이지: 기록이 보이는지. 기록에는 IP가 있어 내용은 찍지 않음
 if (process.env.ADMIN_PASSWORD) {
