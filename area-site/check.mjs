@@ -40,7 +40,14 @@ for (const [n, o] of [['PC', { viewport: { width: 1280, height: 590 } }], ['큰 
     await p.waitForFunction(() => !/찾는 중/.test(document.querySelector('#sl').textContent), null, { timeout: 30000 }).catch(() => fail(n, s, '매출 안 나옴'));
     await tabs('#v-detail', async t => { const x = await look(p, n, s + ' ' + t); if (n == 'PC' && (s == '서울' || t == 'dt:3')) say(s, t, x.slice(0, 430)); if (t == 'dt:3' && ['서울', '부산'].includes(s) && /자료 없음/.test(x)) fail(s, '유동인구가 비었음'); await helps(p, n, '#v-detail'); });
   }
+  await go('brand'); await tabs('#v-brand', async t => { const x = await look(p, n, t); if (n == 'PC') say('프랜차이즈', t, x.slice(0, 500)); await helps(p, n, '#v-brand'); });
+  if (!await p.locator('#bt tbody tr').count()) fail(n, '프랜차이즈가 비었음');
   await go('report');
+  for (const s of n == 'PC' ? ['대구', '경기', '서울', '부산', '세종'] : ['대구']) {
+    await p.selectOption('#rs', s); await p.waitForFunction(s => document.querySelector('#rl h3')?.textContent.startsWith(s), s, { timeout: 30000 }).catch(() => fail(n, s, '자리 이력 첫 화면 안 나옴'));
+    const x = await look(p, n, '자리 이력 첫 화면 ' + s); if (n == 'PC') say('자리 이력 첫 화면', s, x.slice(150, 700));
+  }
+  await helps(p, n, '#v-report'); await p.selectOption('#rs', '대구'); await p.waitForFunction(() => document.querySelector('#rl h3').textContent.startsWith('대구')); await p.locator('#rl .bb').first().click(); await p.waitForSelector('[data-tb=rp]', { timeout: 30000 }).catch(() => fail(n, '목록에서 누른 건물이 안 나옴'));
   for (const a of n != 'PC' ? ['서울 강남구 테헤란로 152'] : ['중구 달구벌대로 2077', '중구 동성로2길 50', '대구 달서구 상인동 1502', '서울 강남구 테헤란로 152', '경기 수원시 팔달구 인계로 100', '부산 해운대구 구남로 20', '광주 동구 충장로 50', '전남 순천시 중앙로 100', '강원 춘천시 명동길 20', '세종 한누리대로 411', '제주 제주시 중앙로 50']) {
     await p.fill('#addr', a); await p.click('#af button'); await p.waitForFunction(() => !/찾는 중|기다려/.test(document.querySelector('#rp').textContent), null, { timeout: 30000 });
     if (!await p.locator('[data-tb=rp]').count()) { say(n, '주소를 못 찾음', a); continue; }

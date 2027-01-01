@@ -15,7 +15,7 @@ const FIELDS = ['budget', 'keep', 'dep', 'key', 'ad', 'fac', 'loan', 'rate', 'py
 const CHK = ['낮 12시에 지나는 사람이 많아요', '저녁 6시에 지나는 사람이 많아요', '1층이고 간판이 잘 보여요', '역이나 버스 정류장에서 가까워요', '차를 댈 곳이 있어요'];
 const SIDO = { 대구: '대구광역시', 경기: '경기도', 서울: '서울특별시', 경남: '경상남도', 부산: '부산광역시', 경북: '경상북도', 인천: '인천광역시', 강원: '강원특별자치도', 전북: '전북특별자치도', 충남: '충청남도', 충북: '충청북도', 제주: '제주특별자치도', 대전: '대전광역시', 울산: '울산광역시', 세종: '세종특별자치시', '광주·전남': '광주와 전남' };
 const st = { kind: 'all', how: 'my', sort: 'sc', k: 1, cur: null, g: '', pg: 0, tab: {}, rent: null };
-let KEY = '', DB, D, PP, SRC, C = [], cmp = [], vis = store.get('vis') || {}, seen = store.get('seen') || {}, P, AD, MC, AK, AM, AV;
+let KEY = '', BR = { rows: [], ind: {} }, DB, D, PP, SRC, C = [], cmp = [], vis = store.get('vis') || {}, seen = store.get('seen') || {}, P, AD, MC, AK, AM, AV;
 
 // ── 접속 기록(관리자 페이지 ljh.html에서 봄). 기기 번호는 모두의 점빵과 같은 방식 ──
 const LOG = (() => {
@@ -48,7 +48,7 @@ async function get(p) {
 const why = e => e.code == 401 ? '비밀번호가 맞지 않아요.' : e.code == 429 ? '너무 자주 불렀어요. 1분 뒤에 다시 해 주세요.' : '자료를 받지 못했어요. 잠시 뒤 다시 해 주세요.';
 async function enter(key) {
   KEY = key;
-  [DB, PP] = await Promise.all([get('rows.json'), get('people.json')]);
+  [DB, PP, BR] = await Promise.all([get('rows.json'), get('people.json'), get('brand.json').catch(() => BR)]);
   store.set('k', key);
   init();
   $('gate').hidden = true; $('app').hidden = false; route();
@@ -70,7 +70,7 @@ function calc() {
   const B = v('budget'), out = [], I = v('loan') * v('rate') / 1200, py = Math.max(5, v('py'));
   KS.forEach((k, j) => D.forEach((d, i) => {
     const n = d[8][j]; if (n < 5) return;
-    const [c0, s0, sv] = K[k], fac = st.how == 'fr' ? c0 : v('fac'), ix = d[2] / n / AK[j], dx = d[2] / d[1] / AD, cr = d[4] / (d[3] + d[4]), rent = Math.round(d[6] * py);
+    const [c0, s0, sv] = K[k], fac = st.how == 'fr' ? (st.br?.k == k ? st.br.cost : c0) : v('fac'), ix = d[2] / n / AK[j], dx = d[2] / d[1] / AD, cr = d[4] / (d[3] + d[4]), rent = Math.round(d[6] * py);
     const S = s0 / 12 * (1 + .2 * cl(Math.log2(ix), -1, 1)), F = s0 / 12 * (1 - MAT - OPM) - AV.r * 15, pf = S * (1 - MAT) - rent - F - I, be = (F + rent + I) / (1 - MAT), tot = fac + v('dep') + v('key') + v('ad') + v('keep');
     const px = meal(d) ? meal(d) / AM : dx;
     const pt = [cl(7.5 * dx, 0, 15) + cl(5 * px, 0, 10), cl(7.5 * ix, 0, 15), cl(20 * (1 - (rent / S - .05) / .1), 0, 20), tot > B ? 0 : cl(15 - (tot / B - .6) / .4 * 10, 0, 15), cl((sv - 40) / 15 * 8, 0, 8) + cl(3.5 * (2 - cr / MC), 0, 7), visit(d[0]) ?? 5].map(Math.round);
@@ -111,6 +111,8 @@ const HELP = {
   nsale: ['근처 가게의 매출', ['가게마다 버는 돈은 국세청이 공개하지 않아요.', '대신 서울은 그 동네 같은 업종 가게들의 평균 매출을 함께 보여 드려요.', '내 가게의 매출은 전국 업종 평균에서 어림한 값이에요.'], ['mafra', 'ssale']],
   foot: ['유동인구', ['그 시간에 그 동네에 있던 사람 수예요. 통신사 자료로 지방자치단체가 어림해서 공개해요.', '지금은 대구, 서울, 부산이 나와요. 공개하는 방식이 시·도마다 달라서 다른 지역의 사람 수와 바로 견주지는 마세요.'], ['s4u', 'seoul', 'busan']],
   key: ['권리금', ['대구 음식점의 평균 권리금이에요. 이 자리의 권리금이 아니에요.'], ['rone']],
+  bclose: ['프랜차이즈 폐점률', ['한 해 동안 계약이 끝나거나 해지된 가맹점을, 연말에 남은 가맹점과 더한 수로 나눴어요.', '공정거래위원회가 발표하는 폐점률과 셈하는 방법이 조금 달라 숫자가 다를 수 있어요.', '본사가 적어 낸 숫자예요. 주인만 바뀐 가게는 폐점에 넣지 않았어요.'], ['ftcb']],
+  bcost: ['창업비 합계', ['가맹비, 교육비, 보증금, 인테리어 같은 그 밖의 비용을 더한 금액이에요. 본사가 정보공개서에 적은 기준 크기의 값이에요.', '가게 보증금, 권리금, 월세는 들어 있지 않아요.'], ['ftcb']],
   shut: ['문 닫은 비율', ['최근 석 달 동안 문 닫은 음식점을, 영업 중인 곳과 문 닫은 곳을 더한 수로 나눴어요.', '평균의 1.5배를 넘으면 점수가 높아도 Watch로 내려요.'], ['closed']],
 };
 let hpB = null;
@@ -237,6 +239,8 @@ async function within(la, lo, R) {
   for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) L.push(y + '_' + x);
   return (await Promise.all(L.map(cellGet))).flatMap(c => c.s).map(x => [...x, dist(la, lo, x[1], x[2])]).filter(x => x[7] <= R).sort((a, b) => a[7] - b[7]);
 }
+// 크기를 아는 가게의 한 달 매출 어림: 프랜차이즈 업종별 평당 매출(가운데 값) × 크기
+const bySize = (k, p) => { const y = BR.ind[k]?.[3]; return y && p ? f(y * p / 12) + '만원' : '공개 안 됨'; };
 const mid = L => [...L].sort((a, b) => a - b)[L.length >> 1];
 async function spot(c) {
   const box = $('nr'); box.innerHTML = '<p class="note">근처 가게를 찾는 중이에요.</p>';
@@ -259,7 +263,7 @@ async function rdraw() {
 <div class="nrg"><div><svg viewBox="0 0 230 230" role="img" aria-label="가운데에서 본 음식 가게 위치. 위쪽이 북쪽"><circle cx="115" cy="115" r="111" class="dr"/><circle cx="115" cy="115" r="54" class="dh"/>${all.filter(x => x[0] != c).map(dot).join('')}${L.map(dot).join('')}<circle cx="115" cy="115" r="6" class="dc"/></svg><p class="lgd"><span><i class="dc"></i>가운데</span><span><i class="dm"></i>${o.k}</span><span><i class="do"></i>다른 음식점</span></p></div>
 <div class="tbl"><table class="plain num nrt"><thead><tr><th>가게</th><th>거리</th><th>문 연 해</th>${has ? '<th>크기</th>' : ''}<th>한 달 월세 ${est('nrent')}</th><th>한 달 매출 ${est('nsale')}</th></tr></thead><tbody>
 <tr class="mine"><td><b>내 가게</b></td><td></td><td>${now}년</td>${has ? `<td>${o.py}평</td>` : ''}<td>${f(my)}만원</td><td>${f(o.S)}만원</td></tr>
-${o.av ? `<tr><td><b>이 동네 평균</b></td><td></td><td></td>${has ? '<td></td>' : ''}<td></td><td><b>${f(o.av[1])}만원</b> ${src('ssale')}</td></tr>` : ''}${L.slice(o.p * PN, o.p * PN + PN).map(x => { const p = x[5] ? x[5] / PY : 0; return `<tr><td>${esc(x[3])}</td><td>${x[7] < 10 ? '바로 옆' : f(x[7]) + 'm'}</td><td>${x[4] ? x[4] + '년' : '<span class="un">모름</span>'}</td>${has ? `<td>${p ? (p < 10 ? p.toFixed(1) : f(p)) + '평' : '<span class="un">모름</span>'}</td>` : ''}<td>${p ? f(o.rent * p) + '만원' : `<span class="un">${has ? '모름' : '평당 ' + o.rent.toFixed(1) + '만원'}</span>`}</td><td><span class="un">공개 안 됨</span></td></tr>`; }).join('')}</tbody></table>${L.length > PN ? `<div class="pgr"><button class="btn" data-np="-1"${o.p ? '' : ' disabled'}>앞</button><span class="num">${o.p + 1} / ${Math.ceil(L.length / PN)}쪽</span><button class="btn" data-np="1"${(o.p + 1) * PN < L.length ? '' : ' disabled'}>다음</button></div>` : ''}</div></div>
+${o.av ? `<tr><td><b>이 동네 평균</b></td><td></td><td></td>${has ? '<td></td>' : ''}<td></td><td><b>${f(o.av[1])}만원</b> ${src('ssale')}</td></tr>` : ''}${L.slice(o.p * PN, o.p * PN + PN).map(x => { const p = x[5] ? x[5] / PY : 0; return `<tr><td>${esc(x[3])}</td><td>${x[7] < 10 ? '바로 옆' : f(x[7]) + 'm'}</td><td>${x[4] ? x[4] + '년' : '<span class="un">모름</span>'}</td>${has ? `<td>${p ? (p < 10 ? p.toFixed(1) : f(p)) + '평' : '<span class="un">모름</span>'}</td>` : ''}<td>${p ? f(o.rent * p) + '만원' : `<span class="un">${has ? '모름' : '평당 ' + o.rent.toFixed(1) + '만원'}</span>`}</td><td><span class="un">${bySize(o.k, p)}</span></td></tr>`; }).join('')}</tbody></table>${L.length > PN ? `<div class="pgr"><button class="btn" data-np="-1"${o.p ? '' : ' disabled'}>앞</button><span class="num">${o.p + 1} / ${Math.ceil(L.length / PN)}쪽</span><button class="btn" data-np="1"${(o.p + 1) * PN < L.length ? '' : ' disabled'}>다음</button></div>` : ''}</div></div>
 <p class="note">${o.at} 월세와 매출은 그 가게가 실제로 내고 버는 돈이 아니에요.</p>`;
   fit();
 }
@@ -278,6 +282,21 @@ function sim() {
   $('oT').innerHTML = [['절반만 팔리면', .5], ['20% 덜 팔리면', .8], ['그대로 팔리면', 1], ['20% 더 팔리면', 1.2]].map(x => { const n = s0 * x[1] * m - fx; return `<tr><td>${x[0]}</td><td>${f(s0 * x[1])}만원</td><td class="${n < 0 ? 'bad' : 'good'}">${n < 0 ? f(-n) + '만원 모자라요' : f(n) + '만원 남아요'}</td></tr>`; }).join('');
   q('input[type=range]').forEach(paint); st.net = N; side();
 }
+
+// ── 프랜차이즈(공정위 정보공개서) ──
+const clo = x => (x[5] + x[6]) / Math.max(1, x[3] + x[5] + x[6]) * 100;
+function brands() {
+  const k = $('bk').value, PN = phone() ? (innerHeight < 700 ? 6 : 9) : innerHeight < 700 ? 9 : 12, by = { n: (a, b) => b[3] - a[3], cl: (a, b) => clo(a) - clo(b) || b[3] - a[3], sal: (a, b) => b[8] - a[8], cost: (a, b) => (a[14] || 1e9) - (b[14] || 1e9) }[st.bs || 'n'];
+  const L = BR.rows.filter(x => k == 'all' || x[2] == k).sort(by), n = Math.ceil(L.length / PN); st.bp = cl(st.bp || 0, 0, Math.max(0, n - 1));
+  const no = '<span class="un">없음</span>';
+  $('bn').textContent = BR.rows.length ? `${BR.yr}년 공정거래위원회 가맹정보에서 가맹점이 많은 음식 브랜드 ${BR.rows.length}개를 골랐어요. 브랜드를 누르면 그 창업비로 추천을 다시 셈해요.` : '프랜차이즈 자료를 아직 받지 못했어요.';
+  $('bt').innerHTML = `<table class="plain num brt"><thead><tr><th>브랜드</th><th class="pc">업종</th><th>가맹점</th><th class="pc">새로 연 곳</th><th>폐점률 ${qm('bclose')}</th><th>한 달 매출</th><th class="pc">가맹비와 교육비</th><th>창업비 합계 ${qm('bcost')}</th></tr></thead><tbody>${L.slice(st.bp * PN, st.bp * PN + PN).map(x => { const i = BR.rows.indexOf(x), c = clo(x); return `<tr class="${st.br?.i == i ? 'mine' : ''}"><td><button class="bb" data-br="${i}" aria-pressed="${st.br?.i == i}">${esc(x[0])}</button></td><td class="pc">${x[2]}</td><td>${f(x[3])}곳</td><td class="pc">${f(x[4])}곳</td><td class="${c > 15 ? 'bad' : ''}">${c.toFixed(1)}%</td><td>${x[8] ? f(x[8] / 12) + '만원' : no}</td><td class="pc">${x[14] ? f(x[10] + x[11]) + '만원' : no}</td><td>${x[14] ? w(x[14]) : no}</td></tr>`; }).join('')}</tbody></table>`;
+  $('bp').innerHTML = (n > 1 ? `<button class="btn" data-bpg="-1"${st.bp ? '' : ' disabled'}>앞 쪽</button><span class="num">${st.bp + 1} / ${n}쪽</span><button class="btn" data-bpg="1"${st.bp < n - 1 ? '' : ' disabled'}>다음 쪽</button>` : '') + `<span>${src('ftcb')}</span>`;
+  const I = Object.entries(BR.ind).filter(x => x[1][1] >= 300).sort((a, b) => b[1][2] - a[1][2]), mx = Math.max(1, ...I.map(x => x[1][2]));
+  $('bi').innerHTML = `<h4>업종별 폐점률 ${qm('bclose')} ${src('ftcb')}</h4><div class="ibr num">${I.map(([k, x]) => `<span>${k}</span><u><i style="width:${x[2] / mx * 100}%"></i></u><b>${x[2]}%</b><small>가맹점 ${f(x[1])}곳</small>`).join('')}</div><p class="note">혼자 차리는 가게는 이 숫자 대신 "자세히 보기"의 동네 폐업 비율을 보세요.</p>`;
+  pen(); side(); fit();
+}
+function pen() { $('pO').textContent = w(v('pR') * v('pM') + v('pF') + v('pW')); }
 
 // ── 비교 ──
 function compare() {
@@ -330,10 +349,25 @@ async function around(rn, road, no) {
   return i < 0 ? null : { b: B[i], no: L[i] };
 }
 const ym = s => s.slice(0, 4) + '.' + s.slice(4, 6), months = (a, b) => (b.slice(0, 4) - a.slice(0, 4)) * 12 + (b.slice(4, 6) - a.slice(4, 6)) - (b.slice(6) < a.slice(6)), span = m => m < 1 ? '한 달 안' : (m > 11 ? Math.floor(m / 12) + '년 ' : '') + (m % 12 ? m % 12 + '개월' : '');
+// 주소를 넣기 전에 보이는 첫 화면: 고른 지역의 실제 기록
+async function land() {
+  const box = $('rl'), rg = $('rs').value, n = regNo(rg); if (n < 0) return;
+  let T, G; try { [T, G] = await Promise.all([load1(`t/${n}.json`), load1(`r/${n}.json`)]); } catch (e) { box.innerHTML = `<p class="note">${why(e)}</p>`; return; }
+  if ($('rs').value != rg) return;
+  if (st.lr != rg) { st.lr = rg; st.ld = ''; }
+  if (!T['']) { box.innerHTML = '<p class="note">이 지역의 기록을 아직 모으지 못했어요.</p>'; return; }
+  const d = T[st.ld] ? st.ld : '', [Y0, H, avg, mv, old] = T[d], Y = DB.made.slice(5, 7) == '01' ? Y0.slice(0, -1) : Y0, all = sum(H, x => x), y0 = 2016, PN = phone() ? (innerHeight < 700 ? 3 : 5) : innerHeight < 700 ? 6 : 11, O = Object.entries(G.dong).filter(([k]) => !d || k == d).reduce((a, [, x]) => [a[0] + x.open, a[1] + x.closed], [0, 0]), nm = d ? d.split(' ').pop() : rg, mx = Y.indexOf(Math.max(...Y)), a = x => `<button class="bb" data-ad="${esc(x)}">${esc(x)}</button>`;
+  box.innerHTML = `<div class="lh"><h3>${esc(nm)}의 실제 기록</h3><select id="ld" aria-label="동네"><option value="">${rg} 전체</option>${Object.keys(T).filter(x => x && G.dong[x]).sort((p, q) => p.localeCompare(q, 'ko')).map(x => `<option${x == d ? ' selected' : ''}>${esc(x)}</option>`).join('')}</select></div>
+<div class="r-stats num"><div><span>지금 영업하는 음식점</span><b>${f(O[0])}곳</b></div><div><span>석 달 동안 문 닫은 곳 ${qm('shut')}</span><b>${f(O[1])}곳</b></div><div><span>문 닫은 가게가 버틴 기간 ${qm('held')}</span><b>${all ? span(avg) : '기록 없음'}</b></div><div><span>3년을 못 채운 가게</span><b>${all ? Math.round((H[0] + H[1]) / all * 100) + '%' : '기록 없음'}</b></div></div>
+<div class="g3 num"><div><h4>음식점이 자주 바뀐 건물</h4>${mv.length ? `<table class="plain"><thead><tr><th>주소</th><th>문 닫은 곳</th><th>평균 기간</th></tr></thead><tbody>${mv.slice(0, PN).map(x => `<tr><td>${a(x[0])}</td><td>${x[1]}곳</td><td>${span(x[2])}</td></tr>`).join('')}</tbody></table>` : '<p class="note">세 번 넘게 문 닫은 건물이 없어요.</p>'}</div>
+<div class="pc"><h4>오래된 가게가 있는 건물</h4>${old.length ? `<table class="plain"><thead><tr><th>주소</th><th>허가받은 해</th><th>문 닫은 곳</th></tr></thead><tbody>${old.slice(0, PN).map(x => `<tr><td>${a(x[0])}</td><td>${x[1]}년</td><td>${x[2]}곳</td></tr>`).join('')}</tbody></table>` : '<p class="note">15년 넘은 가게를 찾지 못했어요.</p>'}</div>
+<div class="pc"><h4>해마다 문 닫은 음식점 ${src('closed')}</h4>${bars(Y, Y.map((_, i) => (y0 + i) % 100 + '년'), { hi: i => i == mx, lab: i => i == mx || i == Y.length - 1, tick: i => i % 2 == 0 })}<p class="note">${y0 + mx}년에 ${f(Y[mx])}곳으로 가장 많았어요. ${Y == Y0 ? `${y0 + Y.length - 1}년은 지금까지의 수예요.` : ''}</p></div></div><p class="note">주소를 누르면 그 자리의 이력을 바로 보여 드려요. 2016년부터의 기록이고, 여러 가게가 든 큰 건물은 뺐어요.</p>`;
+  fit();
+}
 async function report(e) {
   e?.preventDefault();
   const t = $('addr').value; if (!t.trim()) return $('addr').focus();
-  $('v-report').classList.remove('has'); const box = (h, p) => $('rp').innerHTML = `<div class="empty"><b>${h}</b>${p}</div>`;
+  $('v-report').classList.remove('has'); $('v-report').classList.add('q'); const box = (h, p) => $('rp').innerHTML = `<div class="empty"><b>${h}</b>${p}</div>`;
   box('찾는 중이에요', '');
   let r;
   let food = null;
@@ -348,7 +382,7 @@ async function report(e) {
   st.rent = R.r;
   const sch = la ? G.school.map(s => [s[0], dist(la, lo, s[1], s[2])]).filter(s => s[1] <= 1000).sort((a, b) => a[1] - b[1]).slice(0, 5) : [], five = H.filter(x => x[1] >= String(+DB.made.slice(0, 4) - 5)).length;
   const ver = r.from ? ['warn', '둘레만 셌어요'] : H.length >= 30 ? ['warn', '가게가 많은 건물이에요'] : five >= 3 || (M.length > 1 && avg < 36) ? ['warn', '까닭을 물어보세요'] : ['ok', H.length ? '자주 바뀐 자리는 아니에요' : '문 닫은 기록이 없어요'];
-  $('rp').innerHTML = `<div class="report-card"><div class="r-head"><div><h3>${esc(r.at)}</h3><p>${dong ? esc(dong) + (/[읍면동]$/.test(dong) ? '이에요. ' : '예요. ') : ''}${k}${'피자카페'.includes(k) ? '를' : '을'} 연다고 보고 둘레를 셌어요.${r.from ? ` 이 건물은 음식점 기록이 없어서 같은 길 ${r.from}번을 기준으로 셌어요.` : r.spot ? ` 건물 위치를 몰라서 같은 길 ${r.spot}번을 기준으로 셌어요.` : ''}</p></div><span class="verdict ${ver[0]}">${ver[1]}</span></div>${tabs('rp', ['요약', '열고 닫은 기록', '근처 가게', '유동인구', '더 볼 것'])}`
+  $('rp').innerHTML = `<div class="report-card"><div class="r-head"><div><h3>${esc(r.at)}</h3><p>${dong ? esc(dong) + (/[읍면동]$/.test(dong) ? '이에요. ' : '예요. ') : ''}${k}${'피자카페'.includes(k) ? '를' : '을'} 연다고 보고 둘레를 셌어요.${r.from ? ` 이 건물은 음식점 기록이 없어서 같은 길 ${r.from}번을 기준으로 셌어요.` : r.spot ? ` 건물 위치를 몰라서 같은 길 ${r.spot}번을 기준으로 셌어요.` : ''}</p></div><span class="verdict ${ver[0]}">${ver[1]}</span><button class="btn" data-rb="1">다른 자리 보기</button></div>${tabs('rp', ['요약', '열고 닫은 기록', '근처 가게', '유동인구', '더 볼 것'])}`
     + tp('rp', 0, `<div class="r-stats num"><div><span>평균 버틴 기간 ${qm('held')}</span><b>${M.length ? span(avg) : '기록 없음'}</b><small>2016년부터 문 닫은 음식점 ${H.length}곳</small></div><div><span>500m 안 ${k} ${qm('around')}</span><b>${near ? f(same) + '곳' : '위치 모름'}</b><small>${near ? `음식 가게 ${f(near.length)}곳 가운데 ${near.length ? Math.round(same / near.length * 100) : 0}%` : '건물 위치를 몰라 세지 못했어요'}</small></div><div><span>빈 상가 비율 ${qm('empty')}</span><b>${R.v}%</b><small>${esc(rn)}, 작은 상가</small></div><div><span>월세 흐름 ${qm('trend')}</span><b>${i0 ? Math.abs(dv).toFixed(1) + '% ' + (dv < 0 ? '내림' : '오름') : '자료 없음'}</b><small>${i0 ? `${i0[0].slice(0, 4)}년 ${+i0[0].slice(4)}분기와 견줌` : ''}</small></div></div>
 <div class="gauge"><div class="g-cap"><span>이 월세, 비싼가요</span><span class="inl num"><label>부른 월세 <input type="number" id="ask" inputmode="numeric" value="${Math.round(R.r * 15)}"> 만원</label><label><input type="number" id="askp" inputmode="numeric" value="15"> 평</label></span></div><div class="g-bar"><i class="s1"></i><i class="s2"></i><i class="s3"></i><div class="g-pin" id="pin"></div></div><div class="g-ends"><span>30% 싸요</span><span>조사한 월세</span><span>30% 비싸요</span></div><p class="g-text" id="askT"></p></div>
 `) + tp('rp', 1, `<h4>열고 닫은 기록 ${src('closed')}</h4>${H.length ? `<div id="hs"></div><p class="note">${H.length >= 30 ? '백화점이나 큰 상가처럼 여러 가게가 함께 든 건물이라, 잠깐 열고 닫은 가게도 들어 있어요. ' : ''}같은 건물의 다른 층 가게일 수도 있어요. 까닭이 월세였는지 손님이었는지 건물 주인과 옆 가게에 물어보세요.</p>` : '<p class="note">2016년부터 이 건물에서 문 닫은 음식점 기록이 없어요.</p>'}
@@ -405,6 +439,7 @@ function sources() {
     ['deal', '상가 실거래가', '국토교통부', '최근 1년 상가 매매가', made, '날마다', 'https://rt.molit.go.kr/']]],
   ['전국 값', [
     ['ftc', '가맹 정보공개서', '공정위', '업종별 창업비', '2025년', '한 해에 한 번', 'https://franchise.ftc.go.kr/'],
+    ['ftcb', '브랜드별 가맹점과 창업 금액', '공정위', '브랜드별 가맹점 수, 폐점률, 평균 매출, 창업비', BR.yr + '년', '한 해에 한 번', 'https://www.data.go.kr/data/15110241/openapi.do'],
     ['mafra', '외식업체 경영실태 조사', '농식품부', '업종별 평균 매출, 재료비 비율', '2024년', '한 해에 한 번', 'https://www.mafra.go.kr/bbs/home/792/577439/artclView.do'],
     ['nts', '생활업종 생존율', '국세청', '업종별 3년 생존율', '2023년', '한 해에 한 번', 'http://joseplus.com/news/newsview.php?ncode=1065602898102777']]],
   ['직접 넣는 값', [['visit', '현장 점수', '직접 확인', '직접 가서 체크한 것', '', '', '']]]];
@@ -420,6 +455,7 @@ function sources() {
     rone: ["한국부동산원이 작은 상가의 1층을 조사한 값이에요. 보증금을 월세로 바꿔 더하고, 관리비는 뺀 값이에요.", "그 상권의 평균이라 이 건물의 월세와는 달라요. 상권 조사가 없는 동네는 시 전체 평균을 써요."],
     deal: ["국토교통부 실거래가(상가와 상가건물)의 가운데 값이에요.", "그 동네에 1년 동안 거래가 적으면 구 전체 값을 써요."],
     ftc: ["프랜차이즈 본사가 공정거래위원회에 등록한 창업비의 업종 평균이에요.", "가맹비, 교육비, 시설비가 들어 있고 점포를 얻는 돈은 빠져 있어요."],
+    ftcb: ["프랜차이즈 본사가 공정거래위원회에 등록한 정보공개서의 숫자예요.", "매출은 가맹점 평균이라 내 가게의 매출과 다를 수 있어요. 적어 내지 않은 브랜드는 없음으로 보여요."],
     mafra: ["농림축산식품부가 해마다 외식업체를 찾아가 조사한 전국 평균이에요.", "큰 가게도 들어 있어서 작은 가게는 이보다 적게 팔 수 있어요."],
     nts: ["국세청이 낸 업종별 전국 값이에요. 가게를 연 뒤 3년이 지나도 영업하는 비율이에요.", "이 자리나 이 동네의 생존율이 아니에요."],
     visit: ['내가 "계약 전 확인"에서 체크한 것이에요. 하나에 2점이고, 가 보기 전에는 5점으로 둬요.', "이 기기에만 남아요."],
@@ -431,7 +467,7 @@ function sources() {
 }
 
 // ── 화면 옮기기: 주소 뒤 #으로 기억해 뒤로 가기가 됨 ──
-const STEP = ['home', 'list', 'detail', 'compare', 'report', 'sim', 'visit'], VIEWS = [...STEP, 'data'], SNAME = { home: '조건 정하기', list: '추천 가게', detail: '자세히 보기', compare: '후보 비교', report: '자리 이력', sim: '손익 계산', visit: '계약 전 확인' };
+const STEP = ['home', 'list', 'detail', 'brand', 'compare', 'report', 'sim', 'visit'], VIEWS = [...STEP, 'data'], SNAME = { home: '조건 정하기', list: '추천 가게', detail: '자세히 보기', brand: '프랜차이즈', compare: '후보 비교', report: '자리 이력', sim: '손익 계산', visit: '계약 전 확인' };
 const phone = () => innerWidth < 900;
 const tabs = (n, L) => `<div class="tabs" role="tablist" data-tb="${n}">${L.map((x, i) => `<button role="tab" data-t="${n}:${i}" class="${i == (st.tab[n] || 0) ? 'on' : ''}" aria-selected="${i == (st.tab[n] || 0)}">${x}</button>`).join('')}</div>`;
 const tp = (n, i, h) => `<div class="tp" data-tp="${n}:${i}"${i == (st.tab[n] || 0) ? '' : ' hidden'}>${h}</div>`;
@@ -453,7 +489,7 @@ function fit() {
 addEventListener('resize', () => { if (DB && !$('app').hidden) { fit(); } });
 let cur = 'home';
 function side() {
-  const c = find(st.cur), sd = $('sido').value, rg = $('region').value, kd = st.kind == 'all' ? '모든 업종' : st.kind, V = { home: `${w(v('budget'))}, ${rg == 'all' ? (sd == 'all' ? '전국' : sd) : rg.split(' ').slice(1).join(' ')}, ${kd}`, list: f(st.cnt || 0) + '곳', detail: c ? `${c.k}, ${c.d[0].split(' ').slice(-2).join(' ')}` : '', compare: cmp.length + '곳', report: st.at ? st.at.split(' ').slice(-2).join(' ') : '주소를 넣어요', sim: st.net == null ? '' : st.net < 0 ? f(-st.net) + '만원 모자라요' : '한 달 ' + f(st.net) + '만원', visit: `체크 ${sum(vis[$('vp').value] || [], x => x)} / 5` };
+  const c = find(st.cur), sd = $('sido').value, rg = $('region').value, kd = st.kind == 'all' ? '모든 업종' : st.kind, V = { home: `${w(v('budget'))}, ${rg == 'all' ? (sd == 'all' ? '전국' : sd) : rg.split(' ').slice(1).join(' ')}, ${kd}`, list: f(st.cnt || 0) + '곳', detail: c ? `${c.k}, ${c.d[0].split(' ').slice(-2).join(' ')}` : '', brand: st.br ? st.br.nm : st.how == 'fr' ? '브랜드를 골라요' : BR.rows.length + '개 브랜드', compare: cmp.length + '곳', report: st.at ? st.at.split(' ').slice(-2).join(' ') : '주소를 넣어요', sim: st.net == null ? '' : st.net < 0 ? f(-st.net) + '만원 모자라요' : '한 달 ' + f(st.net) + '만원', visit: `체크 ${sum(vis[$('vp').value] || [], x => x)} / 5` };
   for (const k in V) $('ss-' + k).textContent = V[k];
   const i = STEP.indexOf(cur);
   q('#steps button').forEach((b, n) => { b.classList.toggle('on', n == i); b.classList.toggle('done', i > n); b.toggleAttribute('aria-current', n == i); });
@@ -471,7 +507,7 @@ function route() {
   const d = h.startsWith('detail/') && find(h.slice(7)), x = d ? 'detail' : VIEWS.includes(h) && h != 'detail' ? h : 'home';
   q('.view').forEach(e => e.hidden = e.id != 'v-' + x);
   cur = x;
-  if (d) { if (st.cur != d.id) st.tab.dt = 0; st.cur = d.id; detail(); } else if (x == 'visit') { const c = find(st.cur); if (c && st.vd != c.d[0]) { st.vd = c.d[0]; $('vr').value = regOf(st.vd); dongs('vp', regOf(st.vd)); $('vp').value = st.vd; } field(); } else if (x == 'list') draw();
+  if (d) { if (st.cur != d.id) st.tab.dt = 0; st.cur = d.id; detail(); } else if (x == 'visit') { const c = find(st.cur); if (c && st.vd != c.d[0]) { st.vd = c.d[0]; $('vr').value = regOf(st.vd); dongs('vp', regOf(st.vd)); $('vp').value = st.vd; } field(); } else if (x == 'report' && !$('v-report').classList.contains('q')) land(); else if (x == 'list') draw(); else if (x == 'brand') brands();
   side(); fit();
 }
 addEventListener('hashchange', route);
@@ -491,6 +527,11 @@ document.addEventListener('click', e => {
   if (d.budget) { $('budget').value = $('budgetNum').value = d.budget; draw(); return sim(); }
   if (d.v) { st[b.parentNode.id] = d.v; st.pg = 0; [...b.parentNode.children].forEach(x => x.classList.toggle('on', x == b)); return draw(); }
   if (d.t) { const [n, i] = d.t.split(':'); return tab(n, +i); }
+  if (d.bs) { st.bs = d.bs; st.bp = 0; q('[data-bs]').forEach(x => x.classList.toggle('on', x == b)); return brands(); }
+  if (d.bpg) { st.bp += +d.bpg; return brands(); }
+  if (d.br) { const x = BR.rows[d.br], on = st.br?.i == d.br; st.br = on ? null : { i: d.br, nm: x[0], k: x[2], cost: x[14] }; if (!on) { st.how = 'fr'; [...$('how').children].forEach(y => y.classList.toggle('on', y.dataset.v == 'fr')); } draw(); return brands(); }
+  if (d.ad) { $('addr').value = d.ad; return report(); }
+  if (d.rb) { $('v-report').classList.remove('has', 'q'); $('rp').innerHTML = ''; $('addr').value = ''; st.at = ''; side(); return land(); }
   if (d.og) { b.parentNode.nextElementSibling.dataset.i = d.og; [...b.parentNode.children].forEach(x => x.classList.toggle('on', x == b)); return fit(); }
   if (d.np) { NR.p += +d.np; return rdraw(); }
   if (d.hp2) { st.hp += +d.hp2; return hist(); }
@@ -510,6 +551,10 @@ document.addEventListener('input', e => {
   if (t.classList.contains('vk')) { vis[$('vp').value] = q('.vk').map(x => +x.checked); store.set('vis', vis); field(); return draw(); }
   if (t.classList.contains('sn')) { (seen[$('vp').value] ||= [])[+t.dataset.i] = t.value; return store.set('seen', seen); }
   if (t.id == 'ask' || t.id == 'askp') return ask();
+  if (t.id == 'rs') { $('v-report').classList.remove('has', 'q'); $('rp').innerHTML = ''; return land(); }
+  if (t.id == 'ld') { st.ld = t.value; return land(); }
+  if (t.id == 'bk') { st.bp = 0; return brands(); }
+  if (/^p[RMFW]$/.test(t.id)) return pen();
   if (/^s[A-Z]$/.test(t.id)) return sim();
   if (t.closest('.finder')) { st.pg = 0; draw(); sim(); }
 });
@@ -532,6 +577,7 @@ function init() {
   for (const k in vis) if (!D.some(d => d[0] == k) && D.some(d => d[0] == '대구 ' + k)) { vis['대구 ' + k] = vis[k]; delete vis[k]; } // 대구만 있던 때 적은 것
   for (const k in seen) if (D.some(d => d[0] == '대구 ' + k)) { seen['대구 ' + k] = seen[k]; delete seen[k]; }
   $('kind').innerHTML = ['all', ...KS].map(k => `<button data-v="${k}">${k == 'all' ? '전체' : k}</button>`).join('');
+  const bk = [...new Set(BR.rows.map(x => x[2]))]; $('bk').innerHTML = '<option value="all">모든 업종</option>' + bk.map(x => `<option>${x}</option>`).join('');
   $('ak').innerHTML = KS.map(k => `<option>${k}</option>`).join('');
   $('ctl').innerHTML = CTL.map(c => `<div class="ctl"><div class="ctl-label"><span>${c[1]}</span><output id="${c[0]}O"></output></div><input type="range" id="${c[0]}" min="${c[2]}" max="${c[3]}" step="${c[4]}" value="${c[5]}" aria-label="${c[1]}">${c[6] ? `<p class="note">${c[6]}</p>` : ''}</div>`).join('');
   if (!phone()) document.querySelector('.mo').open = true;

@@ -4,6 +4,7 @@
   rows.json        전국 후보 동네의 숫자(첫 화면과 점수)
   r/<번호>.json    지역 하나의 동네 자료, 임대 상권, 학교(번호는 rows.json의 regs 차례)
   b/<번호>/00~ff.json  건물마다 음식점이 열고 닫은 날짜
+  t/<번호>.json    동네마다 [문 닫은 해, 버틴 기간, 자주 바뀐 건물, 오래된 가게가 있는 건물]
   c/<칸>.json      음식 가게 [업종, 위도, 경도, 상호, 허가 연도, 크기(㎡), 동]
 지금 사이트가 모아 둔 기록(state)을 읽기만 함. 대표자 이름, 사장이 바뀐 가게 이름, 가게별 처분은 넣지 않음.
 임대료·공실률은 한국부동산원에서 새로 받음(REB_KEY).
@@ -123,6 +124,36 @@ def rent_areas(A):
     return pick
 
 
+def tops_of(B, lab, t):
+    """지역 → {동('' 이면 지역 전체): [해마다 문 닫은 곳 수, 버틴 기간 다섯 칸, 평균 개월, 자주 바뀐 건물, 오래된 가게가 있는 건물]}.
+    여러 가게가 든 큰 건물은 자리 하나의 이력으로 볼 수 없어 건물 목록에서 뺌."""
+    yr, out = int(t[:4]), {}
+    G = collections.defaultdict(lambda: [collections.Counter(), [0] * 5, [0, 0], [], []])
+    for k, b in B.items():
+        if b[6] not in REGS or not b[1]:
+            continue
+        n, L, got = REGS.index(b[6]), sorted(b[2].values(), key=lambda x: x[1]), []
+        ms = [(int(z[:4]) - int(a[:4])) * 12 + int(z[4:6]) - int(a[4:6]) for a, z in L]
+        if k in lab and max(b[5], len(b[4])) <= 4 and 3 <= len(L) <= 15:
+            got.append((3, (-len(L), sum(ms)), [lab[k], len(L), round(sum(ms) / len(ms)), L[-1][1][:6], len(b[4])]))
+        if k in lab and b[4] and max(b[5], len(b[4])) <= 4 and min(b[4]) <= yr - 15:
+            got.append((4, (min(b[4]), len(L)), [lab[k], min(b[4]), len(L), len(b[4])]))
+        for d in ("", b[1].split(" ", 1)[-1]):
+            g = G[n, d]
+            for (a, z), m in zip(L, ms):
+                if z >= "2016":
+                    g[0][int(z[:4])] += 1
+                g[1][sum(m >= x for x in (12, 36, 60, 120))] += 1
+                g[2][0] += m
+                g[2][1] += 1
+            for i, s, x in got:
+                g[i].append((s, x))
+    for (n, d), g in G.items():
+        top = lambda L: [x for _, x in sorted(L, key=lambda x: (x[0], x[1][0]))[:20 if not d else 10]]
+        out.setdefault(n, {})[d] = [[g[0][y] for y in range(2016, yr + 1)], g[1], round(g[2][0] / g[2][1]) if g[2][1] else 0, top(g[3]), top(g[4])]
+    return out
+
+
 def main():
     now, today = dt.datetime.now(), dt.date.today()
     t, since = day(today), day(today - dt.timedelta(days=area.DAYS))
@@ -177,6 +208,13 @@ def main():
                 xy[s[6]].append((s[1], s[2]))
         say("음식 가게", len(shops), "건물", len(B), "새로 연 가게", sum(s[4] > 0 for s in shops.values()))
 
+        lab = {}  # 건물 → 사람이 읽는 도로명 주소(시·도는 뺌)
+
+        def label(k, ad):
+            m = near._ROAD.match(" ".join((ad or "").split()))
+            if m and k:
+                lab.setdefault(same.get(k, k), " ".join(m.group(1).split()[1:]) + " " + m.group(2).replace(" ", ""))
+
         def at(k, d):
             """건물 칸. 상가정보에 없는 건물은 동을 아는 것만 새로 만듦."""
             k = same.get(k, k)
@@ -194,6 +232,7 @@ def main():
                 d, a = dong(c["addr"]), area.digits(c["prms_dt"])
                 extra.append((c["lcns_no"], a, c["closed_dt"], d))
                 gone.append((c["lcns_no"], a, c["closed_dt"], near.addr_key(c["addr"]), d))
+                label(gone[-1][3], c["addr"])
         for lc, a, z, k, d in gone:
             if not z or z > t:
                 continue
@@ -219,6 +258,7 @@ def main():
             pre[r][ad.split(None, 1)[0]] += 1
             k = near.addr_key(ad)
             b = at(k, dong(ad))
+            label(k, ad)
             if b and "1950" <= lc[:4] <= t[:4]:
                 y = int(lc[:4])
                 b[4].append(y)
@@ -317,6 +357,8 @@ def main():
             h = hx(k)
             sh[REGS.index(b[6]), h[:2]][h] = [*(b[0] or (0, 0)), b[1].split(" ", 1)[-1], sorted(b[2].values(), key=lambda x: (x[1], x[0])), sorted(b[3]), sorted(b[4]), b[5]]
             n_b += bool(b[2])
+    for n, x in tops_of(B, lab, t).items():
+        size["건물 순위"] += write("t/%d.json" % n, x)
     for a, k in same.items():  # 지번 주소로 찾아도 같은 건물로
         if a not in B and B[k][6] in REGS:
             sh[REGS.index(B[k][6]), hx(a)[:2]][hx(a)] = hx(k)
