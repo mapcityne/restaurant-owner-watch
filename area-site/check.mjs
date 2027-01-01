@@ -3,6 +3,17 @@ import { chromium } from 'playwright';
 const U = 'https://store.k-apts.co.kr/', b = await chromium.launch();
 let bad = 0;
 const say = (...a) => console.log('[확인]', ...a), fail = (...a) => { bad++; say('문제', ...a); };
+// 화면에 있는 물음표와 자료 이름을 종류마다 한 번씩 눌러 설명 창이 뜨는지 봄
+const helps = async (p, n, v) => {
+  const K = await p.evaluate(v => [...new Set([...document.querySelectorAll(v + ' [data-h]')].map(x => x.dataset.h))], v);
+  for (const k of K) {
+    await p.locator(`${v} [data-h="${k}"]`).first().click();
+    const t = await p.evaluate(() => document.querySelector('#hp').open && document.querySelector('#hpS').innerText);
+    if (!t || t.length < 30 || /undefined/.test(t)) fail(n, v, k, '설명 창이 안 뜸');
+    await p.click('#hpX');
+  }
+  return K.length;
+};
 for (const [n, o] of [['PC', { viewport: { width: 1280, height: 720 } }], ['휴대폰', { viewport: { width: 360, height: 740 }, isMobile: true, hasTouch: true }]]) {
   const p = await (await b.newContext(o)).newPage();
   p.on('pageerror', e => fail(n, e.message));
@@ -17,6 +28,7 @@ for (const [n, o] of [['PC', { viewport: { width: 1280, height: 720 } }], ['휴�
   for (let i = 0; i < Math.min(N, 3); i++) {
     await p.locator('.pick').nth(i).click(); await p.waitForSelector('#v-detail:not([hidden])');
     const t = await p.textContent('#dt'); if (/NaN|undefined|Infinity/.test(t)) fail(n, '자세히', t.match(/.{30}(NaN|undefined|Infinity).{10}/s)?.[0]);
+    if (!i) say(n, '설명 창', await helps(p, n, '#dt'), '개'); if (!/매출 추이\s*자료 없음/.test(t)) fail(n, '카드 매출 칸 없음');
     if (n == 'PC' && !i) say(t.replace(/\s+/g, ' ').slice(0, 420));
     await wide('자세히'); await p.goBack(); await p.waitForSelector('#v-home:not([hidden])');
   }
@@ -26,6 +38,7 @@ for (const [n, o] of [['PC', { viewport: { width: 1280, height: 720 } }], ['휴�
     const t = (await p.textContent('#rp')).replace(/\s+/g, ' '); if (/NaN|undefined|Infinity/.test(t)) fail(n, a, t.match(/.{30}(NaN|undefined|Infinity).{10}/s)?.[0]);
     if (n == 'PC') say(a, '→', t.slice(0, 330)); await wide('자리 이력 ' + a);
   }
+  await helps(p, n, '#rp');
   for (const k of ['sim', 'compare', 'visit', 'data']) { await p.click(`nav [data-go=${k}]`); await p.waitForSelector(`#v-${k}:not([hidden])`); await wide(k); if (/NaN|undefined/.test(await p.innerText('#v-' + k))) fail(n, k, '숫자 깨짐'); }
 }
 await b.close(); say(bad ? `문제 ${bad}개` : '모두 괜찮음'); process.exit(bad ? 1 : 0);

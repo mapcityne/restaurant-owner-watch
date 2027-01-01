@@ -1,4 +1,4 @@
-// 자리값(창업용 상권분석, 시험판) 서버 (Cloudflare Workers)
+// 상권분석(창업용, 시험판) 서버 (Cloudflare Workers)
 // - GET /data/* : 대구 동네와 건물 자료(export.py, people.py가 만듦). 비밀번호로 만든 확인값(SITE_TOKEN)이 있어야 열림
 // 화면 파일(html, css, js)은 이 코드를 거치지 않고 바로 나감. 주소 store.k-apts.co.kr은 Pages(pages/_worker.js)가 여기로 넘김
 

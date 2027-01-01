@@ -89,7 +89,7 @@ def main():
                 a = s(A, 12)
                 out[d] = [[round(x / 1000, 1) for x in s(H, 24)], [round(x / sum(a) * 100, 1) for x in a], [round(x / 1000, 1) for x in s(M, 12)]]
     else:
-        print("::warning::서비스인구를 못 받아 사람 수 없이 만들어요.")
+        raise SystemExit("서비스인구를 못 받아 올리지 않음(지금 사이트를 그대로 둠)")
     with open(os.path.join(OUT, "people.json"), "w", encoding="utf-8") as f:
         json.dump(out, f, ensure_ascii=False, separators=(",", ":"))
     print("서비스인구: 동 %d곳 가운데 %d곳" % (len(dongs), len(out)))

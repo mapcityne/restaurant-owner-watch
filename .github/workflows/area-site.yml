@@ -1,11 +1,13 @@
-name: 자리값 올리기 (Cloudflare)
+name: 상권분석 사이트 올리기 (Cloudflare)
 
-# 창업용 상권분석(area-site)을 Cloudflare에 올림. 지금 사이트(res)와 그 기록은 읽기만 하고 바꾸지 않음.
+# 창업용 상권분석(area-site)을 Cloudflare에 올림. 지금 사이트(res)와 그 기록은 읽기만 하고 바꾸지 않음. 도중에 실패하면 어제 올린 사이트가 그대로 남음.
 # 필요한 시크릿: CLOUDFLARE_API_TOKEN, REB_KEY, 기록을 푸는 키들, APP_PASSWORD(시험판을 여는 비밀번호로 함께 씀)
 # 주소 store.k-apts.co.kr은 Cloudflare Pages(area-site/pages/_worker.js)가 이 Worker로 넘김
 on:
+  schedule:
+    - cron: "40 20 * * *"   # 날마다 한국 시각 새벽 5시 40분. 전날 저녁 정부 자료까지 들어간 기록으로 만듦
   push:
-    branches: ["claude/project-thread-qft1nj"]
+    branches: [main]
     paths: ["area-site/**", ".github/workflows/area-site.yml"]
   workflow_dispatch:
 

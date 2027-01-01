@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <meta name="color-scheme" content="light">
-<title>자리값 | 대구에서 어떤 가게를 어디에 열까</title>
+<title>상권분석 | 어떤 가게를 어디에 열까</title>
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="stylesheet" href="style.css">
@@ -13,16 +13,16 @@
 <body>
 <div id="gate">
   <form id="gf" class="gate">
-    <h1>자리값</h1>
+    <h1>상권분석</h1>
     <p>아직 시험 중이라 비밀번호가 있어야 열려요.</p>
-    <input type="text" autocomplete="username" value="자리값" hidden>
+    <input type="text" autocomplete="username" value="상권분석" hidden>
     <input type="password" id="pw" autocomplete="current-password" aria-label="비밀번호" placeholder="비밀번호" required>
     <button class="btn btn-point">들어가기</button>
     <p id="ge" class="bad" role="alert"></p>
   </form>
 </div>
 <div id="app" hidden>
-<header><div class="wrap hd"><button class="logo" data-go="home">자리값<small>대구 상권과 자리 분석</small></button>
+<header><div class="wrap hd"><button class="logo" data-go="home">상권분석<small>어떤 가게를 어디에 열까</small></button>
 <nav class="main" aria-label="메뉴"><button data-go="home">가게 추천</button><button data-go="report">자리 이력</button><button data-go="sim">손익 계산</button><button data-go="compare">후보 비교</button><button data-go="visit">계약 전 확인</button><button data-go="data">자료와 기준</button></nav></div></header>
 <main class="wrap">
 
@@ -70,7 +70,7 @@
   <div><h3 class="gh">가게 여는 순서</h3><ol class="docs"><li>식품위생교육을 받아요.</li><li>건강진단을 받아요.</li><li>시설을 갖춰요.</li><li>구청에 영업신고를 해요.</li><li>세무서에 사업자등록을 해요. 장사를 시작한 날부터 20일 안이에요.</li></ol></div></div>
   <h3 class="gh">같이 보면 좋은 곳</h3><table class="plain lk"><tbody><tr><th>나온 상가</th><td><a href="https://www.nemoapp.kr/store" target="_blank" rel="noopener noreferrer">네모</a>, <a href="https://www.jumpoline.com/" target="_blank" rel="noopener noreferrer">점포라인</a></td></tr><tr><th>대출과 지원금</th><td><a href="https://www.sbiz24.kr/" target="_blank" rel="noopener noreferrer">소상공인24</a>, <a href="https://www.bizinfo.go.kr/" target="_blank" rel="noopener noreferrer">기업마당</a></td></tr><tr><th>유동인구</th><td><a href="https://s4u.daegu.go.kr/" target="_blank" rel="noopener noreferrer">대구시 서비스인구분석</a>, <a href="https://bigdata.sbiz.or.kr/" target="_blank" rel="noopener noreferrer">소상공인365</a></td></tr></tbody></table></section></div>
 
-<div class="view" id="v-data" hidden><section class="sec"><div class="sec-head"><h2>자료와 기준</h2><p><span id="dn"></span> <span class="est">어림</span>이 붙은 숫자는 전국 평균으로 셈한 값이에요.</p></div><div id="srcs"></div>
+<div class="view" id="v-data" hidden><section class="sec"><div class="sec-head"><h2>자료와 기준</h2><p><span id="dn"></span> <b>어림</b>이 붙은 숫자는 전국 평균으로 셈한 값이에요.</p></div><div id="srcs"></div>
   <h3 class="gh">어떻게 셈했나요</h3><table class="plain how"><tbody>
   <tr><th>예상 월매출</th><td>전국 업종 평균 매출(2024년)에서 시작해요. 그 동네 가게 한 곳에 돌아가는 주민이 대구 평균의 두 배면 20% 올리고, 절반이면 20% 내려요. 거기서 위아래 20%를 범위로 적어요. 대구 가게의 실제 매출로 맞춰 본 값은 아니에요.</td></tr>
   <tr><th>남는 돈</th><td>재료비 40.7%와 월세, 그 밖의 비용을 빼요. 그 밖의 비용은 외식업 평균 영업이익률 8.7%(2024년)에 맞춰 거꾸로 구했어요. 사장 인건비는 빼지 않았어요.</td></tr>
@@ -79,8 +79,9 @@
   <tr><th>Go, Watch, Skip</th><td>70점부터 Go, 45점부터 Watch, 그 아래는 Skip이에요. 예산을 넘거나 월세가 예상 매출의 15%를 넘으면 점수와 상관없이 Skip이에요. 석 달 동안 문 닫은 비율이 대구 평균의 1.5배를 넘으면 70점이 넘어도 Watch예요.</td></tr>
   <tr><th>자리 이력</th><td>2016년부터 문 닫은 음식점의 허가일과 폐업일을 건물 주소로 모았어요. 같은 건물이면 층이 달라도 함께 나와요.</td></tr></tbody></table></section></div>
 </main>
-<footer><div class="wrap"><div class="f-logo">자리값 (임시 이름)</div><p>자료: 식품안전나라 허가와 폐업 기록, 상가정보, 주민등록 인구, 한국부동산원 임대동향조사, 국토교통부 실거래가, 공정거래위원회 정보공개서, 농식품부 외식업체 조사, 국세청 생활업종 통계, 대구광역시 서비스인구 통계.</p><p>매출과 생존율은 지난 자료로 셈한 값이고 결과를 약속하지 않아요.</p></div></footer>
+<footer><div class="wrap"><div class="f-logo">상권분석</div><p>자료: 식품안전나라 허가와 폐업 기록, 상가정보, 주민등록 인구, 한국부동산원 임대동향조사, 국토교통부 실거래가, 공정거래위원회 정보공개서, 농식품부 외식업체 조사, 국세청 생활업종 통계, 대구광역시 서비스인구 통계.</p><p>매출과 생존율은 지난 자료로 셈한 값이고 결과를 약속하지 않아요.</p></div></footer>
 </div>
+<dialog id="hp" aria-labelledby="hpT"><div class="hpc"><div class="hph"><h2 id="hpT"></h2><button id="hpX" aria-label="창 닫기" title="닫기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div id="hpS"></div></div></dialog>
 <noscript>자바스크립트를 켜야 볼 수 있어요.</noscript>
 <script src="app.js"></script>
 </body>
