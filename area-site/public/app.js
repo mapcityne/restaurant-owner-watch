@@ -3,7 +3,7 @@
 const $ = i => document.getElementById(i), q = s => [...document.querySelectorAll(s)];
 const cl = (x, a, b) => Math.max(a, Math.min(b, x)), f = n => Math.round(n).toLocaleString('ko-KR');
 const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
-const w = n => (n < 0 ? '-' : '') + (Math.abs(n) >= 9999.5 ? Math.floor(Math.round(Math.abs(n)) / 10000) + '억 ' + (Math.round(Math.abs(n)) % 10000 ? f(Math.round(Math.abs(n)) % 10000) + '만원' : '원') : f(Math.abs(n)) + '만원');
+const w = n => (n < 0 ? '-' : '') + (Math.abs(n) >= 9999.5 ? f(Math.floor(Math.round(Math.abs(n)) / 10000)) + '억 ' + (Math.round(Math.abs(n)) % 10000 ? f(Math.round(Math.abs(n)) % 10000) + '만원' : '원') : f(Math.abs(n)) + '만원');
 const store = { get(k) { try { return JSON.parse(localStorage.getItem('jrg-' + k)); } catch { return null; } }, set(k, v) { try { localStorage.setItem('jrg-' + k, JSON.stringify(v)); } catch { } } };
 
 // 업종: 가맹 창업비(공정위 2025, 만원), 전국 평균 매출(농식품부 2024, 만원/년), 3년 생존율(국세청 2023, %), 상가정보 업종 번호(near.CATS)
@@ -81,12 +81,13 @@ function calc() {
 const find = id => C.find(c => c.id == id);
 const GO = [['Go', '가 볼 만해요', 'v0'], ['Watch', '더 알아보세요', 'v1'], ['Skip', '피하세요', 'v2']];
 const few = c => c.d[1] < 100;  // 가게가 적으면 한두 곳만 닫아도 비율이 크게 바뀜
+const late = c => c.over * 2 + few(c);  // 예산을 넘는 곳과 가게가 적은 동네는 목록 뒤쪽으로
 function judge(c) {
   if (c.over) return [2, `예산을 ${w(c.tot - v('budget'))} 넘어요`];
   if (c.rent / c.S > .15) return [2, '월세가 예상 매출의 15%를 넘어요'];
   if (c.sc < 45) return [2, '점수가 45점보다 낮아요'];
   if (c.sc < 70) return [1, '점수가 70점보다 낮아요. 현장에서 더 확인하세요'];
-  if (few(c)) return [1, '점수는 높지만 가게가 적은 동네라 현장에서 더 확인하세요'];
+  if (few(c)) return [1, '가게가 적은 동네라 현장에서 더 확인하세요'];
   return c.cr > MC * 1.5 ? [1, '점수는 높지만 문 닫은 곳이 평균의 1.5배를 넘어요'] : [0, '예산, 월세, 폐업 기준을 모두 넘겼어요'];
 }
 const badge = (c, big) => { const x = GO[judge(c)[0]]; return `<span class="gb ${x[2]}${big ? ' big' : ''}"><b>${x[0]}</b>${x[1]}</span>`; };
@@ -141,10 +142,10 @@ function draw() {
   $('facL').hidden = st.how == 'fr';
   $('msg').innerHTML = `예산 <b>${w(B)}</b>으로 ${st.how == 'fr' ? '프랜차이즈' : '혼자 차리는 가게'} ${all.size}개 업종 가운데 <b>${ok.size}개 업종</b>을 열 수 있어요. 남겨 둘 돈 ${w(v('keep'))}을 빼고 ${w(B - v('keep'))}으로 셈했어요.${ok.size && ok.size < all.size ? ' 열 수 있는 업종은 ' + [...ok].join(', ') + '이에요.' : ''}`;
   const by = { sc: (a, b) => b.sc - a.sc, pf: (a, b) => b.pf - a.pf, tot: (a, b) => a.tot - b.tot || b.sc - a.sc, sv: (a, b) => b.sv - a.sv || b.sc - a.sc, S: (a, b) => b.S - a.S, be: (a, b) => back(a) - back(b) }[st.sort];
-  L.sort((a, b) => a.over - b.over || by(a, b) || b.pf - a.pf);
+  L.sort((a, b) => late(a) - late(b) || by(a, b) || b.pf - a.pf);
   homeSide(L, C.filter(c => sd == 'all' && rg == 'all' || (rg == 'all' ? regOf(c.d[0]) == sd : c.d[0] == rg || c.d[0].startsWith(rg + ' '))));
   const n3 = [0, 1, 2].map(g => L.filter(c => judge(c)[0] == g).length);
-  $('lsay').textContent = `후보 ${f(L.length)}곳 가운데 예산 ${w(v('budget'))} 안에서 열 수 있는 곳은 ${f(L.filter(c => !c.over).length)}곳이에요. 이름을 누르면 자세히 나와요.`;
+  $('lsay').textContent = `후보 ${f(L.length)}곳 가운데 예산 ${w(v('budget'))} 안에서 열 수 있는 곳은 ${f(L.filter(c => !c.over).length)}곳이에요. 음식 가게가 100곳보다 적은 동네는 뒤쪽에 나와요.`;
   $('flt').innerHTML = `<button data-g="" class="${st.g === '' ? 'on' : ''}">모두</button>` + GO.map((x, i) => `<button data-g="${i}" class="${st.g === i ? 'on' : ''}">${x[0]} ${f(n3[i])}곳</button>`).join('');
   const A0 = L; if (st.g !== '') L = L.filter(c => judge(c)[0] == st.g);
   // 한 쪽이 한 업종이나 한 동네로 몰리지 않게 섞음. 남은 것은 다음 쪽으로
@@ -166,8 +167,8 @@ function draw() {
   // 직접 고른 곳은 그대로 두고, 나머지는 지금 조건에서 점수 높은 곳으로. 지역이나 업종을 바꾸면 거기에 없는 곳은 뺌
   const sg = [sd, rg, st.kind].join(); if (sg != st.sg) { st.sg = sg; cmpU = cmpU.filter(i => A0.some(c => c.id == i)); }
   cmp = cmp.filter(i => cmpU.includes(i) && find(i)); cmpU.forEach(i => { if (find(i) && !cmp.includes(i) && cmp.length < 3) cmp.push(i); });
-  const S0 = [...A0].sort((a, b) => a.over - b.over || b.sc - a.sc); st.best = S0[0];
-  for (const c of [...S0, ...[...C].sort((a, b) => a.over - b.over || b.sc - a.sc)]) { if (cmp.length >= 3) break; if (!cmp.some(i => find(i).d[0] == c.d[0])) cmp.push(c.id); }
+  const S0 = [...A0].sort((a, b) => late(a) - late(b) || b.sc - a.sc); st.best = S0[0];
+  for (const c of [...S0, ...[...C].sort((a, b) => late(a) - late(b) || b.sc - a.sc)]) { if (cmp.length >= 3) break; if (!cmp.some(i => find(i).d[0] == c.d[0])) cmp.push(c.id); }
   compare(S0);
   if (!st.cur && cmp[0] && cmp[0] != st.sim) load(find(cmp[0]));
   side(); fit();
@@ -722,6 +723,8 @@ function fit() {
   const lo = phone() ? .84 : .72; while (!ok(z) && z > lo) z = Math.max(lo, z - .04);
 }
 addEventListener('resize', () => { if (DB && !$('app').hidden) { fit(); } });
+// 글꼴은 쓰인 글자만큼 나눠서 늦게 오므로, 다 오면 줄이 바뀐 만큼 다시 맞춤
+document.fonts?.addEventListener('loadingdone', () => { if (DB && !$('app').hidden) fit(); });
 let cur = 'home';
 function side() {
   const c = find(st.cur), sd = $('sido').value, rg = $('region').value, kd = st.kind == 'all' ? '모든 업종' : st.kind, V = { home: `${w(v('budget'))}, ${rg == 'all' ? (sd == 'all' ? '전국' : sd) : rg.split(' ').slice(1).join(' ')}, ${kd}`, list: f(st.cnt || 0) + '곳', detail: c ? `${c.k}, ${c.d[0].split(' ').slice(-2).join(' ')}` : '', brand: st.br ? st.br.nm : st.how == 'fr' ? '브랜드를 골라요' : BR.rows.length + '개 브랜드', compare: cmp.length + '곳', report: st.at ? st.at.split(' ').slice(-2).join(' ') : '주소를 넣어요', sim: st.net == null ? '' : st.net < 0 ? f(-st.net) + '만원 모자라요' : '한 달 ' + f(st.net) + '만원', paper: st.ppn ? `A4 ${st.ppn}장` : '인쇄와 PDF', visit: `확인 ${ready($('vp').value)} / 13` };
