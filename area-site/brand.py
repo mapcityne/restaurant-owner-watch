@@ -11,6 +11,7 @@ import urllib.request
 
 BASE = "https://apis.data.go.kr/1130000/"
 STAT = "FftcBrandFrcsStatsService/getBrandFrcsStats"   # 가맹점 수, 새로 연 곳, 계약 종료·해지, 명의 변경, 평균 매출
+IND = "FftcIndutyFrcsCntOpclStatsService/getIndutyFrcsCntOpclStats"  # 업종별 개점률, 폐점률
 COST = "FftcBrandFntnStatsService/getBrandFntnStats"   # 가맹비, 교육비, 보증금, 그 밖의 비용
 
 
@@ -18,7 +19,7 @@ def call(path, **q):
     key = os.environ["DATA_GO_KR_KEY"]
     u = BASE + path + "?" + urllib.parse.urlencode(dict(q, resultType="json", _type="json")) + "&serviceKey=" + (key if "%" in key else urllib.parse.quote(key, safe=""))
     try:
-        with urllib.request.urlopen(urllib.request.Request(u, headers={"User-Agent": "Mozilla/5.0"}), timeout=40) as r:
+        with urllib.request.urlopen(urllib.request.Request(u, headers={"User-Agent": "Mozilla/5.0"}), timeout=15) as r:
             return r.status, r.read().decode("utf-8", "replace")
     except urllib.error.HTTPError as e:
         return e.code, e.read().decode("utf-8", "replace")
@@ -27,10 +28,10 @@ def call(path, **q):
 
 
 def probe():
-    for p in (STAT, COST):
-        for y in (2025, 2024):
-            s, t = call(p, pageNo=1, numOfRows=3, yr=y)
-            print(p.split("/")[1], y, s, t.replace(os.environ["DATA_GO_KR_KEY"], "***")[:1500])
+    for p in (STAT, COST, IND):
+        for y in (2024, 2025):
+            s, t = call(p, pageNo=1, numOfRows=3, yr=y, jngBizCrtraYr=y)
+            print(p.split("/")[1], y, s, t.replace(os.environ["DATA_GO_KR_KEY"], "***")[:1200].replace('\n', ''))
 
 
 if __name__ == "__main__":

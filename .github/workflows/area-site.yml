@@ -30,7 +30,7 @@ concurrency:
 jobs:
   brand-probe:
     if: ${{ inputs.probe }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04-arm
     steps:
       - uses: actions/checkout@v4
       - run: python3 area-site/brand.py probe
