@@ -567,7 +567,7 @@ function runDetail(r){const D=r.data||{ev:[]},ev=D.ev,W=r.wait,S=((r.steps||{}).
  // 맨 위: 무엇이 왜 안 됐는지
  const all=[...ev,...(W?W.ev:[])],c=all.filter(e=>e[0]==='c'),g={};
  c.forEach((e,i)=>{if(e[4])return;const k=e[2]+e[8],x=g[k]||(g[k]={k:e[2],err:e[8],raw:e[9],n:0,ok:true});x.n++;if(!c.slice(i+1).some(y=>y[2]===e[2]&&(y[3]===e[3]||e[2]==='I2861')&&y[4])){if(later(e[2],c))x.lt=true;else x.ok=false}});
- const L=Object.values(g).map(x=>['<b>'+(SVC[x.k]||esc(x.k))+'</b> '+x.n+'번 실패 · '+esc(x.err)+(x.ok?' → <b style="color:var(--acc)">'+(x.lt?'다시 불러 대부분 받았고, 못 받은 것은 다음 회차에 이어 받음':'다시 불러서 해결됨')+'</b>':r.st==='retry'&&x.k==='net'?' → 다른 컴퓨터로 다시 부름':'')+'<br>'+cause(x.k,x.err)+(x.raw?'<code>'+esc(x.raw)+'</code>':''),x.ok]);
+ const L=Object.values(g).map(x=>['<b>'+(SVC[x.k]||esc(x.k))+'</b> '+x.n+'번 실패 · '+esc(x.err)+(x.ok?' → <b style="color:var(--acc)">'+(x.lt?'받은 만큼 담았고, 못 받은 것은 다음 회차에 이어 받음':'다시 불러서 해결됨')+'</b>':r.st==='retry'&&x.k==='net'?' → 다른 컴퓨터로 다시 부름':'')+'<br>'+cause(x.k,x.err)+(x.raw?'<code>'+esc(x.raw)+'</code>':''),x.ok]);
  all.filter(e=>e[0]==='x').forEach(e=>L.push(['<b>프로그램 오류</b> · 코드를 고쳐야 할 수 있어요. 이 줄을 Claude에게 보내 주세요.<code>'+esc(e[2])+(e[3]?'\n'+esc(e[3]):'')+'</code>',false]));
  S.forEach((s,i)=>{if(!errAt[i].length)return;const ok=s[3]!=='failure'||S.slice(i+1).some(x=>x[0]===s[0]&&x[3]==='success');L.push(['<b>'+esc(SNM[s[0]]||s[0])+'</b> 단계에서 오류'+(ok?' → <b style="color:var(--acc)">다시 해서 해결됨</b>':'')+'<code>'+errAt[i].map(esc).join('\n')+'</code>',ok])});
  const fine=L.every(x=>x[1]),skip=S.filter(s=>s[3]==='skipped').map(s=>SNM[s[0]]||s[0]);
