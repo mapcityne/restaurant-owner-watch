@@ -44,7 +44,7 @@ for (const [n, o] of [['PC', { viewport: { width: 1280, height: 590 } }], ['큰 
   await go('brand'); await tabs('#blv', async t => { if (t == 'br:5') await p.waitForTimeout(1500); const x = await look(p, n, t); if (n == 'PC') say('프랜차이즈', t, x.slice(0, 500)); await helps(p, n, '#v-brand'); });
   await p.click('[data-t="br:0"]'); if (!await p.locator('#bt tbody tr').count()) fail(n, '프랜차이즈가 비었음');
   await p.locator('#bt .bb').nth(1).click(); await p.waitForSelector('#bdv .k6');
-  await tabs('#bdv', async t => { if (t == 'bd:3') await p.waitForTimeout(2500); const x = await look(p, n, '브랜드 ' + t); if (n == 'PC') say('브랜드 한 곳', t, x.slice(0, 700)); await helps(p, n, '#bdv'); if (/자료가 아직 없어요|숫자가 아직 없어요/.test(x)) fail(n, t, '자료가 비었음'); });
+  await tabs('#bdv', async t => { if (t == 'bd:3') await p.waitForFunction(() => document.querySelector('#bd3n')?.innerText && !/찾는 중/.test(document.querySelector('#bd3').innerText), null, { timeout: 25000 }).catch(() => fail(n, '가까운 브랜드 가게가 안 나옴')); const x = await look(p, n, '브랜드 ' + t); if (n == 'PC') say('브랜드 한 곳', t, x.slice(0, 700)); await helps(p, n, '#bdv'); if (/자료가 아직 없어요|숫자가 아직 없어요/.test(x)) fail(n, t, '자료가 비었음'); });
   await p.click('[data-bd]');
   await go('report');
   for (const s of n == 'PC' ? ['대구', '경기', '서울', '부산', '세종'] : ['대구']) {
