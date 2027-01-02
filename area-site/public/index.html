@@ -24,7 +24,7 @@
 </div>
 <div id="app" hidden>
 <div id="shell"><header id="top"><nav aria-label="메뉴"><button data-go="home" data-m="home">가게<i> 찾기</i></button><button data-go="brand" data-m="brand">프랜차이즈</button><button data-go="report" data-m="report">자리 이력</button><button data-go="talk" data-m="talk">의견<i> 게시판</i></button><button data-go="data" data-m="data">자료<i>와 기준</i></button></nav><button id="cond" data-go="home" title="조건 바꾸기"></button></header><aside id="side"><button class="logo" data-go="home">상권분석<small>어떤 가게를 어디에 열까</small></button>
-<nav id="steps" aria-label="단계"><button data-go="home"><i>1</i><span><b>조건 정하기</b><em>조건</em><small id="ss-home"></small></span></button><button data-go="list"><i>2</i><span><b>추천 가게</b><em>추천</em><small id="ss-list"></small></span></button><button data-go="detail"><i>3</i><span><b>자세히 보기</b><em>자세히</em><small id="ss-detail"></small></span></button><button data-go="compare"><i>4</i><span><b>후보 비교</b><em>비교</em><small id="ss-compare"></small></span></button><button data-go="sim"><i>5</i><span><b>손익 계산</b><em>손익</em><small id="ss-sim"></small></span></button><button data-go="visit"><i>6</i><span><b>계약 전 확인</b><em>확인</em><small id="ss-visit"></small></span></button><button data-go="paper"><i>7</i><span><b>보고서 출력</b><em>보고서</em><small id="ss-paper"></small></span></button></nav><div id="stat"></div>
+<nav id="steps" aria-label="단계"><button data-go="home"><i>1</i><span><b>조건 정하기</b><em>조건</em><small id="ss-home"></small></span></button><button data-go="dong"><i>2</i><span><b>동네 알아보기</b><em>동네</em><small id="ss-dong"></small></span></button><button data-go="list"><i>3</i><span><b>추천 가게</b><em>추천</em><small id="ss-list"></small></span></button><button data-go="compare"><i>4</i><span><b>후보 비교</b><em>비교</em><small id="ss-compare"></small></span></button><button data-go="sim"><i>5</i><span><b>손익 계산</b><em>손익</em><small id="ss-sim"></small></span></button><button data-go="visit"><i>6</i><span><b>계약 전 확인</b><em>확인</em><small id="ss-visit"></small></span></button><button data-go="paper"><i>7</i><span><b>보고서 출력</b><em>보고서</em><small id="ss-paper"></small></span></button></nav><div id="stat"></div>
 </aside>
 <main>
 <div class="view" id="v-home"><div class="vh"><h1>가진 돈으로 어떤 가게를 어디에 열까요</h1><p>예산과 지역을 정하면 열 만한 가게를 점수로 골라 드려요.</p></div><div class="vb"><div class="hm"><div class="finder" id="finder"><div class="tabs" role="tablist" data-tb="hm"><button role="tab" data-t="hm:0" class="on" aria-selected="true">기본 조건</button><button role="tab" data-t="hm:1" aria-selected="false">돈 나누기와 크기</button></div><div class="fl tp" data-tp="hm:0">
@@ -42,6 +42,8 @@
       <div class="f-row"><div class="f-label">가게 크기<small>월세를 다시 셈해요</small></div><div class="f-body"><div class="inl num"><label><input type="number" id="py" inputmode="numeric" value="15" min="5" max="100"> 평</label></div></div></div>
 </div>
 <p id="msg" aria-live="polite"></p></div><div class="mp" id="hmap"></div></div><div id="kstrip"></div></div></div>
+
+<div class="view" id="v-dong" hidden><div class="vh"><div><h1 id="dvt">동네 알아보기</h1><p id="dvs"></p></div><form id="dvf"><select id="dvr" aria-label="시·도"></select><select id="dvd" aria-label="동네"></select><input id="dvq" class="addr-input" placeholder="동네 이름으로 찾기" aria-label="동네 이름"><button class="btn btn-point">찾기</button></form></div><div class="vb"><div class="tabs" role="tablist" data-tb="dv" id="dvn"></div><div id="dvb"></div></div></div>
 
 <div class="view" id="v-list" hidden><div class="vh"><h1>추천 가게</h1><p id="lsay"></p></div><div class="vb"><div class="lbar"><div class="seg" id="flt"></div><span id="lgo"><span class="t0">Go</span> 70점부터 <span class="t1">Watch</span> 45~69점 <span class="t2">Skip</span> 45점 아래, 예산이나 월세 초과</span><span id="sort"><button class="on" data-s="sc">점수순</button><button data-s="pf">남는 돈순</button><button data-s="tot">드는 돈 적은 순</button><button data-s="sv">생존율순</button></span></div><div class="lg"><div><div id="cards"></div><div class="pgr" id="pgr"></div></div><aside id="lside"></aside></div></div></div>
 
@@ -95,6 +97,7 @@
 <noscript>자바스크립트를 켜야 볼 수 있어요.</noscript>
 <script src="brand.js"></script>
 <script src="paper.js"></script>
+<script src="dong.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

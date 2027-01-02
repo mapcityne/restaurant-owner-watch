@@ -37,11 +37,18 @@ for (const [n, o] of [['PC', { viewport: { width: 1280, height: 590 } }], ['큰 
   say(n, '글꼴', await p.evaluate(() => document.fonts.check('16px "Pretendard Variable"')), await look(p, n, '조건'));
   if (n != '휴대폰') { await p.selectOption('#sido', '대구'); await p.waitForTimeout(800); await p.click('#hmap [data-zm="1"]'); await p.waitForTimeout(200); const k = await p.evaluate(() => ZM.cv1.k); await p.click('#hmap [data-zm=x]'); await p.waitForTimeout(500); if (!(k > 1.5) || !await p.evaluate(() => TIP.cv9?.length)) fail(n, '지도 키우기가 안 됨'); await p.click('#hpX'); await p.click('#hmap [data-zm="0"]'); }
   for (const s of n == '큰 PC' ? ['서울'] : ['all', '서울', '부산', '대구', '경기']) {
-    await go('home'); await p.selectOption('#sido', s); await p.click('#next'); await p.waitForSelector('#v-list:not([hidden])');
+    await go('home'); await p.selectOption('#sido', s); await go('list');
     say(n, s, await look(p, n, '추천 ' + s));
     await p.locator('.pick, .rkn').first().click(); await p.waitForSelector('#v-detail:not([hidden])'); await p.waitForSelector('#nr .nrt', { state: 'attached', timeout: 30000 }).catch(() => fail(n, s, '근처 가게 안 나옴'));
     await p.waitForFunction(() => !/찾는 중/.test(document.querySelector('#sl').textContent), null, { timeout: 30000 }).catch(() => fail(n, s, '매출 안 나옴'));
     await tabs('#v-detail', async t => { const x = await look(p, n, s + ' ' + t); if (n == 'PC' && (s == '서울' || t == 'dt:3')) say(s, t, x.slice(0, 430)); if (t == 'dt:3' && ['서울', '부산'].includes(s) && /자료 없음/.test(x)) fail(s, '유동인구가 비었음'); await helps(p, n, '#v-detail'); });
+  }
+  // 동네 알아보기: 큰 동네, 아파트 동네, 작은 면, 도심에서 일곱 화면이 모두 나오는지
+  await go('dong');
+  for (const k of n == 'PC' ? ['대구 북구 국우동', '대구 군위군 부계면', '대구 중구 동성로2가', '경기 화성시 동탄구 신동', '서울 마포구 서교동', '세종 나성동', '강원 강릉시 교동'] : ['대구 북구 국우동', '서울 마포구 서교동']) {
+    await p.evaluate(k => dvGo(k), k); const ok = await p.waitForFunction(k => DV?.k == k && document.querySelector('#dvb > *') && !document.querySelector('#dvb.wait'), k, { timeout: 30000 }).catch(() => 0);
+    if (!ok) { fail(n, k, '동네 알아보기가 안 나옴'); continue; }
+    await tabs('#v-dong', async t => { const x = await look(p, n, k + ' ' + t); if (n == 'PC') say(k, t, x.slice(0, 600)); if (k.endsWith('국우동')) await helps(p, n, '#v-dong'); });
   }
   await go('brand'); await tabs('#blv', async t => { if (t == 'br:5') await p.waitForTimeout(1500); const x = await look(p, n, t); if (n == 'PC') say('프랜차이즈', t, x.slice(0, 500)); await helps(p, n, '#v-brand'); });
   await p.click('[data-t="br:0"]'); if (!await p.locator('#bt tbody tr').count()) fail(n, '프랜차이즈가 비었음');

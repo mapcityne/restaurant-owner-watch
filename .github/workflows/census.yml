@@ -50,4 +50,6 @@ jobs:
           REB_KEY: ${{ secrets.REB_KEY }}
         run: python area-site/export.py > /dev/null && python area-site/people.py > /dev/null
       - name: 전수조사
-        run: python area-site/census7.py
+        env:
+          DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
+        run: python area-site/census8.py
