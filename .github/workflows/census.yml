@@ -4,7 +4,7 @@ name: 전국 전수조사(분석만, 사이트에는 안 올림)
 on:
   push:
     branches: ["claude/project-thread-qft1nj"]
-    paths: ["area-site/census.py", ".github/workflows/census.yml"]
+    paths: ["area-site/census*.py", ".github/workflows/census.yml"]
 permissions:
   contents: read
 concurrency:
@@ -23,7 +23,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install -q cryptography openpyxl
+      - run: pip install -q cryptography openpyxl numpy
       - uses: actions/cache/restore@v4
         with:
           path: state.enc
@@ -50,4 +50,4 @@ jobs:
           REB_KEY: ${{ secrets.REB_KEY }}
         run: python area-site/export.py > /dev/null && python area-site/people.py > /dev/null
       - name: 전수조사
-        run: python area-site/census.py
+        run: python area-site/census2.py
