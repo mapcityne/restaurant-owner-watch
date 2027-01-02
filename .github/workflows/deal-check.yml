@@ -1,0 +1,55 @@
+name: 상가 실거래가와 견주기(분석만)
+
+# 정리용 브랜치에서만 돎. 모아 둔 기록을 읽기만 하고, 합친 숫자만 찍음. 아무것도 올리거나 저장하지 않음.
+on:
+  push:
+    branches: ["claude/project-thread-qft1nj"]
+    paths: ["area-site/deal_check.py", ".github/workflows/deal-check.yml"]
+permissions:
+  contents: read
+concurrency:
+  group: deal-check
+  cancel-in-progress: true
+jobs:
+  census:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 60
+    env:
+      TZ: Asia/Seoul
+      DATA_DIR: ${{ github.workspace }}/state
+      PYTHONIOENCODING: utf-8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q cryptography openpyxl numpy
+      - uses: actions/cache/restore@v4
+        with:
+          path: state.enc
+          key: sealed-none
+          restore-keys: sealed-
+      - name: 기록 풀기
+        env:
+          FSK_API_KEY: ${{ secrets.FSK_API_KEY }}
+          DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
+          REB_KEY: ${{ secrets.REB_KEY }}
+        run: python seal_state.py open && rm -f state.enc
+      - uses: actions/cache/restore@v4
+        with:
+          path: area-site/size_cache
+          key: size-none
+          restore-keys: size-
+      - uses: actions/cache/restore@v4
+        with:
+          path: area-site/people_cache
+          key: people-none
+          restore-keys: people-
+      - name: 동네별 숫자 만들기
+        env:
+          REB_KEY: ${{ secrets.REB_KEY }}
+        run: python area-site/export.py > /dev/null && python area-site/people.py > /dev/null
+      - name: 전수조사
+        env:
+          DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
+        run: python area-site/deal_check.py
