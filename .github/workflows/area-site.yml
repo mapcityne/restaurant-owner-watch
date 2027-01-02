@@ -39,7 +39,7 @@ jobs:
   deploy:
     if: ${{ !inputs.probe }}
     runs-on: ubuntu-24.04-arm
-    timeout-minutes: 70
+    timeout-minutes: 90
     env:
       TZ: Asia/Seoul
       DATA_DIR: ${{ github.workspace }}/state
@@ -77,6 +77,12 @@ jobs:
           DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
           SIZE_BUDGET_S: ${{ github.event_name == 'schedule' && '1500' || '200' }}
         run: python area-site/size.py
+      - name: 층별 상가 실거래 받기(며칠에 걸쳐 채움)
+        continue-on-error: true
+        env:
+          DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
+          FLOOR_BUDGET_S: ${{ github.event_name == 'schedule' && '900' || '540' }}
+        run: python area-site/floors.py
       - name: 가게 크기 저장
         uses: actions/cache/save@v4
         continue-on-error: true
@@ -87,6 +93,8 @@ jobs:
         env:
           REB_KEY: ${{ secrets.REB_KEY }}
         run: python area-site/export.py
+      - name: 월세와 상가 실거래가 견주기
+        run: python area-site/rentcheck.py
       - name: 만든 자료 크기 보기
         run: cd area-site/public/data && ls -lS rows.json r c b/0 | head -60 | awk '{print $5,$9}' && gzip -c rows.json | wc -c
       - name: 받아 둔 서비스인구 엑셀 불러오기

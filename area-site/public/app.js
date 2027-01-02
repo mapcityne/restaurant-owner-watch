@@ -119,6 +119,7 @@ const lb = (k, t) => `<button class="lbh" data-h="${k}" aria-haspopup="dialog">$
 const est = k => `<button class="est" data-h="${k}" aria-haspopup="dialog">추정<i aria-hidden="true">?</i></button>`;
 // [제목, 설명 줄들, 쓴 자료]
 const HELP = {
+  rcmp: ['월세와 상가 실거래가', ['국토교통부에 신고된 최근 다섯 해의 상가 매매를 층으로 나눠 평당 가운데 값을 냈어요. 지분만 판 거래와 취소된 거래는 뺐고, 층이 적히지 않은 거래도 뺐어요.', '한 달에 열 건 넘게, 여느 달의 다섯 배 넘게 팔린 달은 새 건물을 한꺼번에 나눠 판 것으로 보고 뺐어요.', '한 해 월세 ÷ 1층 값은 월세 열두 달 치가 1층 값의 몇 %인지예요. 같은 지역 동네들의 가운데 값보다 15% 넘게 낮으면, 1층 월세가 추정보다 비쌀 수 있다고 적었어요.', '상가는 전용면적으로, 월세는 함께 쓰는 면적까지 넣은 평으로 셈한 값이라 견주는 데만 쓰세요.'], ['deal', 'rone', 'land']],
   sales: ['예상 월매출', ['전국 업종 평균 매출(2024년)에서 시작해요.', '가게 한 곳에 돌아가는 사람(점심과 저녁에 동네에 있는 사람 ÷ 같은 업종 가게)이 평균의 두 배면 20% 올리고, 절반이면 20% 내려요. 거기서 위아래 20%를 범위로 적어요.', '같은 업종이 둘레에 5곳보다 적으면 손님이 있는지 숫자로 알 수 없어서 평균보다 올리지 않아요.', '이 동네 가게의 실제 매출이 아니에요. 가게마다 번 돈은 국세청이 공개하지 않아요.'], ['mafra', 'sbiz', 'jumin']],
   profit: ['한 달에 남는 돈', ['예상 월매출에서 재료비 40.7%와 월세, 그 밖의 비용을 빼요.', '그 밖의 비용은 외식업 평균 영업이익률 8.7%(2024년)에 맞춰 거꾸로 구했어요.', '사장 인건비는 빼지 않았어요.'], ['mafra', 'rone']],
   even: ['손해 안 보는 매출', ['월세와 그 밖의 비용을 다 내고 남는 돈이 0원이 되는 한 달 매출이에요. 이보다 많이 팔아야 돈이 남아요.', '시설비 회수는 시설비와 홍보비를 한 달에 남는 돈으로 나눈 기간이에요.'], ['mafra', 'rone']],
@@ -140,13 +141,13 @@ const HELP = {
   bpay: ['본전 기간', ['본사에 내는 창업비에서 돌려받는 보증금을 빼고, 한 달에 남는 돈으로 나눈 기간이에요.', '한 달에 남는 돈은 그 브랜드 가맹점의 평균 매출에 외식업 평균 영업이익률 8.7%(2024년)를 곱한 추정이에요.', '브랜드마다 남는 비율은 공개된 자료가 없어요. 로열티가 높거나 월세가 비싸면 더 오래 걸려요.'], ['ftcb', 'mafra']],
   bcount: ['동네마다 센 가게', ['상가정보에 적힌 가게 이름이 브랜드 이름으로 시작하는 곳을 셌어요.', '본사가 적어 낸 가맹점 수와 40% 넘게 차이 나는 브랜드는 이름이 겹치거나 다르게 적힌 것이라 뺐어요.', '직영점도 함께 세고, 최근에 열거나 닫은 가게는 아직 다를 수 있어요.'], ['sbiz', 'ftcb']],
   bcost: ['창업비 합계', ['가맹비, 교육비, 보증금, 인테리어 같은 그 밖의 비용을 더한 금액이에요. 본사가 정보공개서에 적은 기준 크기의 값이에요.', '가게 보증금, 권리금, 월세는 들어 있지 않아요.'], ['ftcb']],
-  shut: ['문 닫은 비율', ['최근 석 달 동안 문 닫은 음식점을, 영업 중인 곳과 문 닫은 곳을 더한 수로 나눴어요.', '평균의 1.5배를 넘으면 점수가 높아도 Watch로 내려요.'], ['closed']],
+  shut: ['문 닫은 비율', ['최근 석 달 동안 문 닫은 음식점을, 영업 중인 곳과 문 닫은 곳을 더한 수로 나눴어요.', '음식점은 일반음식점, 휴게음식점, 제과점이에요.', '폐업 신고에 주소가 빠진 곳은 어느 동네인지 몰라 세지 못했어요. 실제 비율은 여기 나온 것보다 높아요.', '평균의 1.5배를 넘으면 점수가 높아도 Watch로 내려요.'], ['closed']],
 };
 Object.assign(HELP, {
   ksale: ['한 달 평균 매출', ['농림축산식품부가 외식업체를 찾아가 물은 2024년 한 해 매출을 12로 나눈 전국 업종 평균이에요.', '이 동네의 매출이 아니라서 지역을 바꿔도 숫자가 같아요.', '큰 가게도 들어 있어서 작은 가게는 이보다 적게 팔 수 있어요.'], ['mafra']],
   go: ['Go를 받은 동네', ['지금 고른 지역에서 이 업종이 70점 이상을 받은 동네의 수예요. 예산, 월세, 폐업 기준도 넘겨야 세요.', '예산이나 가게 크기를 바꾸면 숫자도 바뀌어요.', '점수와 기준은 저희가 정했고, 점수가 높은 가게가 정말 오래갔는지는 아직 확인하지 않았어요.'], ['mafra', 'sbiz', 'rone', 'nts', 'closed']],
   tot: ['총투자금', ['시설비, 보증금, 권리금, 홍보비, 남겨 둘 돈을 더한 금액이에요.', '혼자 차리면 내가 넣은 시설비를, 프랜차이즈면 공정거래위원회에 등록된 업종 평균 창업비를 써요.', '보증금과 권리금은 이 자리의 실제 금액이 아니라 조건 정하기에서 넣은 값이에요.'], ['ftc']],
-  rent: ['월세', ['작은 상가 1층의 평당 월세에 내가 넣은 가게 크기를 곱한 값이에요.', '상권 조사가 없는 동네는 시·도 평균을 써서 여러 동네의 금액이 같을 수 있어요.', '이 건물의 실제 월세가 아니에요. 부동산에 꼭 물어보세요.'], ['rone']],
+  rent: ['월세', ['작은 상가 1층의 평당 월세에 내가 넣은 가게 크기를 곱한 값이에요.', '상권 조사가 없는 동네는 둘레 땅값(표준지 공시지가)으로 추정해요. 땅값도 이어지지 않으면 시·도 평균을 써서 금액이 같을 수 있어요.', '추정은 조사한 상권을 한 곳씩 빼고 시험하면 오차의 가운데 값이 16%쯤이에요.', '이 건물의 실제 월세가 아니에요. 부동산에 꼭 물어보세요.'], ['rone', 'land']],
   back: ['손익분기와 회수', ['손익분기는 월세와 그 밖의 비용을 내고 남는 돈이 0원이 되는 한 달 매출이에요.', '회수는 시설비와 홍보비를 한 달에 남는 돈으로 나눈 기간이에요. 보증금과 권리금은 나갈 때 돌려받을 수도 있는 돈이라 뺐어요.', '예상 매출에서 셈한 추정이에요.'], ['mafra', 'rone']],
   avg: ['점수 견주기', ['지금 조건에 맞는 동네들을 같은 셈법으로 점수 매긴 값이에요.', '예산, 지역, 가게 크기를 바꾸면 점수와 차례도 바뀌어요.', '점수는 100점 만점이고, 저희가 정한 기준이에요.'], ['sbiz', 'rone', 'mafra', 'nts']],
   rank: ['먼저 가 볼 곳을 고른 방법', ['먼저 가 볼 곳은 100점 점수가 가장 높은 곳이에요. 점수가 같으면 더 나은 항목이 많은 곳이에요.', '돈을 많이 남기려면은 한 달에 남는 돈(추정)이 가장 많은 곳이에요.', '오래 버티려면은 석 달 동안 문 닫은 음식점 비율이 가장 낮은 곳이에요.'], ['mafra', 'closed']],
@@ -205,7 +206,7 @@ function real(k) {
   if (k == 'ftcb') return [`업종별 가맹점(${BR.yr || ''}년)`, row2(['업종', '브랜드', '가맹점', '폐점률'], Object.entries(BR.ind).slice(0, 8).map(([x, a]) => Object.assign([x, f(a[0]) + '개', f(a[1]) + '곳', a[2] + '%'], { on: x == c?.k })))];
   if (k == 'sbiz') return one([['음식 가게', f(d[1]) + '곳'], ...KS.map((x, j) => [x, f(d[8][j]) + '곳'])]);
   if (k == 'jumin') return one([['주민', f(d[2]) + '명']]);
-  if (k == 'rone') return one([['1층 평당 월세', `${d[6].toFixed(1)}만원 (전국 ${AV.r}만원)`], ['빈 상가', `${d[7]}% (전국 ${AV.v}%)`], ['조사한 상권', d[5] ? esc(d[5]) : `이 동네는 조사하지 않아 ${regOf(d[0])} 평균을 썼어요`]]);
+  if (k == 'rone') return one([['1층 평당 월세', `${d[6].toFixed(1)}만원 (전국 ${AV.r}만원)`], ['빈 상가', `${d[7]}% (전국 ${AV.v}%)`], ['조사한 상권', d[5] ? esc(d[5]) : d[12] ? '이 동네는 조사하지 않아 월세를 둘레 땅값으로 추정했어요. 빈 상가는 ' + regOf(d[0]) + ' 평균이에요' : `이 동네는 조사하지 않아 ${regOf(d[0])} 평균을 썼어요`]]);
   if (k == 'closed') return one([['영업 중인 음식점', f(d[3]) + '곳'], ['석 달 동안 닫은 곳', f(d[4]) + '곳'], ['닫은 비율', `${(d[4] / (d[3] + d[4]) * 100).toFixed(1)}% (전국 ${(MC * 100).toFixed(1)}%)`]]);
   if (k == 'owner') return one([['사장이 바뀐 음식점', f(d[9]) + '곳']]);
   if (['s4u', 'seoul', 'busan'].includes(k)) { const n = PP[d?.[0]]?.[3] == k ? d[0] : D.find(x => PP[x[0]]?.[3] == k)?.[0], h = n && PP[n][0]; if (!h) return null;
@@ -286,7 +287,7 @@ function pros(c) {
   (c.over ? m : p).push(c.over ? `예산보다 ${w(-left)}이 더 들어요.` : `예산에서 ${w(left)}이 남아요.`);
   (c.d[7] > AV.v ? m : p).push(`작은 상가 ${c.d[7]}%가 비어 있어요. 전국 평균은 ${AV.v}%예요.`);
   if (few(c)) m.push(`음식 가게가 ${f(c.d[1])}곳뿐인 동네라 한두 곳만 바뀌어도 숫자가 크게 달라져요.`);
-  if (!c.d[5]) m.push(`이 동네만의 월세 자료가 없어 ${regOf(c.d[0])} 평균으로 셈했어요.`);
+  if (!c.d[5]) m.push(c.d[12] ? '이 동네를 조사한 월세가 없어 둘레 땅값으로 추정했어요.' : `이 동네만의 월세 자료가 없어 ${regOf(c.d[0])} 평균으로 셈했어요.`);
   return p.map(x => `<li class="plus">${x}</li>`).join('') + m.map(x => `<li class="minus">${x}</li>`).join('');
 }
 function bars(V, L, o = {}) {
@@ -345,15 +346,16 @@ function detail() {
   const oc = c.cr / MC, chg = c.d[9], from = DB.chg_from;
   $('dt').classList.remove('op');
   $('dt').innerHTML = `<div class="dh"><div><h1>${c.k}, ${c.d[0]}</h1><p>${st.how == 'fr' ? '프랜차이즈' : '혼자 차리기'}, ${v('py')}평 기준이에요. ${V[1]}.</p></div>${badge(c, 1)}<div class="dsc num"><b>${c.sc}</b>점</div></div>
-${tabs('dt', ['요약', '예산 배분', '근처 가게', '유동인구', '매출', '폐업과 사장 변경', '점수', '의견'])}<div class="vb">`
+${tabs('dt', ['요약', '예산 배분', '근처 가게', '유동인구', '매출', '폐업과 사장 변경', '점수', '의견', '월세와 실거래가'])}<div class="vb">`
     + tp('dt', 0, `<div class="sum"><div><div class="kp num"><div><span>예상 월매출 ${est('sales')}</span><b>${f(c.S * .8)}~${f(c.S * 1.2)}만원</b>${src('mafra')}</div><div><span>한 달에 남는 돈 ${est('profit')}</span><b>${c.pf < 0 ? f(-c.pf) + '만원 모자라요' : f(c.pf) + '만원'}</b><small>내 인건비를 빼기 전이에요</small></div><div><span>손해 안 보는 매출 ${est('even')}</span><b>${f(c.be)}만원</b><small>${pb ? `시설비 회수 ${pb > 11 ? Math.floor(pb / 12) + '년 ' : ''}${pb % 12 ? pb % 12 + '개월' : ''}` : '시설비를 되찾지 못해요'}</small></div><div><span>3년 생존율 ${qm('live')}</span><b>${c.sv}%</b>${src('nts')}<small>전국 ${c.k} 값이에요</small></div></div><div class="two s1"><div><h4>항목별 점수 ${qm('score')}</h4><div class="pts num">${LB.map((l, j) => `<span>${l}</span><u><i style="width:${c.pt[j] / MX[j] * 100}%"></i></u><span><b>${c.pt[j]}</b> / ${MX[j]}</span><span>${src(SS[j])}${j || !PP[c.d[0]] ? '' : src(PP[c.d[0]][3])}</span>`).join('')}</div><p class="note">70점부터 Go, 45점부터 Watch, 그 아래는 Skip이에요. 예산이나 월세 기준을 넘으면 점수와 상관없이 Skip이에요.</p></div><div><h4>좋은 점과 걸리는 점</h4><ul class="why-list">${pros(c)}</ul><p class="note">낼 만한 월세는 <b>${f(c.S * .1)}만원</b>까지예요. 이 동네 ${v('py')}평 월세는 약 ${f(c.rent)}만원이에요. ${src('rone')}</p></div></div>${more(c)}</div><aside class="opn"><h4>${eul(c.d[0].split(' ').pop())} 아는 분들의 말</h4><div id="dtk"></div></aside></div>`)
     + tp('dt', 1, `<h4>예산 배분 ${qm('cost')} ${src('ftc')}</h4><div class="al num"><div class="al1" style="flex:${Math.max(22, kp / B * 100)}"><span>남겨 둘 돈</span><b>${w(kp)}</b></div><div class="al2" style="flex:${Math.min(78, inv / B * 100)}"><span>실투자</span><b>${w(B - kp)}</b></div></div><div class="split">${SP.map(x => `<i style="width:${x[1] / tb * 100}%;background:${x[2]}"></i>`).join('')}</div><table class="plain num al3"><tbody>${SP.map(x => `<tr><td><i class="dot" style="background:${x[2]}"></i>${x[0]}</td><td>${w(x[1])}</td><td>실투자의 ${Math.round(x[1] / inv * 100)}%</td></tr>`).join('')}<tr class="sum"><td>드는 돈(남겨 둘 돈 포함)</td><td>${w(c.tot)}</td><td>${left < 0 ? `<span class="bad">${w(-left)} 모자라요</span>` : '예산 안이에요'}</td></tr></tbody></table>`)
     + tp('dt', 2, `<h4>근처 ${c.k} 가게와 견주기 ${qm('near')}</h4><div id="nr" class="nrb"></div>`)
     + tp('dt', 3, people(c.d[0]))
     + tp('dt', 4, `<h4>이 동네 ${c.k} 매출 ${qm('card')}</h4><div id="sl"><p class="note">매출 자료를 찾는 중이에요.</p></div>`)
     + tp('dt', 5, `<div class="oc"><div><h4>사장이 바뀐 음식점 ${src('owner')}</h4><p class="ocn num">${f(chg)}곳</p><p class="note">${+from.slice(4, 6)}월 ${+from.slice(6)}일부터 센 수예요. 최근 12개월 동안 바뀐 비율이 지수인데, 기록이 2026년 12월 14일부터라 1년 치는 2027년 12월에 차요.</p></div><div><h4>그때까지는 문 닫은 비율로 봐요 ${qm('shut')} ${src('closed')}</h4><p class="ocn num ${oc > 1.5 ? 'bad' : ''}">평균의 ${oc.toFixed(1)}배</p><div class="ocb"><i style="width:${Math.min(100, oc / 2 * 100)}%" class="${oc > 1.5 ? 'w' : ''}"></i><s></s></div><p class="note">${oc > 1.5 ? '경고 기준 1.5배를 넘었어요. 왜 자주 닫는지 먼저 알아보세요.' : '선이 경고 기준 1.5배예요. 넘으면 점수가 높아도 Watch로 내려요.'}</p></div></div>`)
-    + tp('dt', 6, `<div><h4>항목별 점수 ${qm('score')}</h4><div class="pts num">${LB.map((l, j) => `<span>${l}</span><u><i style="width:${c.pt[j] / MX[j] * 100}%"></i></u><span><b>${c.pt[j]}</b> / ${MX[j]}</span><span>${src(SS[j])}${j || !PP[c.d[0]] ? '' : src(PP[c.d[0]][3])}</span>`).join('')}</div><p class="note">70점부터 Go, 45점부터 Watch, 그 아래는 Skip이에요. 예산이나 월세 기준을 넘으면 점수와 상관없이 Skip이에요.</p></div>`) + `</div>`;
-  salesBox(c.d[0], c.k); dongTalk(c); side(); fit();
+    + tp('dt', 6, `<div><h4>항목별 점수 ${qm('score')}</h4><div class="pts num">${LB.map((l, j) => `<span>${l}</span><u><i style="width:${c.pt[j] / MX[j] * 100}%"></i></u><span><b>${c.pt[j]}</b> / ${MX[j]}</span><span>${src(SS[j])}${j || !PP[c.d[0]] ? '' : src(PP[c.d[0]][3])}</span>`).join('')}</div><p class="note">70점부터 Go, 45점부터 Watch, 그 아래는 Skip이에요. 예산이나 월세 기준을 넘으면 점수와 상관없이 Skip이에요.</p></div>`)
+    + tp('dt', 8, `<h4>월세와 상가 실거래가 견주기 ${qm('rcmp')} ${src('deal')}</h4><div id="dcmp"><p class="note">찾는 중이에요.</p></div>`) + `</div>`;
+  salesBox(c.d[0], c.k); dealTab(c); dongTalk(c); side(); fit();
   if (st.sim != c.id) { load(c); $('rs').value = regOf(c.d[0]); }
   spot(c);
 }
@@ -580,20 +582,45 @@ function xall(c) {
 <section><h4>시간대별 사람 ${h ? src(k) : qm('foot')}</h4>${h ? `${bars(h, h.map((x, i) => i + '시'), { u: '천', h: innerHeight < 701 ? 40 : 62, hi: i => (i > 10 && i < 14) || (i > 17 && i < 21), lab: i => i == 3 || i == 12 || i == 19, tick: i => i % 6 == 0 })}<p class="xat">${flowIs(h).join(' ')}</p>` : '<p class="xat">이 동네는 쓸 수 있게 공개된 시간대별 유동인구를 아직 구하지 못했어요.</p>'}</section>
 <section><h4>사는 사람 ${src('jumin')}</h4><div id="xpp"><p class="xat">찾는 중이에요.</p></div></section>
 <section><h4>500m 안 ${c.k} 가게 ${qm('around')}</h4><div id="xnr"><p class="xat">찾는 중이에요.</p></div></section>
-<section><h4>${nm} 음식점이 문 닫은 기록 ${qm('held')}</h4><div id="xcl"><p class="xat">찾는 중이에요.</p></div></section></div>`;
+<section><h4>${nm} 음식점이 문 닫은 기록 ${qm('held')}</h4><div id="xcl"><p class="xat">찾는 중이에요.</p></div></section>
+<section><h4>월세와 상가 실거래가 ${qm('rcmp')}</h4><div id="xdc"><p class="xat">찾는 중이에요.</p></div></section></div>`;
+}
+// 월세와 상가 실거래가 견주기. o는 동네 숫자(r/*.json), d는 추천 표의 한 줄 → [줄, 해석]
+function dealCmp(o, d) {
+  const F = o?.fl || {}, L = [['1층 상가 한 평', F.f1], ['2층 이상 상가 한 평', F.up], ['건물을 통째로 살 때 한 평', F.b]].filter(x => x[1]).map(x => [x[0], `${f(x[1][0])}만원`, `${f(x[1][1])}건`]), T = [], rg = regOf(d[0]), b = DB.y1?.[rg] ?? DB.y1?.['전국'], kind = d[12] ? '추정한 월세' : '조사한 월세';
+  if (o?.sell && !L.length) L.push([`최근 1년 ${o.sell[2]} 상가 한 평`, `${f(o.sell[0])}만원`, `${f(o.sell[1])}건`]);
+  if (F.y && b) {
+    L.push(['한 해 월세 ÷ 1층 값', `${F.y}%`, `${DB.y1[rg] ? rg : '전국'} ${b}%`]);
+    T.push(F.y < b * .85 ? `1층이 팔린 값에 견주면 ${kind}가 낮은 편이에요. <b>1층은 이보다 비싸게 부를 수 있으니 실제 월세를 꼭 물어보세요.</b>` : F.y > b * 1.2 ? `1층이 팔린 값에 견주면 ${kind}가 높은 편이에요. 월세를 깎아 달라고 해 볼 만해요.` : `1층이 팔린 값에 견준 월세가 다른 동네와 비슷해요.`);
+  } else if (F.f1 && F.f1[1] < 3) T.push('1층 거래가 세 건이 안 돼서 월세와 견주지 않았어요.');
+  else if (F.f1) T.push('이 동네만의 월세 값이 없어 견주지 않았어요.');
+  else if (L.length && !o?.fl) T.push('층별 거래는 지역 차례대로 받는 중이에요. 이 동네는 아직 층을 나누지 못했어요.');
+  else if (L.length) T.push('다섯 해 동안 신고된 1층 거래가 없어요.');
+  else T.push('신고된 상가 거래가 적어 견줄 값이 없어요.');
+  if (F.m) T.push(`${F.m[0].slice(0, 4)}년 ${+F.m[0].slice(4)}월에 한꺼번에 팔린 ${f(F.m[1])}건은 빼고 셌어요.`);
+  return [L, T.join(' ')];
+}
+async function dealTab(c) {
+  const e = $('dcmp'); if (!e) return;
+  try {
+    const d = c.d, G = await load1(`r/${regNo(regOf(d[0]))}.json`), [L, t] = dealCmp(G.dong[d[0].split(' ').slice(1).join(' ')], d); if (!e.isConnected) return;
+    e.innerHTML = `<p class="say">${t}</p>` + (L.length ? `<table class="plain num"><thead><tr><th>견준 것</th><th>이 동네</th><th>거래 수, 견줄 값</th></tr></thead><tbody>${L.map(x => `<tr><td>${esc(x[0])}</td><td><b>${x[1]}</b></td><td>${x[2]}</td></tr>`).join('')}<tr><td>1층 한 평 한 달 월세</td><td><b>${d[6].toFixed(1)}만원</b></td><td>${d[5] ? esc(d[5]) + ' 상권 조사 값' : d[12] ? '둘레 땅값으로 추정' : regOf(d[0]) + ' 평균'}</td></tr></tbody></table>` : '');
+  } catch (x) { e.innerHTML = `<p class="note">${why(x)}</p>`; }
+  fit();
 }
 async function xfill() {
   const c = find(st.ex); if (!c || !$('xnr')) return;
   const d = c.d, rg = regOf(d[0]), n = regNo(rg), nm = d[0].split(' ').slice(1).join(' '), on = () => st.ex == c.id && $('xnr'), put = (id, h) => { if (on()) { $(id).innerHTML = h; } }, no = e => `<p class="xat">${why(e)}</p>`;
   await Promise.all([
     load1(`r/${n}.json`).then(G => {
+      const [L, tx] = dealCmp(G.dong[nm], d); put('xdc', L.map(x => STAT(x[0], x[1], `<small>${x[2]}</small>`)).join('') + `<p class="xat">${tx}</p>`);
       const p = G.dong[nm]?.ppl, a = p?.[1]; if (!a) return put('xpp', '<p class="xat">주민 자료가 없어요.</p>');
       const t = sum(a, x => x), P = a.map(x => Math.round(x / t * 100)), m = P.indexOf(Math.max(...P)), A = ['19세까지', '20대', '30대', '40대', '50대', '60대~'];
       put('xpp', bars(P, A, { u: '%', h: innerHeight < 701 ? 40 : 62, hi: i => i == m }) + STAT('주민', f(t) + '명') + (p[3] ? STAT('아파트', f(p[3]) + '세대') : '') + STAT('가까운 학교', (L => L.length ? L.length + '곳' : '1km 안에 없어요')(G.school.filter(x => dist(x[1], x[2], ...G.dong[nm].xy) <= 1000))));
-    }).catch(e => put('xpp', no(e))),
+    }).catch(e => { put('xpp', no(e)); put('xdc', no(e)); }),
     load1(`t/${n}.json`).then(T => {
       const t = T[nm], y = +DB.made.slice(0, 4), Y = t && (DB.made.slice(5, 7) == '01' ? t[0].slice(0, -1) : t[0]), all = t ? sum(t[1], x => x) : 0;
-      put('xcl', (t ? bars(Y, Y.map((x, i) => `${16 + i}년`), { u: '', h: innerHeight < 701 ? 40 : 62, tick: i => i % 2 == 0, hi: i => Y[i] == Math.max(...Y) }) : '<p class="xat">문 닫은 기록이 없어요.</p>') + STAT('지금 영업하는 음식점', f(d[3]) + '곳') + STAT('석 달 동안 닫은 곳', `${f(d[4])}곳 (${(c.cr * 100).toFixed(1)}%, 전국 ${(MC * 100).toFixed(1)}%)`) + (all ? STAT('닫은 가게가 버틴 기간', `평균 ${span(t[2])}`) : '') + STAT('사장이 바뀐 곳', f(d[9]) + '곳'));
+      put('xcl', (t ? bars(Y, Y.map((x, i) => `${16 + i}년`), { u: '', h: innerHeight < 701 ? 40 : 62, tick: i => i % 2 == 0, hi: i => Y[i] == Math.max(...Y) }) : '<p class="xat">문 닫은 기록이 없어요.</p>') + STAT('지금 영업하는 음식점', f(d[3]) + '곳') + STAT('석 달 동안 닫은 곳', `${f(d[4])}곳, ${(c.cr * 100).toFixed(1)}%`, `<small>전국 ${(MC * 100).toFixed(1)}%</small>`) + (all ? STAT('닫은 가게가 버틴 기간', `평균 ${span(t[2])}`) : '') + STAT('사장이 바뀐 곳', f(d[9]) + '곳'));
     }).catch(e => put('xcl', no(e))),
     (async () => {
       const S = (await Promise.all(d[10].map(cellGet))).flatMap(x => { const i = x.d.indexOf(d[0]); return x.s.filter(s => s[6] == i); });
@@ -659,10 +686,11 @@ function cmpRows() {
   return [['돈', '드는 돈', c => c.tot, w, 0], ['돈', '한 달 월세', c => c.rent, w, 0], ['돈', '한 달에 남는 돈', c => Math.round(c.pf), w, 1], ['돈', '들인 돈을 되찾는 기간', back, mo, 0], ['장사', '예상 월매출', c => Math.round(c.S), w, 1], ['장사', '손해 안 보는 매출', c => Math.round(c.be), w, 0], ['장사', '하루에 와야 하는 손님', c => Math.ceil(c.be * 1e4 / EAT[c.k] / 26), x => f(x) + '명', 0, 1], ['장사', '3년 생존율', c => c.sv, x => x + '%', 1], ['장사', '프랜차이즈 폐점률', c => BR.ind[c.k]?.[2] ?? 0, x => x ? x + '%' : '자료 없음', 0, 1], ['동네', '같은 업종 가게', c => c.n, x => f(x) + '곳', 0], ['동네', '점심, 저녁에 있는 사람', c => Math.round(c.z.m / 100) * 100, x => f(x) + '명', 1, 1], ['동네', '같은 업종 한 곳에 사람', c => Math.round(c.per), x => f(x) + '명', 1], ['동네', '석 달 동안 닫은 음식점', c => +(c.cr * 100).toFixed(1), x => x + '%', 0], ['동네', '빈 상가', c => c.d[7], x => x + '%', 0, 1]];
 }
 // 비교 줄마다 [쓴 자료, 설명, 셈, 같은 값이 나오는 까닭]. 차례는 cmpRows와 같음
-const myIn = '내가 넣은 값', rentWhy = X => X.every(c => c.d[5]) ? '같은 상권이거나 조사 값이 같아요.' : `부동산원이 월세를 조사한 상권은 몇 곳뿐이에요. 조사하지 않은 동네는 시·도 평균(${[...new Set(X.filter(c => !c.d[5]).map(c => `${regOf(c.d[0])} 평당 ${c.d[6].toFixed(1)}만원`))].join(', ')})을 똑같이 써서 금액이 같아요. 실제 월세는 부동산에 꼭 물어보세요.`;
+const rFrom = d => d[5] ? esc(d[5]) + ' 상권' : d[12] ? '땅값으로 추정한' : regOf(d[0]) + ' 평균';
+const myIn = '내가 넣은 값', vacWhy = X => X.every(c => c.d[5]) ? '같은 상권이거나 조사 값이 같아요.' : '부동산원이 빈 상가를 조사한 상권은 몇 곳뿐이에요. 조사하지 않은 동네는 시·도 평균을 똑같이 써서 숫자가 같아요. 빈 점포가 얼마나 되는지 직접 세어 보세요.', rentWhy = X => X.every(c => c.d[5] || c.d[12]) ? '같은 상권이거나 조사 값이 같아요.' : `부동산원이 월세를 조사한 상권은 몇 곳뿐이에요. 조사하지 않은 동네는 시·도 평균(${[...new Set(X.filter(c => !c.d[5] && !c.d[12]).map(c => `${regOf(c.d[0])} 평당 ${c.d[6].toFixed(1)}만원`))].join(', ')})을 똑같이 써서 금액이 같아요. 실제 월세는 부동산에 꼭 물어보세요.`;
 const CMPS = [
   [['ftc'], ['시설비에 보증금, 권리금, 홍보비, 남겨 둘 돈을 더한 금액이에요.', '혼자 차리면 내가 넣은 시설비를, 프랜차이즈면 공정위에 등록된 창업비를 써요.'], c => `시설비 ${f(c.fac)} + 보증금 ${f(v('dep'))} + 권리금 ${f(v('key'))} + 홍보비 ${f(v('ad'))} + 남겨 둘 돈 ${f(v('keep'))}만원`, () => '동네와 상관없이 조건 정하기에서 넣은 금액으로 셈해서 같아요. 가게마다 보증금과 권리금을 알면 그 값으로 바꿔 보세요.'],
-  [['rone'], ['동네의 1층 평당 월세에 내가 넣은 가게 크기를 곱한 값이에요.', '이 건물의 실제 월세가 아니에요.'], (c, py) => `${c.d[5] ? esc(c.d[5]) + ' 상권' : regOf(c.d[0]) + ' 평균'} 평당 ${c.d[6].toFixed(1)}만원 × ${f(py)}평`, rentWhy],
+  [['rone'], ['동네의 1층 평당 월세에 내가 넣은 가게 크기를 곱한 값이에요.', '이 건물의 실제 월세가 아니에요.'], (c, py) => `${rFrom(c.d)} 평당 ${c.d[6].toFixed(1)}만원 × ${f(py)}평`, rentWhy],
   [['mafra', 'rone'], ['예상 월매출에서 재료비, 월세, 그 밖의 비용을 뺀 추정이에요.', '사장 인건비는 빼지 않았어요.'], c => `매출 ${f(c.S)} - 재료비 ${f(Math.round(c.S * MAT))} - 월세 ${f(c.rent)} - 그 밖의 비용 ${f(c.F)}만원`, () => '매출과 월세가 같은 값으로 추정되면 남는 돈도 같아요.'],
   [['mafra', 'ftc'], ['시설비와 홍보비를 한 달에 남는 돈으로 나눈 기간이에요.'], c => c.pf > 0 ? `${f(c.fac + v('ad'))}만원 ÷ 한 달 ${f(Math.round(c.pf))}만원` : '남는 돈이 없어 셈할 수 없어요', () => '시설비와 한 달에 남는 돈이 같아서 기간도 같아요.'],
   [['mafra', 'sbiz', 'jumin'], ['전국 업종 평균 매출(2024년)을 동네에 맞춰 위아래 20% 안에서 바꾼 추정이에요.', '이 동네 가게의 실제 매출이 아니에요.'], c => `${c.k} 전국 평균 ${f(Math.round(K[c.k][1] / 12))}만원에서 ${(c.S / (K[c.k][1] / 12) * 100 - 100).toFixed(0)}% 바꿈`, () => '같은 업종이고, 두 동네 모두 더하거나 빼는 한도인 20%에 닿았거나 손님 사정이 비슷해요.'],
@@ -674,7 +702,7 @@ const CMPS = [
   [['s4u', 'seoul', 'busan', 'jumin', 'sbiz'], ['점심과 저녁에 그 동네에 있는 사람 수예요. 백 명 단위로 적었어요.', '대구, 서울, 부산은 유동인구 자료를 쓰고, 나머지 지역은 주민 수와 음식 가게 수로 추정해요.'], c => c.z.real ? `유동인구 자료(${SRC[PP[c.d[0]]?.[3]]?.[0] || '시에서 공개한 값'})` : '주민 수와 음식 가게 수로 추정'],
   [['s4u', 'seoul', 'busan', 'sbiz'], ['점심과 저녁에 있는 사람을 둘레의 같은 업종 가게 수로 나눈 값이에요. 클수록 손님이 넉넉해요.'], c => `${/평균$/.test(c.z.base) ? c.z.base : c.z.base + ' 평균'}은 ${f(Math.round(c.per / c.ix))}명`],
   [['closed'], ['최근 석 달 동안 문 닫은 음식점의 비율이에요. 업종을 나누지 않은 음식점 전체 값이에요.'], c => `${f(c.d[4])}곳 ÷ ${f(c.d[3] + c.d[4])}곳`],
-  [['rone'], ['작은 상가의 공실률이에요. 이 건물의 값이 아니에요.'], c => c.d[5] ? esc(c.d[5]) + ' 상권 조사 값' : regOf(c.d[0]) + ' 평균', X => rentWhy(X).replace('월세를', '빈 상가를').replace(/평균\([^)]*\)을/, '평균을').replace('금액이', '숫자가').replace(' 실제 월세는 부동산에 꼭 물어보세요.', '')],
+  [['rone'], ['작은 상가의 공실률이에요. 이 건물의 값이 아니에요.'], c => c.d[5] ? esc(c.d[5]) + ' 상권 조사 값' : regOf(c.d[0]) + ' 평균', vacWhy],
 ];
 const cmpS = i => { const r = CMPS[i][0]; return i == 0 && st.how != 'fr' ? myIn : i == 10 || i == 11 ? '유동인구, 상가정보' : r.map(k => SRC[k][1]).filter((x, n, a) => a.indexOf(x) == n).slice(0, 2).join(', '); };
 function compare(S0) {
@@ -834,9 +862,10 @@ function sources() {
     ['owner', '대표자 변경 기록', '우리 기록', '사장이 바뀐 날짜와 수. 이름은 싣지 않아요', '2026년 12월 14일부터', '날마다', ''],
     ['closed', '음식점 허가와 폐업 기록', '식품안전나라', '열고 닫은 날짜, 석 달 폐업 비율', made, '날마다', 'https://www.foodsafetykorea.go.kr/'],
     ['sbiz', '상가정보', '소상공인365', '업종마다 가게 수와 위치', M(g), '석 달마다', 'https://www.data.go.kr/data/15012005/openapi.do'],
+    ['land', '표준지 공시지가', '국토교통부', '월세 추정에 쓴 땅값', '2026년 1월', '한 해에 한 번', 'https://www.realtyprice.kr/'],
     ['jumin', '주민등록 인구', '행정안전부', '동네 주민 수', M(pm), '달마다', 'https://jumin.mois.go.kr/'],
     ['rone', '상업용부동산 임대동향조사', '부동산원', '상권별 평당 월세, 빈 상가 비율, 권리금', `${qq.slice(0, 4)}년 ${+qq.slice(4)}분기`, '석 달마다', 'https://www.reb.or.kr/r-one/'],
-    ['deal', '상가 실거래가', '국토교통부', '최근 1년 상가 매매가', made, '날마다', 'https://rt.molit.go.kr/']]],
+    ['deal', '상가 실거래가', '국토교통부', '최근 1년 상가 매매가와 다섯 해의 층별 값', made, '날마다', 'https://rt.molit.go.kr/']]],
   ['전국 값', [
     ['sgis', '지도 경계', '통계청', '시·도와 구·군, 동의 모양', '2026년 10월', '행정구역이 바뀔 때', 'https://sgis.kostat.go.kr/'],
     ['ftc', '가맹 정보공개서', '공정위', '업종별 창업비', '2025년', '한 해에 한 번', 'https://franchise.ftc.go.kr/'],
@@ -854,8 +883,9 @@ function sources() {
     closed: ["음식점이 구청에서 허가받은 날과 폐업한 날이에요.", "동을 알 수 없는 폐업 기록은 뺐어요."],
     sbiz: ["소상공인시장진흥공단 상가정보(석 달마다)예요. 그 뒤 문 닫은 가게는 빼고 세요.", "최근에 문을 연 가게는 아직 없을 수 있어요."],
     jumin: ["행정안전부 주민등록으로 센, 그 동네에 사는 사람 수예요.", "지나다니는 사람(유동인구)이 아니에요."],
-    rone: ["한국부동산원이 작은 상가의 1층을 조사한 값이에요. 보증금을 월세로 바꿔 더하고, 관리비는 뺀 값이에요.", "그 상권의 평균이라 이 건물의 월세와는 달라요. 상권 조사가 없는 동네는 시 전체 평균을 써요."],
-    deal: ["국토교통부 실거래가(상가와 상가건물)의 가운데 값이에요.", "그 동네에 1년 동안 거래가 적으면 구 전체 값을 써요."],
+    rone: ["한국부동산원이 작은 상가의 1층을 조사한 값이에요. 보증금을 월세로 바꿔 더하고, 관리비는 뺀 값이에요.", "그 상권의 평균이라 이 건물의 월세와는 달라요. 상권 조사가 없는 동네는 둘레 땅값으로 추정하고, 그것도 안 되면 시·도 평균을 써요."],
+    land: ["국토교통부가 해마다 1월 1일 기준으로 매긴 땅값이에요. 동네마다 대표로 뽑은 땅만 값이 있어요.", "월세를 조사하지 않은 동네의 월세를 추정할 때만 써요."],
+    deal: ["국토교통부 실거래가(상가와 상가건물)의 가운데 값이에요.", "그 동네에 1년 동안 거래가 적으면 구 전체 값을 써요.", "층별 값은 최근 다섯 해의 신고로 냈어요. 지역 차례대로 며칠에 걸쳐 채우고 있어요."],
     ftc: ["프랜차이즈 본사가 공정거래위원회에 등록한 창업비의 업종 평균이에요.", "가맹비, 교육비, 시설비가 들어 있고 점포를 얻는 돈은 빠져 있어요."],
     ftcb: ["프랜차이즈 본사가 공정거래위원회에 등록한 정보공개서의 숫자예요.", "매출은 가맹점 평균이라 내 가게의 매출과 다를 수 있어요. 적어 내지 않은 브랜드는 없음으로 보여요."],
     mafra: ["2024년 매출이 지금 나온 가장 최근 값이에요. 2025년 가을에 2024년 한 해 매출을 물어 2026년 3월 29일에 발표했어요.", "해마다 한 번 나와서 2025년 매출은 아직 발표되지 않았어요. 새로 나오면 바꿔 넣을게요.", "농림축산식품부가 해마다 외식업체를 찾아가 조사한 전국 평균이에요.", "큰 가게도 들어 있어서 작은 가게는 이보다 적게 팔 수 있어요."],
