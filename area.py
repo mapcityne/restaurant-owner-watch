@@ -73,6 +73,11 @@ def ready_regions(con):
     return {region for region, code in ow.SIDO_CODE.items() if code not in left}
 
 
+def eats(induty):
+    """음식점인지(일반음식점, 휴게음식점, 제과점). 명부와 폐업 자료에는 정육점, 건강식품점, 급식소도 들어 있음"""
+    return (induty or "").strip() in past.KINDS
+
+
 def _open_counts(con, today, ready):
     """동별 영업 중 음식점 수. 한 번 센 값을 기록 폴더에 두고 OPEN_EVERY_H시간 동안 씀. 새로 다 채워진 지역이 생기면 바로 다시 셈."""
     path = os.path.join(ow.DATA_DIR, "area_open.json")
@@ -80,14 +85,14 @@ def _open_counts(con, today, ready):
     try:
         with open(path, encoding="utf-8") as f:
             old = json.load(f)
-        if dt.timedelta(0) <= now - dt.datetime.strptime(old["at"], "%Y-%m-%d %H:%M") < dt.timedelta(hours=OPEN_EVERY_H) and ready <= set(old.get("ready", [])):
+        if old.get("food") and dt.timedelta(0) <= now - dt.datetime.strptime(old["at"], "%Y-%m-%d %H:%M") < dt.timedelta(hours=OPEN_EVERY_H) and ready <= set(old.get("ready", [])):
             return old["n"], old["at"]
     except (OSError, ValueError, KeyError):
         pass
     closed = {r[0] for r in con.execute("SELECT lcns_no FROM closures WHERE closed_dt<=?", (today,))}
     last = {}  # 이사한 가게는 가장 최근 주소로만 셈
-    for lc, addr, seen in con.execute("SELECT lcns_no, addr, last_seen FROM shop_hist"):
-        if lc not in closed and (lc not in last or seen >= last[lc][0]):
+    for lc, addr, seen, ind in con.execute("SELECT lcns_no, addr, last_seen, induty FROM shop_hist"):
+        if eats(ind) and lc not in closed and (lc not in last or seen >= last[lc][0]):
             last[lc] = (seen, addr)
     n = {}
     for _, addr in last.values():
@@ -95,7 +100,7 @@ def _open_counts(con, today, ready):
         if d:
             n[d] = n.get(d, 0) + 1
     with open(path, "w", encoding="utf-8") as f:
-        json.dump({"at": now.strftime("%Y-%m-%d %H:%M"), "n": n, "ready": sorted(ready)}, f, ensure_ascii=False)
+        json.dump({"at": now.strftime("%Y-%m-%d %H:%M"), "n": n, "ready": sorted(ready), "food": 1}, f, ensure_ascii=False)
     return n, now.strftime("%Y-%m-%d %H:%M")
 
 
@@ -151,10 +156,12 @@ def build(rows):
         opened_from = max(since, (dt.datetime.strptime(fill_done, "%Y%m%d") + dt.timedelta(days=1)).strftime("%Y%m%d")) if fill_done else ""
         if fill_done:
             f = "%s-%s-%s" % (opened_from[:4], opened_from[4:6], opened_from[6:])
-            for lc, addr, seen in con.execute(
-                    "SELECT s.lcns_no, MAX(s.addr), h.t FROM (SELECT lcns_no, MIN(first_seen) t FROM owner_hist GROUP BY lcns_no HAVING t>=?) h "
+            for lc, addr, seen, ind in con.execute(
+                    "SELECT s.lcns_no, MAX(s.addr), h.t, MAX(s.induty) FROM (SELECT lcns_no, MIN(first_seen) t FROM owner_hist GROUP BY lcns_no HAVING t>=?) h "
                     "JOIN shop_hist s ON s.lcns_no=h.lcns_no GROUP BY s.lcns_no", (f,)):
                 y = lc[:4]
+                if not eats(ind):
+                    continue
                 if y == seen[:4] or (seen[5:7] == "01" and y == str(int(seen[:4]) - 1)):
                     d = dong_of(addr)
                     if d in stat:
@@ -167,10 +174,11 @@ def build(rows):
                 total += 1
                 same += c["lcns_no"][:4] == c["prms_dt"][:4]
             d = dong_of(c["addr"])
-            if d and (c["induty"] or "").strip() in past.KINDS:
+            food = eats(c["induty"])
+            if d and food:
                 gone.append((c["lcns_no"], digits(c["prms_dt"]), c["closed_dt"], d))
             if c["closed_dt"] >= closed_from:
-                if d in stat:
+                if food and d in stat:
                     stat[d][2] += 1
                     counted.add(c["lcns_no"])
             p = past.pkey(c["addr"])
@@ -188,7 +196,7 @@ def build(rows):
         seen_change = set()
         for r in rows:
             lc = r.get("lcns_no")
-            if lc in dong and dong[lc] and lc not in seen_change and not r.get("gone") and owner_from <= (r.get("chng_dt") or "") <= today:
+            if eats(r.get("induty")) and lc in dong and dong[lc] and lc not in seen_change and not r.get("gone") and owner_from <= (r.get("chng_dt") or "") <= today:
                 seen_change.add(lc)  # 한 가게는 한 번만
                 stat[dong[lc]][3] += 1
 
