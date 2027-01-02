@@ -1,4 +1,4 @@
-name: 상가 실거래가와 견주기(분석만)
+name: 월세와 실거래가 견주기 시험(올리지 않음)
 
 # 정리용 브랜치에서만 돎. 모아 둔 기록을 읽기만 하고, 합친 숫자만 찍음. 아무것도 올리거나 저장하지 않음.
 on:
@@ -45,11 +45,14 @@ jobs:
           path: area-site/people_cache
           key: people-none
           restore-keys: people-
+      - name: 층별 실거래 받기
+        env:
+          DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
+          FLOOR_BUDGET_S: "240"
+        run: python area-site/floors.py
       - name: 동네별 숫자 만들기
         env:
           REB_KEY: ${{ secrets.REB_KEY }}
-        run: python area-site/export.py > /dev/null && python area-site/people.py > /dev/null
-      - name: 전수조사
-        env:
-          DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
+        run: python area-site/export.py > /dev/null
+      - name: 견주기
         run: python area-site/deal_check.py
