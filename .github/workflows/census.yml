@@ -45,7 +45,9 @@ jobs:
           path: area-site/people_cache
           key: people-none
           restore-keys: people-
-      - name: 전수조사
+      - name: 동네별 숫자 만들기
         env:
-          DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
-        run: python area-site/census6.py
+          REB_KEY: ${{ secrets.REB_KEY }}
+        run: python area-site/export.py > /dev/null && python area-site/people.py > /dev/null
+      - name: 전수조사
+        run: python area-site/census7.py
