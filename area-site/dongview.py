@@ -183,6 +183,22 @@ def fill_in(G, where):
     ex.say("동네 알아보기: 2021년 뒤 동을 모르는 폐업", n, "주소를 채운 것", got)
 
 
+def now_open(D, op, cl, today):
+    """동마다 [영업 중인 음식점, 석 달 동안 닫은 음식점]을 세어 r/*.json에도 적음. 한 곳도 없는 동은 그대로 둠."""
+    since = (today - dt.timedelta(days=area.DAYS)).strftime("%Y%m%d")
+    m3 = {k: [len(op[k]), sum(s[1] >= since for s in cl.get(k, ()))] for k in D if op.get(k)}
+    for i, r in enumerate(ex.REGS):
+        try:
+            x = rd("r/%d.json" % i)
+        except OSError:
+            continue
+        for k, o in x["dong"].items():
+            if r + " " + k in m3:
+                o["open"], o["closed"] = m3[r + " " + k]
+        ex.write("r/%d.json" % i, x)
+    return m3
+
+
 def span(G, today):
     """동네별 3년 안 폐업을 셀, 문을 연 해. 닫은 기록의 동을 90% 넘게 아는 해까지만 늘림."""
     a, b = C(), C()
@@ -342,7 +358,7 @@ def main():
             now_at[s[4]].add(s[0])
     since = str(today.year - 1) + t[4:]
 
-    out, st = DD(dict), C()
+    out, st, out_w = DD(dict), C(), {}
     for k, (i, short, o) in D.items():
         A, B = op.get(k, []), cl.get(k, [])
         v = {"n": len(A), "old": sum(int(s[0]) <= today.year - 10 for s in A), "p1": p1[k]}
@@ -355,7 +371,7 @@ def main():
                 v[nm] = [round(co[kk][0] / co[kk][1] * 100, 1), co[kk][1]]
         w = rent(land(*o["xy"]))
         if w:
-            v["w"] = w
+            v["w"] = out_w[k] = w
         mine = C(s[0] for s in by[k])
         L = []
         for c in ix:
@@ -418,6 +434,20 @@ def main():
         st["길"] += bool(v["rd"])
         st["빈자리"] += bool(v["em"])
         st["가게 10곳+"] += v["n"] >= 10
+    # 추천에 쓰는 월세: 조사한 상권이 아니면 시·도 평균 대신 땅값으로 추정한 값을 넣고, 끝에 표시(1)를 붙임
+    J, n_w = rd("rows.json"), 0
+    # 석 달 폐업 비율: 영업 중인 곳(export.py는 즉석식품점 같은 다른 허가까지 센 수를 씀)과 닫은 곳을 모두 음식점으로 맞춤
+    m3 = now_open(D, op, cl, today)
+    for r in J["rows"]:
+        r[3:5] = m3.get(r[0], r[3:5])
+        del r[12:]
+        w = None if r[5] else out_w.get(r[0])
+        if w:
+            r[6] = w
+            r.append(1)
+            n_w += 1
+    ex.write("rows.json", J)
+    ex.say("동네 알아보기: 추천 동네", len(J["rows"]), "월세를 땅값으로 추정", n_w)
     sz = [ex.write("v/%s.json" % f, x) for f, x in out.items()]
     nm = DD(list)
     for k in sorted(D):

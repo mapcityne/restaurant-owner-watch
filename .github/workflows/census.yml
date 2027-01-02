@@ -52,4 +52,4 @@ jobs:
       - name: 전수조사
         env:
           DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
-        run: python area-site/census8.py
+        run: python area-site/census9.py
