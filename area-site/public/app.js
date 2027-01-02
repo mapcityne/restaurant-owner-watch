@@ -79,7 +79,7 @@ function crowd() {
   }
   const L = S.filter(x => x.g), N = S.filter(x => !x.g), X = L.map(x => Math.log(x.s / Math.max(50, x.r))), Y = L.map(x => Math.log(x.g.t)), n = L.length || 1, mx = sum(X, x => x) / n, my = sum(Y, x => x) / n, b = X.reduce((s, x, i) => s + (x - mx) * (Y[i] - my), 0) / (sum(X, x => (x - mx) ** 2) || 1);
   N.forEach(x => { const t = n > 30 ? cl(Math.exp(my + b * (Math.log(x.s / Math.max(50, x.r)) - mx)), .7, 4) : 1; x.g = { m: x.r * t, c: 1, t, r: x.r, s: x.s, k: x.k }; });
-  const put = (Q, T, base, real) => { const am = sum(T, g => g.m), lv = am / (sum(T, g => g.c) || 1), aAll = am / (sum(T, g => g.s) || 1), aPer = KS.map((_, j) => am / (sum(T, g => g.k[j]) || 1)); Q.forEach(x => { const g = x.g; Z.set(x.d, { real, base, aAll, aPer, m: g.m, t: g.t, s: g.s, lab: g.lab, lv: g.m / g.c / lv, all: g.m / g.s, per: g.k.map(k => g.m / (k || 1)) }); }); };
+  const put = (Q, T, base, real) => { const am = sum(T, g => g.m), lv = am / (sum(T, g => g.c) || 1), aAll = am / (sum(T, g => g.s) || 1), aPer = KS.map((_, j) => am / (sum(T, g => g.k[j]) || 1)); Q.forEach(x => { const g = x.g; Z.set(x.d, { real, base, aAll, aPer, m: g.m, t: g.t, s: g.s, lab: g.lab, lv: g.m / g.c / lv, all: g.m / g.s, k: g.k, per: g.k.map(k => g.m / (k || 1)) }); }); };
   for (const r of H) put(L.filter(x => x.g.reg == r), Object.values(G).filter(g => g.reg == r), r + ' 평균', 1);
   put(N, N.map(x => x.g), '그 밖 지역 평균', 0);
 }
@@ -89,24 +89,26 @@ const visit = dong => { const a = vis[dong]; return a && a.some(Boolean) ? a.fil
 function calc() {
   const B = v('budget'), out = [], I = v('loan') * v('rate') / 1200, py = Math.max(5, v('py'));
   KS.forEach((k, j) => D.forEach((d, i) => {
-    const n = d[8][j]; if (n < 5) return;
-    const [c0, s0, sv] = K[k], fac = st.how == 'fr' ? (st.br?.k == k ? st.br.cost : c0) : v('fac'), z = Z.get(d), ix = z.per[j] / z.aPer[j], cr = d[4] / (d[3] + d[4]), rent = Math.round(d[6] * py);
-    const S = Math.round(s0 / 12 * (1 + .2 * cl(Math.log2(ix), -1, 1))), F = Math.round(s0 / 12 * (1 - MAT - OPM) - AV.r * 15 + I), pf = S * (1 - MAT) - rent - F, be = (F + rent) / (1 - MAT), tot = fac + v('dep') + v('key') + v('ad') + v('keep');
-    const pt = [cl(7.5 * z.lv, 0, 15) + cl(10 * (z.t - .7), 0, 10), cl(7.5 * ix, 0, 15), cl(20 * (1 - (rent / S - .05) / .1), 0, 20), tot > B ? 0 : cl(15 - (tot / B - .6) / .4 * 10, 0, 15), cl((sv - 40) / 15 * 8, 0, 8) + cl(3.5 * (2 - cr / MC), 0, 7), visit(d[0]) ?? 5].map(Math.round);
-    out.push({ id: k + '|' + d[0], k, d, n, z, per: z.per[j], ix, cr, rent, S, F, pf, be, tot, fac, sv, pt, sc: pt.reduce((a, b) => a + b), over: tot > B });
+    const n = d[8][j];
+    const [c0, s0, sv] = K[k], fac = st.how == 'fr' ? (st.br?.k == k ? st.br.cost : c0) : v('fac'), z = Z.get(d), ix = z.per[j] / z.aPer[j], lone = z.k[j] < 5, iy = lone ? Math.min(1, ix) : ix, cr = d[4] / (d[3] + d[4]), rent = Math.round(d[6] * py);
+    const S = Math.round(s0 / 12 * (1 + .2 * cl(Math.log2(iy), -1, 1))), F = Math.round(s0 / 12 * (1 - MAT - OPM) - AV.r * 15 + I), pf = S * (1 - MAT) - rent - F, be = (F + rent) / (1 - MAT), tot = fac + v('dep') + v('key') + v('ad') + v('keep');
+    const pt = [cl(7.5 * z.lv, 0, 15) + cl(10 * (z.t - .7), 0, 10), cl(7.5 * iy, 0, 15), cl(20 * (1 - (rent / S - .05) / .1), 0, 20), tot > B ? 0 : cl(15 - (tot / B - .6) / .4 * 10, 0, 15), cl((sv - 40) / 15 * 8, 0, 8) + cl(3.5 * (2 - cr / MC), 0, 7), visit(d[0]) ?? 5].map(Math.round);
+    out.push({ id: k + '|' + d[0], k, d, n, z, per: z.per[j], ix, lone, cr, rent, S, F, pf, be, tot, fac, sv, pt, sc: pt.reduce((a, b) => a + b), over: tot > B });
   }));
   C = out;
 }
 const find = id => C.find(c => c.id == id);
 const GO = [['Go', '가 볼 만해요', 'v0'], ['Watch', '더 알아보세요', 'v1'], ['Skip', '피하세요', 'v2']];
 const few = c => c.d[1] < 100 && c.z.s < 100;  // 가게가 적으면 한두 곳만 닫아도 비율이 크게 바뀜. 동성로2가처럼 잘게 나뉜 도심 동은 둘레 가게까지 세어 가게가 많으면 뺌
-const late = c => c.over * 2 + few(c);  // 예산을 넘는 곳과 가게가 적은 동네는 목록 뒤쪽으로
+// lone: 둘레까지 세어도 같은 업종이 다섯 곳이 안 됨. 손님이 있는지 숫자로 알 수 없어 매출과 경쟁 점수를 평균보다 올리지 않고, Watch까지만 줌
+const late = c => c.over * 2 + (few(c) || c.lone);  // 예산을 넘는 곳과 가게가 적은 동네는 목록 뒤쪽으로
 function judge(c) {
   if (c.over) return [2, `예산을 ${w(c.tot - v('budget'))} 넘어요`];
   if (c.rent / c.S > .15) return [2, '월세가 예상 매출의 15%를 넘어요'];
   if (c.sc < 45) return [2, '점수가 45점보다 낮아요'];
   if (c.sc < 70) return [1, '점수가 70점보다 낮아요. 현장에서 더 확인하세요'];
   if (few(c)) return [1, '가게가 적은 동네라 현장에서 더 확인하세요'];
+  if (c.lone) return [1, `${c.k} 가게가 ${c.n ? '적은' : '없는'} 동네라 손님이 있는지 확인하세요`];
   return c.cr > MC * 1.5 ? [1, '점수는 높지만 문 닫은 곳이 평균의 1.5배를 넘어요'] : [0, '예산, 월세, 폐업 기준을 모두 넘겼어요'];
 }
 const badge = (c, big) => { const x = GO[judge(c)[0]]; return `<span class="gb ${x[2]}${big ? ' big' : ''}"><b>${x[0]}</b>${x[1]}</span>`; };
@@ -117,7 +119,7 @@ const lb = (k, t) => `<button class="lbh" data-h="${k}" aria-haspopup="dialog">$
 const est = k => `<button class="est" data-h="${k}" aria-haspopup="dialog">추정<i aria-hidden="true">?</i></button>`;
 // [제목, 설명 줄들, 쓴 자료]
 const HELP = {
-  sales: ['예상 월매출', ['전국 업종 평균 매출(2024년)에서 시작해요.', '가게 한 곳에 돌아가는 사람(점심과 저녁에 동네에 있는 사람 ÷ 같은 업종 가게)이 평균의 두 배면 20% 올리고, 절반이면 20% 내려요. 거기서 위아래 20%를 범위로 적어요.', '이 동네 가게의 실제 매출이 아니에요. 가게마다 번 돈은 국세청이 공개하지 않아요.'], ['mafra', 'sbiz', 'jumin']],
+  sales: ['예상 월매출', ['전국 업종 평균 매출(2024년)에서 시작해요.', '가게 한 곳에 돌아가는 사람(점심과 저녁에 동네에 있는 사람 ÷ 같은 업종 가게)이 평균의 두 배면 20% 올리고, 절반이면 20% 내려요. 거기서 위아래 20%를 범위로 적어요.', '같은 업종이 둘레에 5곳보다 적으면 손님이 있는지 숫자로 알 수 없어서 평균보다 올리지 않아요.', '이 동네 가게의 실제 매출이 아니에요. 가게마다 번 돈은 국세청이 공개하지 않아요.'], ['mafra', 'sbiz', 'jumin']],
   profit: ['한 달에 남는 돈', ['예상 월매출에서 재료비 40.7%와 월세, 그 밖의 비용을 빼요.', '그 밖의 비용은 외식업 평균 영업이익률 8.7%(2024년)에 맞춰 거꾸로 구했어요.', '사장 인건비는 빼지 않았어요.'], ['mafra', 'rone']],
   even: ['손해 안 보는 매출', ['월세와 그 밖의 비용을 다 내고 남는 돈이 0원이 되는 한 달 매출이에요. 이보다 많이 팔아야 돈이 남아요.', '시설비 회수는 시설비와 홍보비를 한 달에 남는 돈으로 나눈 기간이에요.'], ['mafra', 'rone']],
   live: ['3년 생존율', ['가게를 연 뒤 3년이 지나도 영업하고 있는 비율이에요.', '업종별 전국 값이에요. 이 자리나 이 동네의 생존율이 아니에요.'], ['nts']],
@@ -237,12 +239,12 @@ function draw() {
   const ok = new Set(L.filter(c => !c.over).map(c => c.k)), all = new Set(L.map(c => c.k));
   $('budgetConv').textContent = '= ' + w(B);
   $('facL').hidden = st.how == 'fr';
-  $('msg').innerHTML = `예산 <b>${w(B)}</b>으로 ${st.how == 'fr' ? '프랜차이즈' : '혼자 차리는 가게'} ${all.size}개 업종 가운데 <b>${ok.size}개 업종</b>을 열 수 있어요. 남겨 둘 돈 ${w(v('keep'))}을 빼고 ${w(B - v('keep'))}으로 셈했어요.${ok.size && ok.size < all.size ? ' 열 수 있는 업종은 ' + [...ok].join(', ') + '이에요.' : ''}`;
+  $('msg').innerHTML = `예산 <b>${w(B)}</b>으로 ${st.how == 'fr' ? '프랜차이즈' : '혼자 차리는 가게'} ${all.size}개 업종 가운데 <b>${ok.size}개 업종</b>을 열 수 있어요. 남겨 둘 돈 ${w(v('keep'))}을 빼고 ${w(B - v('keep'))}으로 셈했어요.${!L.length ? ' 고른 조건에 맞는 동네가 없어요. 지역이나 업종을 넓혀 보세요.' : ''}${ok.size && ok.size < all.size ? ' 열 수 있는 업종은 ' + [...ok].join(', ') + '이에요.' : ''}`;
   const by = { sc: (a, b) => b.sc - a.sc, pf: (a, b) => b.pf - a.pf, tot: (a, b) => a.tot - b.tot || b.sc - a.sc, sv: (a, b) => b.sv - a.sv || b.sc - a.sc, S: (a, b) => b.S - a.S, be: (a, b) => back(a) - back(b) }[st.sort];
   L.sort((a, b) => late(a) - late(b) || by(a, b) || b.pf - a.pf);
   homeSide(L, C.filter(c => sd == 'all' && rg == 'all' || (rg == 'all' ? regOf(c.d[0]) == sd : c.d[0] == rg || c.d[0].startsWith(rg + ' '))));
   const n3 = [0, 1, 2].map(g => L.filter(c => judge(c)[0] == g).length);
-  $('lsay').textContent = `후보 ${f(L.length)}곳 가운데 예산 ${w(v('budget'))} 안에서 열 수 있는 곳은 ${f(L.filter(c => !c.over).length)}곳이에요. 둘레까지 세어도 음식 가게가 100곳보다 적은 동네는 뒤쪽에 나와요.`;
+  $('lsay').textContent = `후보 ${f(L.length)}곳 가운데 예산 ${w(v('budget'))} 안에서 열 수 있는 곳은 ${f(L.filter(c => !c.over).length)}곳이에요. 둘레까지 세어도 음식 가게가 100곳보다 적거나 같은 업종이 5곳보다 적은 동네는 뒤쪽에 나와요.`;
   $('flt').innerHTML = `<button data-g="" class="${st.g === '' ? 'on' : ''}">모두</button>` + GO.map((x, i) => `<button data-g="${i}" class="${st.g === i ? 'on' : ''}">${x[0]} ${f(n3[i])}곳</button>`).join('');
   const A0 = L; if (st.g !== '') L = L.filter(c => judge(c)[0] == st.g);
   // 한 쪽이 한 업종이나 한 동네로 몰리지 않게 섞음. 남은 것은 다음 쪽으로
@@ -275,7 +277,8 @@ function draw() {
 // ── 자세히 ──
 function pros(c) {
   const p = [], m = [], left = v('budget') - c.tot;
-  (c.ix >= 1 ? p : m).push(`${c.k} 한 곳에 돌아가는 사람이 ${f(c.per)}명이에요. ${c.z.base}의 ${c.ix.toFixed(1)}배예요.`);
+  if (c.lone) m.push(`이 동네에 ${c.k} 가게가 ${c.n ? f(c.n) + '곳뿐이에요' : '없어요'}. 경쟁은 적지만 찾는 손님이 적어서일 수도 있어요. 그래서 예상 매출을 평균보다 올리지 않았어요.`);
+  else (c.ix >= 1 ? p : m).push(`${c.k} 한 곳에 돌아가는 사람이 ${f(c.per)}명이에요. ${c.z.base}의 ${c.ix.toFixed(1)}배예요.`);
   if (c.z.t >= 1.2 || c.z.t < .9) (c.z.t > 1 ? p : m).push(c.z.t > 1 ? `${inn(c.z)} 사람이 모여요.${c.z.lab ? ` ${esc(c.z.lab)} 기준이에요.` : ''}` : '점심과 저녁에 사람이 빠져나가는 동네예요.');
   (c.cr <= MC ? p : m).push(`석 달 동안 음식점 ${(c.cr * 100).toFixed(1)}%가 문을 닫았어요. 전국 평균은 ${(MC * 100).toFixed(1)}%예요.`);
   (c.over ? m : p).push(c.over ? `예산보다 ${w(-left)}이 더 들어요.` : `예산에서 ${w(left)}이 남아요.`);
@@ -541,7 +544,7 @@ function homeSide(L, R) {
   if (phone()) return;
   const T = [], s = new Set(); for (const c of L) { if (c.over || s.has(c.d[0])) continue; s.add(c.d[0]); T.push(c); if (T.length == 5) break; }
   const where = $('region').value != 'all' ? $('region').value : $('sido').value != 'all' ? $('sido').value : '전국';
-  $('hmap').innerHTML = `${mapBox('cv1', 330, 400)}<div class="htop"><h4>${esc(where)}에서 점수가 높은 곳</h4>${lgd(L)}${T.map((c, i) => `<button data-open="${c.id}"><em>${i + 1}</em>${ic(c.k)}<span><b>${c.k}</b><small>${c.d[0]}</small></span><strong class="num">${c.sc}<small>점</small></strong></button>`).join('') || '<p class="note">예산 안에서 열 수 있는 곳이 없어요.</p>'}</div>`;
+  $('hmap').innerHTML = `${mapBox('cv1', 330, 400)}<div class="htop"><h4>${esc(where)}에서 점수가 높은 곳</h4>${lgd(L)}${T.map((c, i) => `<button data-open="${c.id}"><em>${i + 1}</em>${ic(c.k)}<span><b>${c.k}</b><small>${c.d[0]}</small></span><strong class="num">${c.sc}<small>점</small></strong></button>`).join('') || `<p class="note">${L.length ? '드는 돈이 모두 예산을 넘어요. 예산을 늘리거나 시설비와 권리금을 줄여 보세요.' : '이 조건에 맞는 동네가 없어요.'}</p>`}</div>`;
   dots('cv1', L, T, 330, 400);
   $('kstrip').innerHTML = `<h4>업종마다 견주기 <small>지금 조건으로 셈했어요</small></h4><div class="ks">${KS.map(k => { const X = R.filter(c => c.k == k), g = X.filter(c => !judge(c)[0]).length, b = BR.ind[k]; return `<div class="ksc${st.kind == k ? ' on' : ''}"><button class="kt" data-kk="${k}" aria-pressed="${st.kind == k}">${ic(k)}<b>${k}</b></button><p>${lb('ksale', '한 달 평균 매출')}<i>${f(K[k][1] / 12)}만원</i></p><p>${lb('live', '3년 생존율')}<i>${K[k][2]}%</i></p>${b ? `<p>${lb('bclose', '프랜차이즈 폐점률')}<i>${b[2]}%</i></p>` : ''}${X.length ? `<p>${lb('go', 'Go를 받은 동네')}<i>${f(g)}곳</i></p>` : ''}</div>`; }).join('')}</div>`;
 }
@@ -907,7 +910,7 @@ document.addEventListener('click', e => {
 document.addEventListener('input', e => {
   const t = e.target; if (!DB) return;
   if (t.id == 'budget') $('budgetNum').value = t.value;
-  if (t.id == 'budgetNum') { if (+t.value < 3000 || +t.value > 30000) return; $('budget').value = t.value; }
+  if (t.id == 'budgetNum') { if (+t.value < 3000 || +t.value > 100000) return; $('budget').value = t.value; }
   if (t.dataset.c) { cmp[+t.dataset.c] = t.value; cmpU = [...cmp]; return draw(); }
   if (t.id == 'vr') { dongs('vp', t.value); return field(); }
   if (t.id == 'vp') return field();
