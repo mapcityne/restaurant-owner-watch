@@ -103,12 +103,12 @@ def main():
     used = (con.execute("SELECT n FROM calls WHERE day=? AND svc='floors'", (day,)).fetchone() or [0])[0]
     left, n, bad, why = todo(con, areas, today), 0, 0, ""
     with cf.ThreadPoolExecutor(6) as pool:
-        while left and bad < 8 and used < DAY_CALLS and time.time() < until:
-            part, left = left[:18], left[18:]
+        while left and bad < 3 and used < DAY_CALLS and time.time() < until:
+            part, left, miss = left[:18], left[18:], []
             for (s, m), (rows, k, w) in zip(part, pool.map(lambda x: call(key, *x), part)):
                 used += k
                 if rows is None:
-                    bad, why = (99 if w.startswith("멈춤") else bad + 1), w
+                    why, miss = w, miss + [(s, m)]
                     continue
                 con.execute("DELETE FROM fl WHERE sgg=? AND ym=?", (s, m))
                 con.executemany("INSERT INTO fl VALUES(?,?,?,?,?,?,?)", [(s, m) + r for r in rows])
@@ -116,6 +116,10 @@ def main():
                 n += 1
             con.execute("INSERT OR REPLACE INTO calls VALUES(?,?,?)", (day, "floors", used))
             con.commit()
+            left = miss + left  # 끊긴 달은 바로 다시. 한 묶음이 거의 다 끊기기를 세 번 이어 하면 그만둠
+            bad = 99 if why.startswith("멈춤") else bad + 1 if len(miss) > len(part) * .8 else 0
+            if miss:
+                time.sleep(5)
     done = len(full(con, today))
     print("층별 실거래: 이번에 %d칸, 오늘 %d번 부름, 다섯 해를 다 받은 시·군·구 %d / %d, 거래 %d건 %s" % (n, used, done, len(areas), con.execute("SELECT COUNT(*) FROM fl").fetchone()[0], why), flush=True)
     con.close()

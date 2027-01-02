@@ -87,7 +87,8 @@ for (const [n, o] of [['PC', { viewport: { width: 1280, height: 590 } }], ['큰 
     const ids = await p.evaluate(() => { const a = []; DB.regs.forEach((r, i) => { const L = C.filter(c => regOf(c.d[0]) == r[0]).sort((x, y) => late(x) - late(y) || y.sc - x.sc); if (L.length) a.push(L[0].id, L[(i * 37 + 11) % L.length].id); }); return a; });
     let w = 1;
     for (const id of ids) {
-      const r = await p.evaluate(async i => { st.ppL = null; st.pp = i; st.ppX = ''; paper(); for (let t = 0; t < 250 && !st.ppL; t++) await new Promise(r => setTimeout(r, 100)); if (!st.ppL) return null; const e = document.createElement('div'); e.innerHTML = st.ppL.join(''); document.body.append(e); const t = [...e.children].map(x => x.innerText); e.remove(); return { n: st.ppn, o: st.ppo, t }; }, id);
+      const make = () => p.evaluate(async i => { st.ppL = null; st.pp = i; st.ppX = ''; paper(); for (let t = 0; t < 250 && !st.ppL; t++) await new Promise(r => setTimeout(r, 100)); if (!st.ppL) return null; const e = document.createElement('div'); e.innerHTML = st.ppL.join(''); document.body.append(e); const t = [...e.children].map(x => x.innerText); e.remove(); return { n: st.ppn, o: st.ppo, t }; }, id);
+      const r = await make() || (say('보고서 다시', id), await make());
       if (!r) { fail('보고서', id, '안 만들어짐'); continue; }
       const m = r.t.join(' ').match(/.{0,30}(NaN|undefined|Infinity|§|\[object).{0,10}/s), z = Math.min(...r.o.map(x => x[1])), ov = r.o.filter(x => x[2] < 0 || x[1] < .86); w = Math.min(w, z);
       if (m) fail('보고서', id, '숫자 깨짐', m[0]); if (ov.length) fail('보고서', id, '넘치는 쪽', JSON.stringify(ov)); if (r.n < 17) fail('보고서', id, '쪽이 적음', r.n);
