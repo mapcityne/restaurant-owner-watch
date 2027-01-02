@@ -77,6 +77,12 @@ for (const [n, o] of [['PC', { viewport: { width: 1280, height: 590 } }], ['큰 
     const gone = await p.evaluate(() => [D.filter(d => /^(서울 중구 명동|부산 중구 (남포동|광복동))/.test(d[0])).map(d => { const z = Z.get(d); return [d[0], z.real || 0, Math.round(z.m), +z.t.toFixed(2), C.find(c => c.d == d)?.pt[0]]; }), D.filter(d => /^(대구|서울|부산) /.test(d[0]) && !Z.get(d).real).map(d => d[0])]);
     say('명동·남포동', JSON.stringify(gone[0]), '유동인구가 안 이어진 동', gone[1].length, gone[1].join(', ')); if (gone[0].some(x => !x[1])) fail('중심 상권에 유동인구가 안 이어짐', JSON.stringify(gone[0]));
     say('국우동', JSON.stringify(await p.evaluate(() => C.filter(c => c.d[0] == '대구 북구 국우동').map(c => [c.k, c.n, c.z.k[KS.indexOf(c.k)], c.sc, c.over, judge(c)[1]]))));
+    for (const r of ['대구 북구 국우동', '대구 중구 삼덕동1가', '서울 강남구 역삼동', '경기 수원시 팔달구 인계동']) {
+      const x = await p.evaluate(async r => { const d = D.find(x => x[0] == r); if (!d) return null; const G = await load1(`r/${regNo(regOf(r))}.json`); return [d[5], d[6], d[12] || 0, ...dealCmp(G.dong[r.split(' ').slice(1).join(' ')], d)]; }, r);
+      say('월세와 실거래가', r, JSON.stringify(x)); if (x && !x[4]) fail('월세와 실거래가 비교가 안 나옴', r);
+    }
+    say('1층 값에 견준 월세', JSON.stringify(await p.evaluate(() => [DB.y1, DB.fit, D.filter(d => d[12]).length, D.length])));
+    if (!await p.evaluate(() => D.some(d => d[12]))) fail('땅값으로 추정한 월세가 없음');
     await go('paper');
     const ids = await p.evaluate(() => { const a = []; DB.regs.forEach((r, i) => { const L = C.filter(c => regOf(c.d[0]) == r[0]).sort((x, y) => late(x) - late(y) || y.sc - x.sc); if (L.length) a.push(L[0].id, L[(i * 37 + 11) % L.length].id); }); return a; });
     let w = 1;

@@ -250,8 +250,9 @@ def main():
         for lc, ad, ind, seen, nm in con.execute("SELECT lcns_no, addr, induty, last_seen, bssh_nm FROM shop_hist"):
             if lc not in shut and eats(ind) and (lc not in last or seen >= last[lc][0]):
                 last[lc] = (seen, ad, nm)
-        hit = 0
+        hit, food = 0, collections.Counter()  # food: 동마다 영업 중인 음식점. area_open.json은 정육점, 건강식품점까지 센 수라 폐업 비율의 밑수로 쓰면 안 됨
         for lc, (_, ad, nm) in last.items():
+            food[dong(ad)] += 1
             r = ow.region_of(ad)
             if not r:
                 continue
@@ -309,7 +310,7 @@ def main():
             if not xy.get(k):
                 continue
             w, c = k.split(), codes.get(k, [])
-            o = {"open": opened[k], "closed": len(closed[k]), "chg": len(chg[k]), "xy": [mid([p[0] for p in xy[k]]), mid([p[1] for p in xy[k]])]}
+            o = {"open": food[k], "closed": len(closed[k]), "chg": len(chg[k]), "xy": [mid([p[0] for p in xy[k]]), mid([p[1] for p in xy[k]])]}
             L = life.get(k)
             if L and L[1] is not None:
                 o["life"] = L
