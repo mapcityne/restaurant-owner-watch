@@ -66,7 +66,7 @@ $('gf').addEventListener('submit', async e => {
 const v = i => Math.max(0, +$(i).value || 0);
 // 동네마다 점심과 저녁에 있는 사람. 사는 사람만 세면 동성로처럼 주민은 적고 손님은 많은 상권이 0점이 됨
 // 유동인구 자료가 있는 곳(대구, 서울, 부산): 행정동의 사람 수. 한 행정동에 든 법정동들은 사람과 가게를 함께 셈. 지역마다 세는 방식이 달라 그 지역 평균과 견줌
-// 없는 곳: 1km 안 주민 × 모이는 정도. 모이는 정도는 자료가 있는 동네에서 '주민에 견준 음식 가게 수'와 맺은 관계로 어림(상관 0.8쯤)
+// 없는 곳: 1km 안 주민 × 모이는 정도. 모이는 정도는 자료가 있는 동네에서 '주민에 견준 음식 가게 수'와 맺은 관계로 추정(상관 0.8쯤)
 // Z: 동네 → { real, m 사람, t 새벽의 몇 배, lv 평균의 몇 배, lab 행정동, all 음식 가게 한 곳에 사람, per 업종마다 한 곳에 사람, aAll·aPer 평균, base 견준 곳 }
 function crowd() {
   const S = D.map(d => ({ d, p: posOf(d), r: 0, s: 0, k: KS.map(() => 0) })).sort((x, y) => x.p[0] - y.p[0]), add = (o, d) => { o.r += d[2]; o.s += d[1]; o.k.forEach((_, j) => o.k[j] += d[8][j]); }, G = {}, H = ['대구', '서울', '부산'];
@@ -113,14 +113,14 @@ const badge = (c, big) => { const x = GO[judge(c)[0]]; return `<span class="gb $
 // 자료 이름이나 물음표를 누르면 설명 창이 뜸(모두의 점빵과 같은 방식과 글)
 const src = k => `<button class="src" data-h="${k}" aria-haspopup="dialog">${SRC[k][1]}<i aria-hidden="true">?</i></button>`;
 const qm = k => `<button class="qm" data-h="${k}" aria-haspopup="dialog" aria-label="${HELP[k][0]} 설명 보기">?</button>`;
-const est = k => `<button class="est" data-h="${k}" aria-haspopup="dialog">어림<i aria-hidden="true">?</i></button>`;
+const est = k => `<button class="est" data-h="${k}" aria-haspopup="dialog">추정<i aria-hidden="true">?</i></button>`;
 // [제목, 설명 줄들, 쓴 자료]
 const HELP = {
   sales: ['예상 월매출', ['전국 업종 평균 매출(2024년)에서 시작해요.', '가게 한 곳에 돌아가는 사람(점심과 저녁에 동네에 있는 사람 ÷ 같은 업종 가게)이 평균의 두 배면 20% 올리고, 절반이면 20% 내려요. 거기서 위아래 20%를 범위로 적어요.', '이 동네 가게의 실제 매출이 아니에요. 가게마다 번 돈은 국세청이 공개하지 않아요.'], ['mafra', 'sbiz', 'jumin']],
   profit: ['한 달에 남는 돈', ['예상 월매출에서 재료비 40.7%와 월세, 그 밖의 비용을 빼요.', '그 밖의 비용은 외식업 평균 영업이익률 8.7%(2024년)에 맞춰 거꾸로 구했어요.', '사장 인건비는 빼지 않았어요.'], ['mafra', 'rone']],
   even: ['손해 안 보는 매출', ['월세와 그 밖의 비용을 다 내고 남는 돈이 0원이 되는 한 달 매출이에요. 이보다 많이 팔아야 돈이 남아요.', '시설비 회수는 시설비와 홍보비를 한 달에 남는 돈으로 나눈 기간이에요.'], ['mafra', 'rone']],
   live: ['3년 생존율', ['가게를 연 뒤 3년이 지나도 영업하고 있는 비율이에요.', '업종별 전국 값이에요. 이 자리나 이 동네의 생존율이 아니에요.'], ['nts']],
-  score: ['항목별 점수', ['손님 25, 경쟁 15, 월세 20, 창업비 15, 생존 15, 현장 10점을 더해 100점이에요.', '손님 25점은 점심과 저녁에 동네에 있는 사람 수 15점과, 새벽보다 얼마나 더 모이는지 10점이에요. 대구, 서울, 부산은 휴대폰으로 잰 유동인구를 써요.', '유동인구 자료가 없는 지역은 1km 안 주민 수와 음식 가게 수로 어림해요. 자료가 있는 동네에서 맞춰 보니 모이는 정도와 꽤 비슷했어요(상관계수 0.8).', '70점부터 Go, 45점부터 Watch, 그 아래는 Skip이에요. 예산을 넘거나 월세가 예상 매출의 15%를 넘으면 점수와 상관없이 Skip이에요.', '점수가 높은 가게가 정말 오래갔는지는 아직 확인하지 않았어요.'], ['jumin', 'sbiz', 'rone', 'nts']],
+  score: ['항목별 점수', ['손님 25, 경쟁 15, 월세 20, 창업비 15, 생존 15, 현장 10점을 더해 100점이에요.', '손님 25점은 점심과 저녁에 동네에 있는 사람 수 15점과, 새벽보다 얼마나 더 모이는지 10점이에요. 대구, 서울, 부산은 휴대폰으로 잰 유동인구를 써요.', '유동인구 자료가 없는 지역은 1km 안 주민 수와 음식 가게 수로 추정해요. 자료가 있는 동네에서 맞춰 보니 모이는 정도와 꽤 비슷했어요(상관계수 0.8).', '70점부터 Go, 45점부터 Watch, 그 아래는 Skip이에요. 예산을 넘거나 월세가 예상 매출의 15%를 넘으면 점수와 상관없이 Skip이에요.', '점수가 높은 가게가 정말 오래갔는지는 아직 확인하지 않았어요.'], ['jumin', 'sbiz', 'rone', 'nts']],
   cost: ['예산 배분', ['시설비는 프랜차이즈면 공정거래위원회에 등록된 업종 평균을 쓰고, 혼자 차리면 내가 넣은 금액을 써요.', '보증금, 권리금, 홍보와 허가 비용은 첫 화면의 "돈 나누기와 크기"에서 바꿀 수 있어요.'], ['ftc']],
   card: ['동네별 매출 자료', ['매출 추이, 요일, 시간대, 결제 고객은 지금 서울만 나와요. 서울시가 누구나 쓸 수 있게 공개해요.', '다른 지역은 공개된 최근 자료를 구하지 못해서 비워 뒀어요. 짐작한 숫자로 채우지 않아요.', '소상공인365에서는 다른 지역도 화면으로 볼 수 있어요.'], ['ssale'], ['소상공인365 열기', 'https://bigdata.sbiz.or.kr/']],
   held: ['버틴 기간', ['2016년부터 문 닫은 음식점이 허가받은 날부터 폐업한 날까지예요. 지금 영업 중인 가게는 뺀 숫자예요.', '중간에 사장이 바뀌어도 이어서 셌어요.', '같은 건물이면 층이 달라도 함께 나와요.'], ['closed']],
@@ -128,25 +128,50 @@ const HELP = {
   empty: ['빈 상가 비율', ['한국부동산원이 석 달마다 조사한 작은 상가의 공실률이에요. 그 상권의 값이고 이 건물의 값은 아니에요.'], ['rone']],
   trend: ['월세 흐름', ['작은 상가 임대료 지수가 처음 자료보다 얼마나 오르고 내렸는지예요. 금액이 아니라 흐름만 봐요.'], ['rone']],
   school: ['가까운 학교', ['1km 안의 초등학교, 중학교, 고등학교예요. 곧은 거리로 쟀어요.', '전국초중등학교위치표준데이터를 써요. 학생 수는 이 자료에 없어요.'], []],
-  near: ['근처 가게와 견주기', ['가게 이름, 거리, 문 연 해는 실제 자료예요. 문 연 해는 음식점 허가번호에 적힌 해예요.', '월세와 매출은 가게마다 공개된 자료가 없어요. 그래서 크기와 동네 월세로 어림한 값이에요.', '최근에 문을 연 가게는 아직 없을 수 있어요.'], ['sbiz', 'closed', 'rone']],
+  near: ['근처 가게와 견주기', ['가게 이름, 거리, 문 연 해는 실제 자료예요. 문 연 해는 음식점 허가번호에 적힌 해예요.', '월세와 매출은 가게마다 공개된 자료가 없어요. 그래서 크기와 동네 월세로 추정한 값이에요.', '최근에 문을 연 가게는 아직 없을 수 있어요.'], ['sbiz', 'closed', 'rone']],
   nrent: ['근처 가게의 월세', ['가게 크기에 이 동네 작은 상가 1층의 평당 월세를 곱한 값이에요. 그 가게가 실제로 내는 월세가 아니에요.', '가게마다 내는 월세는 공개된 자료가 없어요.'], ['rone']],
-  nsale: ['근처 가게의 매출', ['가게마다 버는 돈은 국세청이 공개하지 않아요.', '가게 크기를 아는 곳은 같은 업종 프랜차이즈의 평당 매출(가운데 값)에 크기를 곱해 어림했어요. 프랜차이즈가 아닌 가게는 이보다 적게 팔 수 있어요.', '서울은 그 동네 같은 업종 가게들의 평균 매출을 함께 보여 드려요.', '내 가게의 매출은 전국 업종 평균에서 어림한 값이에요.'], ['ftcb', 'mafra', 'ssale']],
-  foot: ['유동인구', ['그 시간에 그 동네에 있던 사람 수예요. 통신사 자료로 지방자치단체가 어림해서 공개해요.', '지금은 대구, 서울, 부산이 나와요. 공개하는 방식이 시·도마다 달라서 다른 지역의 사람 수와 바로 견주지는 마세요.'], ['s4u', 'seoul', 'busan']],
+  nsale: ['근처 가게의 매출', ['가게마다 버는 돈은 국세청이 공개하지 않아요.', '가게 크기를 아는 곳은 같은 업종 프랜차이즈의 평당 매출(가운데 값)에 크기를 곱해 추정했어요. 프랜차이즈가 아닌 가게는 이보다 적게 팔 수 있어요.', '서울은 그 동네 같은 업종 가게들의 평균 매출을 함께 보여 드려요.', '내 가게의 매출은 전국 업종 평균에서 추정한 값이에요.'], ['ftcb', 'mafra', 'ssale']],
+  foot: ['유동인구', ['그 시간에 그 동네에 있던 사람 수예요. 통신사 자료로 지방자치단체가 추정해서 공개해요.', '지금은 대구, 서울, 부산이 나와요. 공개하는 방식이 시·도마다 달라서 다른 지역의 사람 수와 바로 견주지는 마세요.'], ['s4u', 'seoul', 'busan']],
   key: ['권리금', ['대구 음식점의 평균 권리금이에요. 이 자리의 권리금이 아니에요.'], ['rone']],
   bclose: ['프랜차이즈 폐점률', ['한 해 동안 계약이 끝나거나 해지된 가맹점을, 연말에 남은 가맹점과 더한 수로 나눴어요.', '공정거래위원회가 발표하는 폐점률과 셈하는 방법이 조금 달라 숫자가 다를 수 있어요.', '본사가 적어 낸 숫자예요. 주인만 바뀐 가게는 폐점에 넣지 않았어요.'], ['ftcb']],
-  bpay: ['본전 기간', ['본사에 내는 창업비에서 돌려받는 보증금을 빼고, 한 달에 남는 돈으로 나눈 기간이에요.', '한 달에 남는 돈은 그 브랜드 가맹점의 평균 매출에 외식업 평균 영업이익률 8.7%(2024년)를 곱한 어림이에요.', '브랜드마다 남는 비율은 공개된 자료가 없어요. 로열티가 높거나 월세가 비싸면 더 오래 걸려요.'], ['ftcb', 'mafra']],
+  bpay: ['본전 기간', ['본사에 내는 창업비에서 돌려받는 보증금을 빼고, 한 달에 남는 돈으로 나눈 기간이에요.', '한 달에 남는 돈은 그 브랜드 가맹점의 평균 매출에 외식업 평균 영업이익률 8.7%(2024년)를 곱한 추정이에요.', '브랜드마다 남는 비율은 공개된 자료가 없어요. 로열티가 높거나 월세가 비싸면 더 오래 걸려요.'], ['ftcb', 'mafra']],
   bcount: ['동네마다 센 가게', ['상가정보에 적힌 가게 이름이 브랜드 이름으로 시작하는 곳을 셌어요.', '본사가 적어 낸 가맹점 수와 40% 넘게 차이 나는 브랜드는 이름이 겹치거나 다르게 적힌 것이라 뺐어요.', '직영점도 함께 세고, 최근에 열거나 닫은 가게는 아직 다를 수 있어요.'], ['sbiz', 'ftcb']],
   bcost: ['창업비 합계', ['가맹비, 교육비, 보증금, 인테리어 같은 그 밖의 비용을 더한 금액이에요. 본사가 정보공개서에 적은 기준 크기의 값이에요.', '가게 보증금, 권리금, 월세는 들어 있지 않아요.'], ['ftcb']],
   shut: ['문 닫은 비율', ['최근 석 달 동안 문 닫은 음식점을, 영업 중인 곳과 문 닫은 곳을 더한 수로 나눴어요.', '평균의 1.5배를 넘으면 점수가 높아도 Watch로 내려요.'], ['closed']],
 };
-let hpB = null;
+let hpB = null, hpK = [];
+// 자료 설명 창에 보여 줄 실제 숫자. 보고 있는 가게의 동네 값과 업종별 값
+const row2 = (H, R) => R.length ? `<table class="plain num hd"><thead><tr>${H.map(x => `<th>${x}</th>`).join('')}</tr></thead><tbody>${R.map(r => `<tr class="${r.on ? 'on' : ''}">${r.map(x => `<td>${x}</td>`).join('')}</tr>`).join('')}</tbody></table>` : '';
+function real(k) {
+  const c = find(st.cur) || st.best || C[0], d = c?.d, kt = (H, g) => row2(H, KS.map(x => Object.assign([x, ...g(x)], { on: x == c?.k }))), one = L => d ? [`${d[0]}의 값`, row2(['항목', '값'], L)] : null;
+  if (k == 'mafra') return ['업종별 평균 매출(2024년)', kt(['업종', '한 해', '한 달'], x => [w(K[x][1]), w(Math.round(K[x][1] / 12))]) + `<p class="note">재료비는 매출의 ${(MAT * 100).toFixed(1)}%, 영업이익은 ${(OPM * 100).toFixed(1)}%예요.</p>`];
+  if (k == 'nts') return ['업종별 3년 생존율(2023년)', kt(['업종', '3년 뒤에도 영업'], x => [K[x][2] + '%'])];
+  if (k == 'ftc') return ['업종별 평균 창업비(2025년)', kt(['업종', '가맹비, 교육비, 시설비'], x => [w(K[x][0])])];
+  if (k == 'ftcb') return [`업종별 가맹점(${BR.yr || ''}년)`, row2(['업종', '브랜드', '가맹점', '폐점률'], Object.entries(BR.ind).slice(0, 8).map(([x, a]) => Object.assign([x, f(a[0]) + '개', f(a[1]) + '곳', a[2] + '%'], { on: x == c?.k })))];
+  if (k == 'sbiz') return one([['음식 가게', f(d[1]) + '곳'], ...KS.map((x, j) => [x, f(d[8][j]) + '곳'])]);
+  if (k == 'jumin') return one([['주민', f(d[2]) + '명']]);
+  if (k == 'rone') return one([['1층 평당 월세', `${d[6].toFixed(1)}만원 (전국 ${AV.r}만원)`], ['빈 상가', `${d[7]}% (전국 ${AV.v}%)`], ['조사한 상권', d[5] ? esc(d[5]) : `이 동네는 조사하지 않아 ${regOf(d[0])} 평균을 썼어요`]]);
+  if (k == 'closed') return one([['영업 중인 음식점', f(d[3]) + '곳'], ['석 달 동안 닫은 곳', f(d[4]) + '곳'], ['닫은 비율', `${(d[4] / (d[3] + d[4]) * 100).toFixed(1)}% (전국 ${(MC * 100).toFixed(1)}%)`]]);
+  if (k == 'owner') return one([['사장이 바뀐 음식점', f(d[9]) + '곳']]);
+  if (['s4u', 'seoul', 'busan'].includes(k)) { const n = PP[d?.[0]]?.[3] == k ? d[0] : D.find(x => PP[x[0]]?.[3] == k)?.[0], h = n && PP[n][0]; return h ? [`${n}에 있던 사람`, row2(['시간', '사람 수'], [6, 9, 12, 15, 18, 21].map(i => [i + '시', f(h[i] * 1000) + '명']))] : null; }
+  return null;
+}
+const qmk = b => { if (!b?.closest?.('#hpS')) { hpB = b; hpK = []; } };
+const srcCard = i => { const s = SRC[i]; return `<div class="hs"><b>${s[0]}</b><span>${s[1]}${s[3] ? ', ' + s[3] + ' 기준' : ''}${s[4] ? ', ' + s[4] + (/요$/.test(s[4]) ? '' : ' 바뀌어요') : ''}</span><button class="tx" data-h="${i}">원래 자료 보기</button></div>`; };
+function hpShow(t, h) { $('hpT').textContent = t; $('hpS').innerHTML = (hpK.length > 1 ? '<p class="bk"><button class="tx" data-h="back">앞 설명으로 돌아가기</button></p>' : '') + h; if (!$('hp').open) $('hp').showModal(); $('hpS').scrollTop = 0; }
 function help(k, b) {
-  const r = SRC[k], x = r ? [r[0], r[2], []] : HELP[k]; if (!x) return;
-  const card = i => { const s = SRC[i]; return `<div class="hs"><b>${s[0]}</b><span>${s[1]}${s[3] ? ', ' + s[3] + ' 기준' : ''}${s[4] ? ', ' + s[4] + ' 바뀌어요' : ''}</span>${s[5] ? `<a href="${s[5]}" target="_blank" rel="noopener noreferrer">원래 자료 보기</a>` : ''}</div>`; };
-  const L = r ? [k] : x[2] || [];
-  $('hpT').textContent = x[0];
-  $('hpS').innerHTML = '<ul>' + x[1].map(t => `<li>${t}</li>`).join('') + '</ul>' + (L.length ? `<h3>${r ? '출처' : '쓴 자료'}</h3>` + L.map(card).join('') : '') + (x[3] ? `<p><a href="${x[3][1]}" target="_blank" rel="noopener noreferrer">${x[3][0]}</a></p>` : '') + '<p><button class="btn" data-go="data">자료와 기준 모두 보기</button></p>';
-  hpB = b; if (!$('hp').open) $('hp').showModal(); $('hpS').scrollTop = 0;
+  if (k == 'back') { hpK.pop(); k = hpK.pop(); b = $('hpS').firstChild; }
+  const r = SRC[k], x = HELP[k]; if (!r && !x && !/^cmp\d/.test(k)) return;
+  qmk(b); hpK.push(k);
+  if (/^cmp\d/.test(k)) return cmpHelp(+k.slice(3));
+  const ul = L => '<ul>' + L.map(t => `<li>${t}</li>`).join('') + '</ul>', all = '<p><button class="btn" data-go="data">자료와 기준 모두 보기</button></p>';
+  if (r) { const v = real(k); return hpShow(r[0], ul(r[2]) + (v ? `<h3>${v[0]}</h3>${v[1]}` : '') + `<h3>출처</h3><div class="hs"><b>${r[0]}</b><span>${r[1]}${r[3] ? ', ' + r[3] + ' 기준' : ''}${r[4] ? ', ' + r[4] + (/요$/.test(r[4]) ? '' : ' 바뀌어요') : ''}</span>${r[5] ? `<span>더 자세히 보려면 <a href="${r[5]}" target="_blank" rel="noopener noreferrer">${r[6] || r[1] + ' 누리집'} 열기</a></span>` : ''}</div>` + all); }
+  hpShow(x[0], ul(x[1]) + (x[2]?.length ? '<h3>쓴 자료</h3>' + x[2].map(srcCard).join('') : '') + (x[3] ? `<p><a href="${x[3][1]}" target="_blank" rel="noopener noreferrer">${x[3][0]}</a></p>` : '') + all);
+}
+// 후보 비교의 한 줄: 세 곳의 값과 셈, 같은 값이 나온 까닭, 출처
+function cmpHelp(i) {
+  const r = cmpRows()[i], X = cmp.map(find), a = X.map(r[2]), m = CMPS[i], py = Math.max(5, v('py'));
+  hpShow(r[1], `<ul>${m[1].map(t => `<li>${t}</li>`).join('')}${new Set(a).size < a.length && m[3] ? `<li><b>같은 숫자가 나온 까닭:</b> ${m[3](X)}</li>` : ''}</ul><h3>세 곳의 셈</h3>${row2(['가게', '값', '어떻게 나왔나요'], X.map((c, n) => [`${c.k}, ${esc(c.d[0])}`, `<b>${r[3](a[n])}</b>`, m[2](c, py)]))}${m[0].length ? '<h3>쓴 자료</h3>' + m[0].filter(k => !/s4u|seoul|busan/.test(k) || X.some(c => PP[c.d[0]]?.[3] == k)).map(srcCard).join('') : ''}`);
 }
 $('hp').addEventListener('click', e => { if (e.target == $('hp') || e.target.closest('#hpX')) $('hp').close(); });
 $('hp').addEventListener('close', () => { $('hp').classList.remove('wide'); if (hpB?.isConnected) hpB.focus({ preventScroll: true }); hpB = null; });
@@ -273,7 +298,7 @@ async function within(la, lo, R) {
   for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) L.push(y + '_' + x);
   return (await Promise.all(L.map(cellGet))).flatMap(c => c.s).map(x => [...x, dist(la, lo, x[1], x[2])]).filter(x => x[7] <= R).sort((a, b) => a[7] - b[7]);
 }
-// 크기를 아는 가게의 한 달 매출 어림: 프랜차이즈 업종별 평당 매출(가운데 값) × 크기
+// 크기를 아는 가게의 한 달 매출 추정: 프랜차이즈 업종별 평당 매출(가운데 값) × 크기
 const bySize = (k, p) => { const y = BR.ind[k]?.[3]; return y && p ? f(y * p / 12) + '만원' : '크기 모름'; };
 const mid = L => [...L].sort((a, b) => a - b)[L.length >> 1];
 async function spot(c) {
@@ -303,7 +328,7 @@ ${o.av ? `<tr><td><b>이 동네 평균</b></td><td></td><td></td>${has ? '<td></
 }
 
 // ── 손익 ──
-const CTL = [['sS', '한 달 매출', 200, 6000, 10, 2100], ['sC', '재료비 비율', 20, 60, 1, 41], ['sR', '월세', 30, 1000, 1, 102], ['sF', '그 밖의 비용', 100, 2500, 10, 970], ['sM', '내 인건비', 0, 500, 10, 0, '0으로 두면 남는 돈이 모두 내 몫이에요.'], ['sW', '직원 월급', 0, 1000, 10, 0, '그 밖의 비용에 이미 평균 인건비가 들어 있어요. 더 쓸 때만 올리세요.'], ['sD', '배달 비율', 0, 100, 5, 0, '배달 매출의 10%를 수수료로 뺀다고 어림했어요.'], ['sU', '손님 한 명이 쓰는 돈', 3000, 40000, 500, 15000, '처음 값은 업종마다 저희가 가정한 돈이에요.']];
+const CTL = [['sS', '한 달 매출', 200, 6000, 10, 2100], ['sC', '재료비 비율', 20, 60, 1, 41], ['sR', '월세', 30, 1000, 1, 102], ['sF', '그 밖의 비용', 100, 2500, 10, 970], ['sM', '내 인건비', 0, 500, 10, 0, '0으로 두면 남는 돈이 모두 내 몫이에요.'], ['sW', '직원 월급', 0, 1000, 10, 0, '그 밖의 비용에 이미 평균 인건비가 들어 있어요. 더 쓸 때만 올리세요.'], ['sD', '배달 비율', 0, 100, 5, 0, '배달 매출의 10%를 수수료로 뺀다고 추정했어요.'], ['sU', '손님 한 명이 쓰는 돈', 3000, 40000, 500, 15000, '처음 값은 업종마다 저희가 가정한 돈이에요.']];
 const paint = e => e.style.setProperty('--fill', (e.value - e.min) / (e.max - e.min) * 100 + '%');
 function load(c) { st.sim = c.id; $('sS').value = c.S; $('sC').value = 41; $('sR').value = c.rent; $('sF').value = c.F; $('sU').value = EAT[c.k]; $('simT').textContent = `${c.k}, ${c.d[0]} 값을 넣었어요. 막대를 움직이면 남는 돈이 바로 바뀌어요.`; sim(); }
 function sim() {
@@ -528,17 +553,36 @@ function cmpRows() {
   const mo = x => x > 999 ? '못 되찾아요' : mon(x);
   return [['돈', '드는 돈', c => c.tot, w, 0], ['돈', '한 달 월세', c => c.rent, w, 0], ['돈', '한 달에 남는 돈', c => Math.round(c.pf), w, 1], ['돈', '들인 돈을 되찾는 기간', back, mo, 0], ['장사', '예상 월매출', c => Math.round(c.S), w, 1], ['장사', '손해 안 보는 매출', c => Math.round(c.be), w, 0], ['장사', '하루에 와야 하는 손님', c => Math.ceil(c.be * 1e4 / EAT[c.k] / 26), x => f(x) + '명', 0, 1], ['장사', '3년 생존율', c => c.sv, x => x + '%', 1], ['장사', '프랜차이즈 폐점률', c => BR.ind[c.k]?.[2] ?? 0, x => x ? x + '%' : '자료 없음', 0, 1], ['동네', '같은 업종 가게', c => c.n, x => f(x) + '곳', 0], ['동네', '점심, 저녁에 있는 사람', c => Math.round(c.z.m / 100) * 100, x => f(x) + '명', 1, 1], ['동네', '같은 업종 한 곳에 사람', c => Math.round(c.per), x => f(x) + '명', 1], ['동네', '석 달 동안 닫은 음식점', c => +(c.cr * 100).toFixed(1), x => x + '%', 0], ['동네', '빈 상가', c => c.d[7], x => x + '%', 0, 1]];
 }
+// 비교 줄마다 [쓴 자료, 설명, 셈, 같은 값이 나오는 까닭]. 차례는 cmpRows와 같음
+const myIn = '내가 넣은 값', rentWhy = X => X.every(c => c.d[5]) ? '같은 상권이거나 조사 값이 같아요.' : `부동산원이 월세를 조사한 상권은 몇 곳뿐이에요. 조사하지 않은 동네는 시·도 평균(${[...new Set(X.filter(c => !c.d[5]).map(c => `${regOf(c.d[0])} 평당 ${c.d[6].toFixed(1)}만원`))].join(', ')})을 똑같이 써서 금액이 같아요. 실제 월세는 부동산에 꼭 물어보세요.`;
+const CMPS = [
+  [['ftc'], ['시설비에 보증금, 권리금, 홍보비, 남겨 둘 돈을 더한 금액이에요.', '혼자 차리면 내가 넣은 시설비를, 프랜차이즈면 공정위에 등록된 창업비를 써요.'], c => `시설비 ${f(c.fac)} + 보증금 ${f(v('dep'))} + 권리금 ${f(v('key'))} + 홍보비 ${f(v('ad'))} + 남겨 둘 돈 ${f(v('keep'))}만원`, () => '동네와 상관없이 조건 정하기에서 넣은 금액으로 셈해서 같아요. 가게마다 보증금과 권리금을 알면 그 값으로 바꿔 보세요.'],
+  [['rone'], ['동네의 1층 평당 월세에 내가 넣은 가게 크기를 곱한 값이에요.', '이 건물의 실제 월세가 아니에요.'], (c, py) => `${c.d[5] ? esc(c.d[5]) + ' 상권' : regOf(c.d[0]) + ' 평균'} 평당 ${c.d[6].toFixed(1)}만원 × ${f(py)}평`, rentWhy],
+  [['mafra', 'rone'], ['예상 월매출에서 재료비, 월세, 그 밖의 비용을 뺀 추정이에요.', '사장 인건비는 빼지 않았어요.'], c => `매출 ${f(c.S)} - 재료비 ${f(Math.round(c.S * MAT))} - 월세 ${f(c.rent)} - 그 밖의 비용 ${f(c.F)}만원`, () => '매출과 월세가 같은 값으로 추정되면 남는 돈도 같아요.'],
+  [['mafra', 'ftc'], ['시설비와 홍보비를 한 달에 남는 돈으로 나눈 기간이에요.'], c => c.pf > 0 ? `${f(c.fac + v('ad'))}만원 ÷ 한 달 ${f(Math.round(c.pf))}만원` : '남는 돈이 없어 셈할 수 없어요', () => '시설비와 한 달에 남는 돈이 같아서 기간도 같아요.'],
+  [['mafra', 'sbiz', 'jumin'], ['전국 업종 평균 매출(2024년)을 동네에 맞춰 위아래 20% 안에서 바꾼 추정이에요.', '이 동네 가게의 실제 매출이 아니에요.'], c => `${c.k} 전국 평균 ${f(Math.round(K[c.k][1] / 12))}만원에서 ${(c.S / (K[c.k][1] / 12) * 100 - 100).toFixed(0)}% 바꿈`, () => '같은 업종이고, 두 동네 모두 더하거나 빼는 한도인 20%에 닿았거나 손님 사정이 비슷해요.'],
+  [['mafra', 'rone'], ['월세와 그 밖의 비용을 내고 남는 돈이 0원이 되는 한 달 매출이에요.'], c => `(월세 ${f(c.rent)} + 그 밖의 비용 ${f(c.F)}) ÷ ${(1 - MAT).toFixed(3)}`, () => '월세와 그 밖의 비용이 같은 값이라서 같아요.'],
+  [['mafra', 'rone'], ['손해 안 보는 매출을 손님 한 명이 쓰는 돈과 한 달 26일로 나눴어요.', '손님 한 명이 쓰는 돈은 저희가 정한 값이에요. 손익 계산에서 바꿔 볼 수 있어요.'], c => `${f(Math.round(c.be))}만원 ÷ ${f(EAT[c.k])}원 ÷ 26일`, () => '손해 안 보는 매출과 손님 한 명이 쓰는 돈이 같아서 같아요.'],
+  [['nts'], ['가게를 연 뒤 3년이 지나도 영업하는 비율이에요. 업종별 전국 값이에요.'], c => `전국 ${c.k} 값`, () => '동네별 값은 공개되지 않아서 업종이 같으면 숫자도 같아요.'],
+  [['ftcb'], ['한 해 동안 계약이 끝나거나 해지된 가맹점의 비율이에요.'], c => `전국 ${c.k} 프랜차이즈 값`, () => '업종별 전국 값이라 업종이 같으면 숫자도 같아요.'],
+  [['sbiz', 'closed'], ['그 동네에서 영업하는 같은 업종 가게 수예요.'], c => `${esc(c.d[0])} 안에서 셈`],
+  [['s4u', 'seoul', 'busan', 'jumin', 'sbiz'], ['점심과 저녁에 그 동네에 있는 사람 수예요. 백 명 단위로 적었어요.', '대구, 서울, 부산은 유동인구 자료를 쓰고, 나머지 지역은 주민 수와 음식 가게 수로 추정해요.'], c => c.z.real ? `유동인구 자료(${SRC[PP[c.d[0]]?.[3]]?.[0] || '시에서 공개한 값'})` : '주민 수와 음식 가게 수로 추정'],
+  [['s4u', 'seoul', 'busan', 'sbiz'], ['점심과 저녁에 있는 사람을 둘레의 같은 업종 가게 수로 나눈 값이에요. 클수록 손님이 넉넉해요.'], c => `${/평균$/.test(c.z.base) ? c.z.base : c.z.base + ' 평균'}은 ${f(Math.round(c.per / c.ix))}명`],
+  [['closed'], ['최근 석 달 동안 문 닫은 음식점의 비율이에요. 업종을 나누지 않은 음식점 전체 값이에요.'], c => `${f(c.d[4])}곳 ÷ ${f(c.d[3] + c.d[4])}곳`],
+  [['rone'], ['작은 상가의 공실률이에요. 이 건물의 값이 아니에요.'], c => c.d[5] ? esc(c.d[5]) + ' 상권 조사 값' : regOf(c.d[0]) + ' 평균', X => rentWhy(X).replace('월세를', '빈 상가를').replace(/평균\([^)]*\)을/, '평균을').replace('금액이', '숫자가').replace(' 실제 월세는 부동산에 꼭 물어보세요.', '')],
+];
+const cmpS = i => { const r = CMPS[i][0]; return i == 0 && st.how != 'fr' ? myIn : i == 10 || i == 11 ? '유동인구, 상가정보' : r.map(k => SRC[k][1]).filter((x, n, a) => a.indexOf(x) == n).slice(0, 2).join(', '); };
 function compare(S0) {
   const O = S0.slice(0, 80), X = cmp.map(find), nm = c => `${c.k}, ${c.d[0].split(' ').pop()}`;
   cmp.forEach(i => { if (!O.some(c => c.id == i)) O.push(find(i)); });
   const R = cmpRows();
   const V = R.map(r => X.map(r[2])), B = V.map((a, i) => R[i][4] ? Math.max(...a) : Math.min(...a)), win = X.map((_, n) => V.filter((a, i) => a[n] == B[i] && a.some(x => x != a[n])).length), rank = X.map(c => 1 + X.filter(x => x.sc > c.sc).length), ab = ['가', '나', '다'];
   const pro = (c, n) => { const a = V.map((a, i) => a[n] == B[i] && a.some(x => x != a[n]) ? R[i][1] : '').filter(Boolean); return a.length ? `가장 나은 항목 ${a.length}개: ${a.slice(0, 2).join(', ')}` : '가장 앞서는 항목은 없어요'; };
-  $('cs').innerHTML = `<div class="cx ch"><b>비교할 곳</b><small>목록을 눌러 바꿀 수 있어요</small></div>` + X.map((c, n) => { const j = judge(c)[0]; return `<div class="cc" style="--c:${CC[n]}"><select data-c="${n}" aria-label="비교 ${n + 1}">${O.map(o => `<option value="${o.id}" ${o.id == c.id ? 'selected' : ''}>${o.k}, ${o.d[0]}</option>`).join('')}</select><div class="cx ct"><em>${ab[n]}</em>${ic(c.k)}<span class="tg"><span class="t${j}">${GO[j][0]}</span><span>${rank[n]}위</span></span><strong class="num">${c.sc}<small>점</small></strong></div><p class="cx">${pro(c, n)}</p></div>`; }).join('');
+  $('cs').innerHTML = `<div class="cx ch"><b>비교할 곳</b><small>목록을 눌러 바꿀 수 있어요</small></div>` + X.map((c, n) => { const j = judge(c)[0]; return `<div class="cc" style="--c:${CC[n]}"><select data-c="${n}" aria-label="비교 ${n + 1}">${O.map(o => `<option value="${o.id}" ${o.id == c.id ? 'selected' : ''}>${o.k}, ${o.d[0]}</option>`).join('')}</select><div class="cx ct"><em>${ab[n]}</em>${ic(c.k)}<span class="tg"><span class="t${j}">${GO[j][0]}</span><span>${rank[n]}위</span></span><strong class="num">${c.sc}<small>점</small></strong></div><p class="cx">${pro(c, n)}</p></div>`; }).join('') + '<div class="cx ch so"><b>출처</b><small>누르면 셈한 방법이 나와요</small></div>';
   let g = ''; const cnt = k => R.filter(r => r[0] == k);
-  $('ct').innerHTML = `<thead><tr><th colspan="2">항목</th>${X.map(c => `<th>${c.k}<br>${c.d[0]}</th>`).join('')}</tr></thead>` + ['돈', '장사', '동네'].map(k => `<tbody>${cnt(k).map(r => { const i = R.indexOf(r), a = V[i], mx = Math.max(1, ...a.map(x => x > 999 && r[2] == back ? 0 : Math.abs(x))), same = a.every(x => x == a[0]), h = g != k ? `<th class="gp" rowspan="99">${k}</th>` : ''; g = k; return `<tr class="${r[5] ? 'tl' : ''}">${h}<th>${r[1]}</th>${a.map((x, n) => `<td class="${x == B[i] && !same ? 'win' : ''}"><span>${r[3](x)}</span><u><i style="width:${Math.min(100, Math.abs(x) / mx * 100)}%"></i></u></td>`).join('')}</tr>`; }).join('')}</tbody>`).join('');
+  $('ct').innerHTML = `<thead><tr><th colspan="2">항목</th>${X.map(c => `<th>${c.k}<br>${c.d[0]}</th>`).join('')}<th class="so">출처</th></tr></thead>` + ['돈', '장사', '동네'].map(k => `<tbody>${cnt(k).map(r => { const i = R.indexOf(r), a = V[i], mx = Math.max(1, ...a.map(x => x > 999 && r[2] == back ? 0 : Math.abs(x))), same = a.every(x => x == a[0]), h = g != k ? `<th class="gp" rowspan="99">${k}</th>` : ''; g = k; return `<tr class="${r[5] ? 'tl' : ''}">${h}<th><button class="rl" data-h="cmp${i}" aria-haspopup="dialog">${r[1]}<i aria-hidden="true">?</i></button></th>${a.map((x, n) => `<td class="${x == B[i] && !same ? 'win' : ''}"><span>${r[3](x)}</span><u><i style="width:${Math.min(100, Math.abs(x) / mx * 100)}%"></i></u></td>`).join('')}<td class="so"><p><button class="tx" data-h="cmp${i}" aria-haspopup="dialog">${cmpS(i)}</button>${CMPS[i][3] && new Set(a).size < a.length ? `<button class="eq" data-h="cmp${i}" aria-haspopup="dialog">같은 까닭</button>` : ''}</p></td></tr>`; }).join('')}</tbody>`).join('');
   const s0 = [...X].sort((a, b) => b.sc - a.sc || win[X.indexOf(b)] - win[X.indexOf(a)]), best = s0[0], bi = X.indexOf(best), mny = [...X].sort((a, b) => b.pf - a.pf)[0], chp = [...X].sort((a, b) => a.cr - b.cr)[0], gap = s0.length > 1 ? best.sc - s0[1].sc : 0;
-  $('cend').innerHTML = X.length ? `<div><h4>먼저 가 볼 곳</h4><p><b style="color:${CC[bi]}">${ab[bi]}. ${nm(best)}</b><br>${gap ? `점수가 ${gap}점 앞서고, ` : '점수는 비슷하지만, '}${R.length}개 항목 가운데 ${win[bi]}개에서 가장 나아요.</p></div><div><h4>돈을 많이 남기려면</h4><p><b style="color:${CC[X.indexOf(mny)]}">${ab[X.indexOf(mny)]}. ${nm(mny)}</b><br>한 달에 ${f(mny.pf)}만원쯤 남을 것으로 어림했어요.</p></div><div><h4>오래 버티려면</h4><p><b style="color:${CC[X.indexOf(chp)]}">${ab[X.indexOf(chp)]}. ${nm(chp)}</b><br>석 달 동안 음식점 ${(chp.cr * 100).toFixed(1)}%만 닫아서 셋 가운데 가장 적어요.</p></div><button class="btn btn-point" data-open="${best.id}">${ab[bi]} 자세히 보기</button>` : '';
+  $('cend').innerHTML = X.length ? `<div><h4>먼저 가 볼 곳</h4><p><b style="color:${CC[bi]}">${ab[bi]}. ${nm(best)}</b><br>${gap ? `점수가 ${gap}점 앞서고, ` : '점수는 비슷하지만, '}${R.length}개 항목 가운데 ${win[bi]}개에서 가장 나아요.</p></div><div><h4>돈을 많이 남기려면</h4><p><b style="color:${CC[X.indexOf(mny)]}">${ab[X.indexOf(mny)]}. ${nm(mny)}</b><br>한 달에 ${f(mny.pf)}만원쯤 남을 것으로 추정했어요.</p></div><div><h4>오래 버티려면</h4><p><b style="color:${CC[X.indexOf(chp)]}">${ab[X.indexOf(chp)]}. ${nm(chp)}</b><br>석 달 동안 음식점 ${(chp.cr * 100).toFixed(1)}%만 닫아서 셋 가운데 가장 적어요.</p></div><button class="btn btn-point" data-open="${best.id}">${ab[bi]} 자세히 보기</button>` : '';
   cmpSide(X);
 }
 
@@ -655,7 +699,7 @@ function field() {
   $('ctb').innerHTML = ['평일', '주말'].map((x, i) => `<tr><th>${x}</th>${[0, 1, 2].map(j => `<td><input type="number" min="0" inputmode="numeric" class="sn" data-i="${i * 3 + j}" value="${esc(s[i * 3 + j] ?? '')}" aria-label="${x} 지나간 사람"></td>`).join('')}</tr>`).join('');
   count();
 }
-// 3분 동안 센 사람으로 한 시간에 지나가는 사람을 어림
+// 3분 동안 센 사람으로 한 시간에 지나가는 사람을 추정
 function count() {
   const s = seen[$('vp').value] || [], T = ['평일 낮 12시', '평일 오후 3시', '평일 저녁 6시', '주말 낮 12시', '주말 오후 3시', '주말 저녁 6시'], L = T.map((t, i) => [t, (+s[i] || 0) * 20]).filter(x => x[1]).sort((a, b) => b[1] - a[1]);
   $('cty').innerHTML = L.length ? `한 시간에 지나가는 사람은 <b>${L[0][0]}</b>에 약 <b>${f(L[0][1])}명</b>으로 가장 많아요.${L.length > 1 ? ` ${L.at(-1)[0]}에는 약 ${f(L.at(-1)[1])}명이에요.` : ''}` : '가게 앞에서 3분만 세어 적으면 한 시간에 몇 명이 지나가는지 셈해 드려요.';
@@ -692,14 +736,14 @@ function sources() {
     ['sgis', '지도 경계', '통계청', '시·도와 구·군, 동의 모양', '2026년 10월', '행정구역이 바뀔 때', 'https://sgis.kostat.go.kr/'],
     ['ftc', '가맹 정보공개서', '공정위', '업종별 창업비', '2025년', '한 해에 한 번', 'https://franchise.ftc.go.kr/'],
     ['ftcb', '브랜드별 가맹점과 창업 금액', '공정위', '브랜드별 가맹점 수, 폐점률, 평균 매출, 창업비', BR.yr + '년', '한 해에 한 번', 'https://www.data.go.kr/data/15110241/openapi.do'],
-    ['mafra', '외식업체 경영실태 조사', '농식품부', '업종별 평균 매출, 재료비 비율', '2024년', '한 해에 한 번', 'https://www.mafra.go.kr/bbs/home/792/577439/artclView.do'],
-    ['nts', '생활업종 생존율', '국세청', '업종별 3년 생존율', '2023년', '한 해에 한 번', 'http://joseplus.com/news/newsview.php?ncode=1065602898102777']]],
+    ['mafra', '외식업체 경영실태 조사', '농식품부', '업종별 평균 매출, 재료비 비율', '2024년', '한 해에 한 번', 'https://www.mafra.go.kr/bbs/home/792/577439/artclView.do', '농식품부 발표 자료'],
+    ['nts', '생활업종 생존율', '국세청', '업종별 3년 생존율', '2023년', '한 해에 한 번', 'http://joseplus.com/news/newsview.php?ncode=1065602898102777', '발표 내용을 옮긴 기사(조세플러스)']]],
   ['직접 넣는 값', [['visit', '현장 점수', '직접 확인', '직접 가서 체크한 것', '', '', '']]]];
   const T = {
-    s4u: ["SK텔레콤 가입자 위치로 대구시가 어림한 숫자예요.", "길을 지나간 사람 수가 아니라 그 시간에 그 동네에 있던 사람 수예요. 집에 있는 주민도 들어 있어요."],
-    seoul: ["서울시와 KT가 휴대폰 신호로 어림한, 그 시간에 그 동네에 있던 사람 수예요.", "집에 있는 주민도 들어 있어요. 서울시가 2026년 7월까지만 만들어서 그 뒤 자료는 없어요.", "출처: 서울특별시·KT, 서울시 통신데이터"],
-    busan: ["부산시가 통신사 자료로 어림한 사람 수예요. 사는 사람, 일하는 사람, 찾아온 사람을 더했어요.", "성별과 나이대를 따로 공개해서 둘을 나눠 보여 드려요."],
-    ssale: ["서울신용보증재단이 카드 매출로 어림한 동네 전체 매출을 가게 수로 나눈 값이에요.", "가게 한 곳이 실제로 번 돈이 아니라 그 동네 같은 업종의 평균이에요. 큰 가게가 많으면 높게 나와요."],
+    s4u: ["SK텔레콤 가입자 위치로 대구시가 추정한 숫자예요.", "길을 지나간 사람 수가 아니라 그 시간에 그 동네에 있던 사람 수예요. 집에 있는 주민도 들어 있어요."],
+    seoul: ["서울시와 KT가 휴대폰 신호로 추정한, 그 시간에 그 동네에 있던 사람 수예요.", "집에 있는 주민도 들어 있어요. 서울시가 2026년 7월까지만 만들어서 그 뒤 자료는 없어요.", "출처: 서울특별시·KT, 서울시 통신데이터"],
+    busan: ["부산시가 통신사 자료로 추정한 사람 수예요. 사는 사람, 일하는 사람, 찾아온 사람을 더했어요.", "성별과 나이대를 따로 공개해서 둘을 나눠 보여 드려요."],
+    ssale: ["서울신용보증재단이 카드 매출로 추정한 동네 전체 매출을 가게 수로 나눈 값이에요.", "가게 한 곳이 실제로 번 돈이 아니라 그 동네 같은 업종의 평균이에요. 큰 가게가 많으면 높게 나와요."],
     sgis: ["통계청 통계지리정보서비스(SGIS)가 공공누리 제1유형으로 공개한 경계예요.", "vuski/admdongkor가 가공한 자료(CC BY 4.0)를 다시 단순하게 다듬어서, 땅 넓이나 경계를 재는 데에는 쓸 수 없어요."],
     owner: ["구청에 사장이 바뀌었다고 신고한 날짜와 수예요. 이름은 싣지 않아요.", "2026-12-14부터 모아서 그 전에 바뀐 적이 있는지는 알 수 없어요."],
     closed: ["음식점이 구청에서 허가받은 날과 폐업한 날이에요.", "동을 알 수 없는 폐업 기록은 뺐어요."],
@@ -709,11 +753,11 @@ function sources() {
     deal: ["국토교통부 실거래가(상가와 상가건물)의 가운데 값이에요.", "그 동네에 1년 동안 거래가 적으면 구 전체 값을 써요."],
     ftc: ["프랜차이즈 본사가 공정거래위원회에 등록한 창업비의 업종 평균이에요.", "가맹비, 교육비, 시설비가 들어 있고 점포를 얻는 돈은 빠져 있어요."],
     ftcb: ["프랜차이즈 본사가 공정거래위원회에 등록한 정보공개서의 숫자예요.", "매출은 가맹점 평균이라 내 가게의 매출과 다를 수 있어요. 적어 내지 않은 브랜드는 없음으로 보여요."],
-    mafra: ["농림축산식품부가 해마다 외식업체를 찾아가 조사한 전국 평균이에요.", "큰 가게도 들어 있어서 작은 가게는 이보다 적게 팔 수 있어요."],
+    mafra: ["2024년 매출이 지금 나온 가장 최근 값이에요. 2025년 가을에 2024년 한 해 매출을 물어 2026년 3월 29일에 발표했어요.", "해마다 한 번 나와서 2025년 매출은 아직 발표되지 않았어요. 새로 나오면 바꿔 넣을게요.", "농림축산식품부가 해마다 외식업체를 찾아가 조사한 전국 평균이에요.", "큰 가게도 들어 있어서 작은 가게는 이보다 적게 팔 수 있어요."],
     nts: ["국세청이 낸 업종별 전국 값이에요. 가게를 연 뒤 3년이 지나도 영업하는 비율이에요.", "이 자리나 이 동네의 생존율이 아니에요."],
     visit: ['내가 "계약 전 확인"에서 체크한 것이에요. 하나에 2점이고, 가 보기 전에는 5점으로 둬요.', "이 기기에만 남아요."],
   };
-  SRC = Object.fromEntries(L.flatMap(x => x[1]).map(x => [x[0], [x[1], x[2], T[x[0]], x[4], x[5], x[6]]]));
+  SRC = Object.fromEntries(L.flatMap(x => x[1]).map(x => [x[0], [x[1], x[2], T[x[0]], x[4], x[5], x[6], x[7]]]));
   $('dn').textContent = `${made}에 모은 자료예요. 자료 이름을 누르면 설명이 나와요.`;
   L.forEach(([, R], n) => { const x = n ? 1 : 0, h = `<table class="plain srcT"><thead><tr><th>자료</th><th>보여 주는 것</th><th>기준</th><th>바뀌는 때</th></tr></thead><tbody>${R.map(r => `<tr id="src-${r[0]}"><td><button class="sb" data-h="${r[0]}" aria-haspopup="dialog">${r[1]}<i aria-hidden="true">?</i></button><span class="sub2">${r[2]}</span></td><td>${r[3]}</td><td>${r[4]}</td><td>${r[5]}</td></tr>`).join('')}</tbody></table>`; $('srcs' + x).innerHTML = n < 2 ? h : $('srcs' + x).innerHTML.replace('</tbody></table>', '') + h.slice(h.indexOf('<tbody>') + 7); });
   $('srcs0').innerHTML += `<p class="note">유동인구는 대구, 서울, 부산 ${f(D.filter(d => PP[d[0]]).length)}개 동만 나와요. 매출 추이, 요일, 시간대, 결제 고객은 서울만 나와요.</p>`;
@@ -776,7 +820,7 @@ document.addEventListener('submit', e => { if (e.target.classList.contains('tf')
 document.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b || !DB) return;
   const d = b.dataset, tx = b.textContent.trim().replace(/\s+/g, ' ').slice(0, 60), cur = find(st.cur);
-  LOG('click', d.open ? '추천 카드: ' + d.open.replace('|', ', ') : d.h ? '설명 보기: ' + (SRC[d.h] || HELP[d.h])[0] : d.go ? '메뉴: ' + (SNAME[d.go] || tx) : d.r || d.np ? '근처 가게: ' + tx : tx && tx != '조회' ? '버튼: ' + tx + (d.sim || d.cmp || d.vis ? ` (${cur ? cur.k + ', ' + cur.d[0] : ''})` : '') : b.id == 'hpX' ? '설명 닫기' : '버튼: ' + tx);
+  LOG('click', d.open ? '추천 카드: ' + d.open.replace('|', ', ') : d.h ? '설명 보기: ' + (SRC[d.h] || HELP[d.h] || [tx])[0] : d.go ? '메뉴: ' + (SNAME[d.go] || tx) : d.r || d.np ? '근처 가게: ' + tx : tx && tx != '조회' ? '버튼: ' + tx + (d.sim || d.cmp || d.vis ? ` (${cur ? cur.k + ', ' + cur.d[0] : ''})` : '') : b.id == 'hpX' ? '설명 닫기' : '버튼: ' + tx);
   if (d.go) { if ($('hp').open) { hpB = null; $('hp').close(); } return go(d.go); }
   if (d.r) { NR.R = +d.r; NR.p = 0; return rdraw(); }
   if (d.ex) { st.ex = st.ex == d.ex ? '' : d.ex; return draw(); }

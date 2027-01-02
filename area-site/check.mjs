@@ -20,6 +20,7 @@ const look = async (p, n, k) => {
   await p.waitForTimeout(150); await p.evaluate(() => document.fonts.ready);
   const r = await p.evaluate(() => { const v = document.querySelector('.view:not([hidden])'), b = v.querySelector('.vb'); return { t: v.innerText, down: v.scrollHeight - v.clientHeight, side: Math.max(document.documentElement.scrollWidth - innerWidth, b.scrollWidth - b.clientWidth), z: b.style.zoom }; });
   const m = r.t.match(/.{0,30}(NaN|undefined|Infinity).{0,10}/s); if (m) fail(n, k, '숫자 깨짐', m[0]);
+  if (/어림/.test(r.t)) fail(n, k, "'어림' 대신 '추정'이라고 쓰기로 함");
   if (r.side > 1) fail(n, k, '옆으로 넘침', r.side);
   if (r.down > 2) n == '휴대폰' ? say(n, k, '아래로', r.down, '넘침') : fail(n, k, '한 화면을 넘침', r.down);
   return r.t.replace(/\s+/g, ' ');
