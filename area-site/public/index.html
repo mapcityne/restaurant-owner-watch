@@ -24,7 +24,7 @@
 </div>
 <div id="app" hidden>
 <div id="shell"><header id="top"><nav aria-label="메뉴"><button data-go="home" data-m="home">가게<i> 찾기</i></button><button data-go="brand" data-m="brand">프랜차이즈</button><button data-go="report" data-m="report">자리 이력</button><button data-go="talk" data-m="talk">의견<i> 게시판</i></button><button data-go="data" data-m="data">자료<i>와 기준</i></button></nav><button id="cond" data-go="home" title="조건 바꾸기"></button></header><aside id="side"><button class="logo" data-go="home">상권분석<small>어떤 가게를 어디에 열까</small></button>
-<nav id="steps" aria-label="단계"><button data-go="home"><i>1</i><span><b>조건 정하기</b><em>조건</em><small id="ss-home"></small></span></button><button data-go="list"><i>2</i><span><b>추천 가게</b><em>추천</em><small id="ss-list"></small></span></button><button data-go="detail"><i>3</i><span><b>자세히 보기</b><em>자세히</em><small id="ss-detail"></small></span></button><button data-go="compare"><i>4</i><span><b>후보 비교</b><em>비교</em><small id="ss-compare"></small></span></button><button data-go="sim"><i>5</i><span><b>손익 계산</b><em>손익</em><small id="ss-sim"></small></span></button><button data-go="visit"><i>6</i><span><b>계약 전 확인</b><em>확인</em><small id="ss-visit"></small></span></button><button data-go="paper"><i>7</i><span><b>보고서 출력</b><em>보고서</em><small id="ss-paper"></small></span></button></nav><div id="stat"></div>
+<nav id="steps" aria-label="단계"><button data-go="home"><i>1</i><span><b>조건 정하기</b><em>조건</em><small id="ss-home"></small></span></button><button data-go="dong"><i>2</i><span><b>동네 알아보기</b><em>동네</em><small id="ss-dong"></small></span></button><button data-go="list"><i>3</i><span><b>추천 가게</b><em>추천</em><small id="ss-list"></small></span></button><button data-go="compare"><i>4</i><span><b>후보 비교</b><em>비교</em><small id="ss-compare"></small></span></button><button data-go="sim"><i>5</i><span><b>손익 계산</b><em>손익</em><small id="ss-sim"></small></span></button><button data-go="visit"><i>6</i><span><b>계약 전 확인</b><em>확인</em><small id="ss-visit"></small></span></button><button data-go="paper"><i>7</i><span><b>보고서 출력</b><em>보고서</em><small id="ss-paper"></small></span></button></nav><div id="stat"></div>
 </aside>
 <main>
 <div class="view" id="v-home"><div class="vh"><h1>가진 돈으로 어떤 가게를 어디에 열까요</h1><p>예산과 지역을 정하면 열 만한 가게를 점수로 골라 드려요.</p></div><div class="vb"><div class="hm"><div class="finder" id="finder"><div class="tabs" role="tablist" data-tb="hm"><button role="tab" data-t="hm:0" class="on" aria-selected="true">기본 조건</button><button role="tab" data-t="hm:1" aria-selected="false">돈 나누기와 크기</button></div><div class="fl tp" data-tp="hm:0">
@@ -42,6 +42,8 @@
       <div class="f-row"><div class="f-label">가게 크기<small>월세를 다시 셈해요</small></div><div class="f-body"><div class="inl num"><label><input type="number" id="py" inputmode="numeric" value="15" min="5" max="100"> 평</label></div></div></div>
 </div>
 <p id="msg" aria-live="polite"></p></div><div class="mp" id="hmap"></div></div><div id="kstrip"></div></div></div>
+
+<div class="view" id="v-dong" hidden><div class="vh"><div><h1 id="dvt">동네 알아보기</h1><p id="dvs"></p></div><form id="dvf"><select id="dvr" aria-label="시·도"></select><select id="dvd" aria-label="동네"></select><input id="dvq" class="addr-input" placeholder="동네 이름으로 찾기" aria-label="동네 이름"><button class="btn btn-point">찾기</button></form></div><div class="vb"><div class="tabs" role="tablist" data-tb="dv" id="dvn"></div><div id="dvb"></div></div></div>
 
 <div class="view" id="v-list" hidden><div class="vh"><h1>추천 가게</h1><p id="lsay"></p></div><div class="vb"><div class="lbar"><div class="seg" id="flt"></div><span id="lgo"><span class="t0">Go</span> 70점부터 <span class="t1">Watch</span> 45~69점 <span class="t2">Skip</span> 45점 아래, 예산이나 월세 초과</span><span id="sort"><button class="on" data-s="sc">점수순</button><button data-s="pf">남는 돈순</button><button data-s="tot">드는 돈 적은 순</button><button data-s="sv">생존율순</button></span></div><div class="lg"><div><div id="cards"></div><div class="pgr" id="pgr"></div></div><aside id="lside"></aside></div></div></div>
 
@@ -80,7 +82,7 @@
   <tr><th>남는 돈</th><td>재료비 40.7%와 월세, 그 밖의 비용을 빼요. 그 밖의 비용은 외식업 평균 영업이익률 8.7%(2024년)에 맞춰 거꾸로 구했어요. 사장 인건비는 빼지 않았어요.</td></tr>
   <tr><th>3년 생존율</th><td>국세청이 낸 업종별 전국 값(2023년)이에요. 자리나 동네의 생존율이 아니에요.</td></tr>
   <tr><th>100점 점수</th><td>손님 25, 경쟁 15, 월세 20, 창업비 15, 생존 15, 현장 10점이에요. 손님 25점은 점심과 저녁에 동네에 있는 사람 수 15점과 새벽보다 더 모이는 정도 10점이에요. 유동인구 자료가 없는 지역은 1km 안 주민 수와 음식 가게 수로 추정해요. 점수가 높은 가게가 정말 오래갔는지는 아직 확인하지 않았어요.</td></tr>
-  <tr><th>Go, Watch, Skip</th><td>70점부터 Go, 45점부터 Watch, 그 아래는 Skip이에요. 예산을 넘거나 월세가 예상 매출의 15%를 넘으면 점수와 상관없이 Skip이에요. 석 달 동안 문 닫은 비율이 전국 평균의 1.5배를 넘으면 70점이 넘어도 Watch예요. 같은 행정동이나 1km 안까지 세어도 음식 가게가 100곳보다 적거나 같은 업종이 5곳보다 적은 동네는 Watch까지만 줘요.</td></tr>
+  <tr><th>Go, Watch, Skip</th><td>70점부터 Go, 45점부터 Watch, 그 아래는 Skip이에요. 예산을 넘거나 월세가 예상 매출의 15%를 넘으면 점수와 상관없이 Skip이에요. 석 달 동안 문 닫은 비율이 같은 지역 평균의 1.5배를 넘으면 70점이 넘어도 Watch예요. 같은 행정동이나 1km 안까지 세어도 음식 가게가 100곳보다 적거나 같은 업종이 5곳보다 적은 동네는 Watch까지만 줘요.</td></tr>
   <tr><th>자리 이력</th><td>2016년부터 문 닫은 음식점의 허가일과 폐업일을 건물 주소로 모았어요. 같은 건물이면 층이 달라도 함께 나와요.</td></tr></tbody></table><p class="note">매출과 생존율은 지난 자료로 셈한 값이고 결과를 약속하지 않아요.</p></div><div class="tp" data-tp="data:3" hidden><table class="plain how"><thead><tr><th>믿을 수 있는 정도</th><th>해당하는 숫자</th><th>볼 때 조심할 점</th></tr></thead><tbody>
   <tr><th>기관이 공개한 값 그대로</th><td>주민 수, 가게 이름과 위치, 허가일과 폐업일, 빈 상가 비율, 상권을 조사한 동네의 평당 월세, 상가 실거래가, 프랜차이즈 가맹점 수와 창업비, 3년 생존율</td><td>자료마다 기준이 되는 때가 달라요. 생존율은 전국 값이에요.</td></tr>
   <tr><th>기관이 추정해서 공개한 값</th><td>대구, 서울, 부산의 유동인구, 서울의 동네별 매출</td><td>통신사나 카드사 자료로 전체를 추정한 숫자예요.</td></tr>
@@ -95,6 +97,7 @@
 <noscript>자바스크립트를 켜야 볼 수 있어요.</noscript>
 <script src="brand.js"></script>
 <script src="paper.js"></script>
+<script src="dong.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
