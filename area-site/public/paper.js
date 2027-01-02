@@ -370,7 +370,7 @@ function paperBuild(x) {
   const pgs = [`<article class="pg xc0">${paperCover(x)}</article>`, `<article class="pg"><div class="xbody">${toc}</div>${ft(2)}</article>`, ...P.map((p, i) => { const tab = p.ch == 8 ? `<div class="xap"><b>부록</b><span>원본 값과 산출 근거</span></div>` : `<div class="xtb" style="grid-template-columns:repeat(${CHS.filter(h => h < 8).length},1fr)">${CHS.filter(h => h < 8).map(h => `<button class="${h == p.ch ? 'on' : ''}" data-ppj="${pn[P.findIndex(a => a.ch == h)]}">${PTB[h]}</button>`).join('')}</div>`; return `<article class="pg${i + 3 >= DIM ? ' dim' : ''}">${tab}<div class="xbody">${p.b.replaceAll('§', no(p.ch))}</div>${p.n}${i + 3 >= DIM ? '<p class="dmx">흐리게 가려 둔 쪽이에요</p>' : ''}${ft(i + 3)}</article>`; })];
   return shrink(pgs);
 }
-const DIM = 5;  // 이 쪽부터 흐리게(1/2 사용자). 화면, 크게 보기, 인쇄 모두
+const DIM = 5;  // 이 쪽부터 화면에서만 흐리게(1/2 사용자). 인쇄와 PDF는 또렷하게
 const c0 = x => `${x.c.k}, ${esc(x.dn)}`;
 // 글이 아래 설명과 겹치는 쪽은 겹치지 않을 만큼 조금 줄임
 function shrink(L) {

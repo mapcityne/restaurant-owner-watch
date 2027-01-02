@@ -86,6 +86,10 @@ for (const [n, o] of [['PC', { viewport: { width: 1280, height: 590 } }], ['큰 
       if (m) fail('보고서', id, '숫자 깨짐', m[0]); if (ov.length) fail('보고서', id, '넘치는 쪽', JSON.stringify(ov)); if (r.n < 17) fail('보고서', id, '쪽이 적음', r.n);
       if (id == ids[0]) { say('보고서', id, r.n + '쪽, 쪽마다 남은 높이', r.o.map(x => x[2]).join(',')); r.t.forEach((x, i) => { if (i > 1 && i < 20) say('보고서', i + 1, x.replace(/\s+/g, ' ').slice(0, 2200)); }); }
     }
+    // 5쪽부터 화면에서만 흐리고 인쇄에서는 또렷한지
+    const dim = () => p.evaluate(() => { paperPrint(1); const e = document.querySelectorAll('#prn .pg')[5]?.querySelector('.xbody'), f = e && getComputedStyle(e).filter; paperPrint(0); return f; });
+    const d1 = await dim(); await p.emulateMedia({ media: 'print' }); const d2 = await dim(); await p.emulateMedia({ media: null });
+    if (!/blur/.test(d1) || d2 != 'none') fail('보고서', '흐림이 잘못됨', d1, d2);
     say('보고서', ids.length + '곳 만들어 봄, 가장 많이 줄인 비율', w);
   }
 }
