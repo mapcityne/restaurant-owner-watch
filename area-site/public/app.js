@@ -208,7 +208,9 @@ function real(k) {
   if (k == 'rone') return one([['1층 평당 월세', `${d[6].toFixed(1)}만원 (전국 ${AV.r}만원)`], ['빈 상가', `${d[7]}% (전국 ${AV.v}%)`], ['조사한 상권', d[5] ? esc(d[5]) : `이 동네는 조사하지 않아 ${regOf(d[0])} 평균을 썼어요`]]);
   if (k == 'closed') return one([['영업 중인 음식점', f(d[3]) + '곳'], ['석 달 동안 닫은 곳', f(d[4]) + '곳'], ['닫은 비율', `${(d[4] / (d[3] + d[4]) * 100).toFixed(1)}% (전국 ${(MC * 100).toFixed(1)}%)`]]);
   if (k == 'owner') return one([['사장이 바뀐 음식점', f(d[9]) + '곳']]);
-  if (['s4u', 'seoul', 'busan'].includes(k)) { const n = PP[d?.[0]]?.[3] == k ? d[0] : D.find(x => PP[x[0]]?.[3] == k)?.[0], h = n && PP[n][0]; return h ? [`${n}에 있던 사람`, row2(['시간', '사람 수'], [6, 9, 12, 15, 18, 21].map(i => [i + '시', f(h[i] * 1000) + '명']))] : null; }
+  if (['s4u', 'seoul', 'busan'].includes(k)) { const n = PP[d?.[0]]?.[3] == k ? d[0] : D.find(x => PP[x[0]]?.[3] == k)?.[0], h = n && PP[n][0]; if (!h) return null;
+    const L = [...Array(6).keys()].map(i => [0, 6, 12, 18].flatMap(z => [z + i + '시', f(Math.round(h[z + i] * 10) * 100) + '명']));
+    return [`${n}에 있던 사람(0시부터 23시까지)`, `<div class="flow">${bars(h, h.map((x, i) => i + '시'), { u: '천', hi: i => i == fz(h)[0] || i == fz(h)[1], lab: i => i == fz(h)[0] || i == fz(h)[1], tick: i => i % 3 == 0 })}</div>${flowSay(h)}<details class="h24"><summary>24시간 숫자 모두 보기</summary>${row2(['시간', '사람 수', '시간', '사람 수', '시간', '사람 수', '시간', '사람 수'], L)}</details>`]; }
   return null;
 }
 const qmk = b => { if (!b?.closest?.('#hpS')) { hpB = b; hpK = []; } };
@@ -295,6 +297,14 @@ const AGE = ['10대', '20대', '30대', '40대', '50대', '60대'];
 function pyramid(a) {
   const m = a.filter((x, i) => i % 2 == 0), g = a.filter((x, i) => i % 2), X = Math.max(...a);
   return `<div class="pyr"><div class="sxh"><span>남성 ${Math.round(sum(m, x => x))}%</span><span>여성 ${Math.round(sum(g, x => x))}%</span></div>${AGE.map((t, i) => `<div class="sxr"><span>${m[i].toFixed(1)}%</span><u class="l"><i style="width:${m[i] / X * 100}%"></i></u><b>${t}</b><u><i style="width:${g[i] / X * 100}%"></i></u><span>${g[i].toFixed(1)}%</span></div>`).join('')}</div>`;
+}
+// 시간대별 사람 수를 읽어 주는 글. 새벽(2~4시)은 사는 사람, 점심(11~13시)과 저녁(18~20시)은 장사 시간으로 봄
+const fz = h => [h.indexOf(Math.max(...h)), h.indexOf(Math.min(...h))], av3 = (h, i) => (h[i] + h[i + 1] + h[i + 2]) / 3;
+function flowSay(h) {
+  const [hi, lo] = fz(h), n = av3(h, 2), l = av3(h, 11), e = av3(h, 18), a = l / n, b = e / n, pc = x => `${Math.abs((x - 1) * 100).toFixed(0)}% ${x < 1 ? '적어요' : '많아요'}`;
+  const who = a >= 1.5 ? '다른 곳에서 일하거나 놀러 온 사람이 낮에 많이 모이는 동네예요.' : a >= 1.05 ? '사는 사람에 일하러 온 사람이 더해지는 동네예요.' : a > .95 ? '낮과 밤의 사람 수가 비슷한, 사는 사람 중심의 동네예요.' : '낮에는 일하러 나가고 밤에 돌아오는, 사는 사람 중심의 동네예요.';
+  const do_ = a >= 1.05 ? (e < l * .9 ? '저녁에는 사람이 줄어드니 점심 장사를 먼저 보세요.' : e > l * 1.05 ? '저녁에 사람이 더 늘어나니 저녁과 술 손님까지 보세요.' : '점심과 저녁 장사를 모두 볼 만해요.') : '지나가는 손님보다 사는 사람의 저녁, 주말, 배달 손님을 먼저 보세요.';
+  return `<div class="fsay"><h4>이렇게 읽어요</h4><ul><li>가장 많은 때는 <b>${hi}시(${f(Math.round(h[hi] * 10) * 100)}명)</b>, 가장 적은 때는 <b>${lo}시(${f(Math.round(h[lo] * 10) * 100)}명)</b>예요.</li><li>새벽보다 점심에는 <b>${pc(a)}</b>, 저녁에는 <b>${pc(b)}</b>.</li><li>${who}</li><li>${do_}</li></ul><small>새벽 2~4시, 점심 11~13시, 저녁 18~20시의 평균을 견줘 읽은 추정이에요.</small></div>`;
 }
 function people(dong) {
   const p = PP[dong], rg = regOf(dong); if (!p) return `<div class="nd one"><div><span>유동인구 ${qm('foot')}</span><b>자료 없음</b><small>${['대구', '서울', '부산'].includes(rg) ? '이 동은 공개 자료의 동 이름과 맞지 않아 아직 보여 드리지 못해요' : '이 지역은 쓸 수 있게 공개된 동네별 유동인구를 아직 구하지 못했어요'}</small></div></div>`;
